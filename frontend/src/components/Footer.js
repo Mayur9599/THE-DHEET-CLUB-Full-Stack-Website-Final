@@ -50,11 +50,6 @@ const Footer = () => {
             </div>
           </div>
         </div>
-
-        {/* Bottom */}
-        <div className="mt-16 pt-8 border-t border-ash-grey/10 text-center">
-          <p className="text-sm text-ash-grey">© 2024 THE DHEET CLUB. All rights reserved.</p>
-        </div>
       </div>
     </footer>
   );

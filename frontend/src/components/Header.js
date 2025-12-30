@@ -1,0 +1,111 @@
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ShoppingCart, Heart, User, Menu, X } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
+
+const Header = () => {
+  const { user, logout } = useAuth();
+  const { cartCount, wishlist } = useCart();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+    setMobileMenuOpen(false);
+  };
+
+  return (
+    <header className="fixed top-0 left-0 w-full z-50 bg-dheet-black/80 backdrop-blur-md border-b border-ash-grey/10" data-testid="header">
+      <div className="max-w-[1400px] mx-auto px-4 md:px-8">
+        <div className="flex items-center justify-between h-20">
+          {/* Logo */}
+          <Link to="/" className="flex items-center gap-3" data-testid="header-logo-link">
+            <img 
+              src="https://customer-assets.emergentagent.com/job_silent-power-1/artifacts/vpji0p9j_73910.png" 
+              alt="THE DHEET CLUB" 
+              className="h-10 w-10 object-contain"
+              data-testid="header-logo-image"
+            />
+            <span className="text-sm font-syne font-bold uppercase tracking-[0.3em] hidden sm:block">THE DHEET CLUB</span>
+          </Link>
+
+          {/* Desktop Navigation */}
+          <nav className="hidden md:flex items-center gap-8">
+            <Link to="/" className="text-sm uppercase tracking-widest hover:text-sand-beige transition-colors" data-testid="nav-home">Home</Link>
+            <Link to="/shop" className="text-sm uppercase tracking-widest hover:text-sand-beige transition-colors" data-testid="nav-shop">Shop</Link>
+            <Link to="/about" className="text-sm uppercase tracking-widest hover:text-sand-beige transition-colors" data-testid="nav-about">About</Link>
+            <Link to="/contact" className="text-sm uppercase tracking-widest hover:text-sand-beige transition-colors" data-testid="nav-contact">Contact</Link>
+          </nav>
+
+          {/* Right Icons */}
+          <div className="flex items-center gap-4">
+            {user ? (
+              <div className="hidden md:flex items-center gap-4">
+                <Link to="/wishlist" className="relative" data-testid="header-wishlist-link">
+                  <Heart className="w-5 h-5" />
+                  {wishlist.length > 0 && (
+                    <span className="absolute -top-2 -right-2 bg-bone-white text-dheet-black text-xs w-5 h-5 rounded-full flex items-center justify-center" data-testid="wishlist-count">
+                      {wishlist.length}
+                    </span>
+                  )}
+                </Link>
+                <Link to="/cart" className="relative" data-testid="header-cart-link">
+                  <ShoppingCart className="w-5 h-5" />
+                  {cartCount > 0 && (
+                    <span className="absolute -top-2 -right-2 bg-bone-white text-dheet-black text-xs w-5 h-5 rounded-full flex items-center justify-center" data-testid="cart-count">
+                      {cartCount}
+                    </span>
+                  )}
+                </Link>
+                <Link to="/dashboard" data-testid="header-dashboard-link">
+                  <User className="w-5 h-5" />
+                </Link>
+              </div>
+            ) : (
+              <Link 
+                to="/auth" 
+                className="hidden md:block text-sm uppercase tracking-widest hover:text-sand-beige transition-colors"
+                data-testid="header-login-link"
+              >
+                Login
+              </Link>
+            )}
+
+            {/* Mobile Menu Button */}
+            <button 
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)} 
+              className="md:hidden"
+              data-testid="mobile-menu-button"
+            >
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Menu */}
+        {mobileMenuOpen && (
+          <div className="md:hidden pb-6 space-y-4" data-testid="mobile-menu">
+            <Link to="/" onClick={() => setMobileMenuOpen(false)} className="block text-sm uppercase tracking-widest hover:text-sand-beige transition-colors">Home</Link>
+            <Link to="/shop" onClick={() => setMobileMenuOpen(false)} className="block text-sm uppercase tracking-widest hover:text-sand-beige transition-colors">Shop</Link>
+            <Link to="/about" onClick={() => setMobileMenuOpen(false)} className="block text-sm uppercase tracking-widest hover:text-sand-beige transition-colors">About</Link>
+            <Link to="/contact" onClick={() => setMobileMenuOpen(false)} className="block text-sm uppercase tracking-widest hover:text-sand-beige transition-colors">Contact</Link>
+            {user ? (
+              <>
+                <Link to="/wishlist" onClick={() => setMobileMenuOpen(false)} className="block text-sm uppercase tracking-widest hover:text-sand-beige transition-colors">Wishlist ({wishlist.length})</Link>
+                <Link to="/cart" onClick={() => setMobileMenuOpen(false)} className="block text-sm uppercase tracking-widest hover:text-sand-beige transition-colors">Cart ({cartCount})</Link>
+                <Link to="/dashboard" onClick={() => setMobileMenuOpen(false)} className="block text-sm uppercase tracking-widest hover:text-sand-beige transition-colors">Dashboard</Link>
+                <button onClick={handleLogout} className="block text-sm uppercase tracking-widest hover:text-sand-beige transition-colors text-left">Logout</button>
+              </>
+            ) : (
+              <Link to="/auth" onClick={() => setMobileMenuOpen(false)} className="block text-sm uppercase tracking-widest hover:text-sand-beige transition-colors">Login</Link>
+            )}
+          </div>
+        )}
+      </div>
+    </header>
+  );
+};
+
+export default Header;

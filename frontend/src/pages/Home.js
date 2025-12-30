@@ -36,15 +36,6 @@ const Home = () => {
         }} />
         
         <div className="relative z-10 text-center max-w-5xl mx-auto">
-          <div className="mb-12">
-            <img 
-              src="https://customer-assets.emergentagent.com/job_silent-power-1/artifacts/vpji0p9j_73910.png" 
-              alt="THE DHEET CLUB" 
-              className="h-24 w-24 object-contain mx-auto mb-8 opacity-60"
-              data-testid="hero-logo"
-            />
-          </div>
-          
           <h1 className="font-syne font-extrabold text-6xl md:text-8xl uppercase tracking-tighter leading-[0.9] mb-6" data-testid="hero-title">
             THE DHEET<br/>CLUB
           </h1>

@@ -1,0 +1,113 @@
+{
+  "brand_identity": {
+    "name": "THE DHEET CLUB",
+    "logo_url": "https://customer-assets.emergentagent.com/job_silent-power-1/artifacts/vpji0p9j_73910.png",
+    "core_values": ["Silent Confidence", "Controlled Power", "Unbothered Masculinity", "Minimal Luxury"],
+    "target_audience": "Indian Gen-Z & Young Millennials (18-30)",
+    "aesthetic": "Ultra-minimal, Editorial, Brutalist, Concrete Luxury"
+  },
+  "typography": {
+    "font_family_heading": "Syne, sans-serif",
+    "font_family_body": "Manrope, sans-serif",
+    "heading_styles": {
+      "h1": "text-6xl md:text-8xl font-extrabold tracking-tighter uppercase leading-[0.9]",
+      "h2": "text-4xl md:text-6xl font-bold tracking-tight uppercase",
+      "h3": "text-2xl md:text-3xl font-bold tracking-tight uppercase"
+    },
+    "body_styles": {
+      "base": "text-base md:text-lg font-medium leading-relaxed tracking-wide",
+      "small": "text-sm font-medium tracking-widest uppercase text-muted-foreground",
+      "large": "text-xl font-light leading-relaxed"
+    },
+    "import_url": "https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600&family=Syne:wght@400;700;800&display=swap"
+  },
+  "colors": {
+    "palette": {
+      "primary": "#0E0E0E",
+      "secondary": "#EDE9E2",
+      "accent": "#CFC6B8",
+      "muted": "#7A7A7A",
+      "ink_black": "#000000"
+    },
+    "usage": {
+      "background": "bg-[#0E0E0E]",
+      "foreground": "text-[#EDE9E2]",
+      "card": "bg-[#0E0E0E] border border-[#7A7A7A]/20",
+      "border": "border-[#7A7A7A]/20",
+      "primary_button": "bg-[#EDE9E2] text-[#0E0E0E] hover:bg-[#CFC6B8] transition-colors duration-300",
+      "secondary_button": "bg-transparent border border-[#EDE9E2] text-[#EDE9E2] hover:bg-[#EDE9E2] hover:text-[#0E0E0E] transition-colors duration-300"
+    },
+    "tailwind_config_extension": {
+      "colors": {
+        "dheet-black": "#0E0E0E",
+        "bone-white": "#EDE9E2",
+        "ash-grey": "#7A7A7A",
+        "sand-beige": "#CFC6B8",
+        "ink-black": "#000000"
+      }
+    }
+  },
+  "layout_strategies": {
+    "container": "max-w-[1400px] mx-auto px-4 md:px-8",
+    "section_spacing": "py-24 md:py-32",
+    "grid_system": {
+      "marketing": "grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8",
+      "product_grid": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-12",
+      "dashboard": "grid grid-cols-1 md:grid-cols-4 gap-6"
+    },
+    "bento_grid_rules": [
+      "Use 'col-span-full md:col-span-6 lg:col-span-8' for hero images",
+      "Use 'col-span-1 md:col-span-3 lg:col-span-4' for vertical details",
+      "Never fill the grid 100% perfectly; leave negative space"
+    ]
+  },
+  "components": {
+    "buttons": {
+      "style": "rounded-none uppercase tracking-widest text-sm font-bold px-8 py-4",
+      "interaction": "transform active:scale-95 transition-all duration-200"
+    },
+    "cards": {
+      "style": "bg-transparent border-none rounded-none group",
+      "image_container": "relative overflow-hidden aspect-[3/4] bg-[#1a1a1a]",
+      "hover_effect": "group-hover:opacity-90 transition-opacity duration-500"
+    },
+    "inputs": {
+      "style": "bg-transparent border-b border-[#7A7A7A] rounded-none px-0 py-4 focus:border-[#EDE9E2] focus:ring-0 transition-colors placeholder:text-[#7A7A7A]/50"
+    },
+    "navigation": {
+      "style": "fixed top-0 left-0 w-full z-50 bg-[#0E0E0E]/80 backdrop-blur-md border-b border-[#7A7A7A]/10",
+      "link_style": "text-sm uppercase tracking-widest hover:text-[#CFC6B8] transition-colors"
+    }
+  },
+  "visual_enhancers": {
+    "texture": "Use a subtle noise overlay (opacity 0.03) on the main background to kill digital flatness.",
+    "motion": {
+      "scroll": "Implement 'lenis' for smooth scrolling momentum.",
+      "reveal": "Elements should fade in and move up (y: 20 -> 0) with a delay.",
+      "hover": "Images should slightly scale (scale-105) on hover with a slow duration (700ms)."
+    },
+    "borders": "Use 1px borders with low opacity (10-20%) to define structure without clutter."
+  },
+  "image_assets": {
+    "logo": "https://customer-assets.emergentagent.com/job_silent-power-1/artifacts/vpji0p9j_73910.png",
+    "hero_models": [
+      "https://images.pexels.com/photos/8683433/pexels-photo-8683433.jpeg",
+      "https://images.pexels.com/photos/15076512/pexels-photo-15076512.png"
+    ],
+    "textures": [
+      "https://images.pexels.com/photos/3451274/pexels-photo-3451274.jpeg"
+    ],
+    "products": [
+      "https://images.pexels.com/photos/6203311/pexels-photo-6203311.jpeg"
+    ]
+  },
+  "universal_guidelines": [
+    "DO NOT use gradients. Flat colors or textures only.",
+    "DO NOT use rounded corners > 4px. Prefer sharp edges (0px).",
+    "DO NOT use 'Inter' font. Use 'Manrope' for body.",
+    "Always add 'data-testid' to interactive elements.",
+    "Use 2-3x more padding than standard designs.",
+    "Dark mode is the ONLY mode. Do not implement a light mode toggle."
+  ],
+  "instructions_to_main_agent": "You are building a high-end streetwear brand. Your code must reflect the 'Silent Power' ethos. Do not use default Shadcn styles; strip them down to raw, minimal essentials. Use the provided color palette strictly. Implement the 'Syne' font for all headings to give it that wide, aggressive stance. Ensure the 'Gorilla' logo is used as the primary brand mark."
+}

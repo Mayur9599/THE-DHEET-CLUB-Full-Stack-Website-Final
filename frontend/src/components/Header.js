@@ -25,7 +25,7 @@ const Header = () => {
             <img 
               src="https://customer-assets.emergentagent.com/job_silent-power-1/artifacts/vpji0p9j_73910.png" 
               alt="THE DHEET CLUB" 
-              className="h-10 w-10 object-contain"
+              className="h-14 w-14 object-contain"
               data-testid="header-logo-image"
             />
             <span className="text-sm font-syne font-bold uppercase tracking-[0.3em] hidden sm:block">THE DHEET CLUB</span>

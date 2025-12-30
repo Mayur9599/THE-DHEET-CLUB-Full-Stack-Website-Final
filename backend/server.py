@@ -1,15 +1,21 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Header
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from pydantic import BaseModel, EmailStr, Field
+from typing import List, Optional, Dict, Any
 import uuid
-from datetime import datetime, timezone
-
+from datetime import datetime, timezone, timedelta
+import bcrypt
+import jwt
+import json
+import asyncio
+import resend
+import razorpay
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,52 +25,468 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
+# JWT Config
+JWT_SECRET = os.environ.get('JWT_SECRET', 'your-super-secret-jwt-key')
+JWT_ALGORITHM = "HS256"
+JWT_EXPIRATION_HOURS = 24 * 30
+
+# Resend Config
+resend.api_key = os.environ.get('RESEND_API_KEY', '')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+
+# Razorpay Config
+RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', '')
+RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', '')
+razorpay_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
+
+# Create the main app
 app = FastAPI()
-
-# Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
+security = HTTPBearer()
 
+# Load products from JSON file
+PRODUCTS_FILE = ROOT_DIR / 'data' / 'products.json'
+with open(PRODUCTS_FILE, 'r') as f:
+    PRODUCTS_DATA = json.load(f)
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
+# ============= Auth Helper Functions =============
+def hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+
+def verify_password(password: str, hashed: str) -> bool:
+    return bcrypt.checkpw(password.encode('utf-8'), hashed.encode('utf-8'))
+
+def create_jwt_token(user_id: str, email: str) -> str:
+    payload = {
+        'user_id': user_id,
+        'email': email,
+        'exp': datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRATION_HOURS)
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+def decode_jwt_token(token: str) -> dict:
+    try:
+        return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> dict:
+    token = credentials.credentials
+    payload = decode_jwt_token(token)
+    user = await db.users.find_one({"id": payload['user_id']}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=401, detail="User not found")
+    return user
+
+async def get_optional_user(authorization: str = Header(None)) -> Optional[dict]:
+    if not authorization or not authorization.startswith('Bearer '):
+        return None
+    try:
+        token = authorization.split(' ')[1]
+        payload = decode_jwt_token(token)
+        user = await db.users.find_one({"id": payload['user_id']}, {"_id": 0})
+        return user
+    except:
+        return None
+
+# ============= Email Helper =============
+async def send_email(recipient_email: str, subject: str, html_content: str):
+    try:
+        params = {
+            "from": SENDER_EMAIL,
+            "to": [recipient_email],
+            "subject": subject,
+            "html": html_content
+        }
+        email = await asyncio.to_thread(resend.Emails.send, params)
+        return email
+    except Exception as e:
+        logging.error(f"Failed to send email: {str(e)}")
+
+# ============= Models =============
+class UserRegister(BaseModel):
+    name: str
+    email: EmailStr
+    password: str
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+class UserResponse(BaseModel):
+    id: str
+    name: str
+    email: str
+    created_at: str
+
+class AddressCreate(BaseModel):
+    full_name: str
+    phone: str
+    address_line1: str
+    address_line2: Optional[str] = ""
+    city: str
+    state: str
+    pincode: str
+    is_default: bool = False
+
+class CartItem(BaseModel):
+    product_id: str
+    size: str
+    quantity: int
+
+class WishlistAdd(BaseModel):
+    product_id: str
+
+class OrderCreate(BaseModel):
+    items: List[Dict[str, Any]]
+    address: Dict[str, Any]
+    total_amount: int
+
+class PaymentVerify(BaseModel):
+    order_id: str
+    razorpay_order_id: str
+    razorpay_payment_id: str
+    razorpay_signature: str
+
+# ============= Auth Endpoints =============
+@api_router.post("/auth/register")
+async def register(user: UserRegister):
+    existing_user = await db.users.find_one({"email": user.email}, {"_id": 0})
+    if existing_user:
+        raise HTTPException(status_code=400, detail="Email already registered")
     
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-class StatusCheckCreate(BaseModel):
-    client_name: str
-
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
-
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
+    user_id = str(uuid.uuid4())
+    user_doc = {
+        "id": user_id,
+        "name": user.name,
+        "email": user.email,
+        "password_hash": hash_password(user.password),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
     
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
+    await db.users.insert_one(user_doc)
+    token = create_jwt_token(user_id, user.email)
     
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+    return {
+        "token": token,
+        "user": {
+            "id": user_id,
+            "name": user.name,
+            "email": user.email
+        }
+    }
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
+@api_router.post("/auth/login")
+async def login(user: UserLogin):
+    db_user = await db.users.find_one({"email": user.email}, {"_id": 0})
+    if not db_user or not verify_password(user.password, db_user['password_hash']):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
     
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
+    token = create_jwt_token(db_user['id'], db_user['email'])
     
-    return status_checks
+    return {
+        "token": token,
+        "user": {
+            "id": db_user['id'],
+            "name": db_user['name'],
+            "email": db_user['email']
+        }
+    }
+
+@api_router.get("/auth/me")
+async def get_me(current_user: dict = Depends(get_current_user)):
+    return {
+        "id": current_user['id'],
+        "name": current_user['name'],
+        "email": current_user['email']
+    }
+
+# ============= Product Endpoints =============
+@api_router.get("/products")
+async def get_products(
+    collection: Optional[str] = None,
+    featured: Optional[bool] = None,
+    bestseller: Optional[bool] = None,
+    new_drop: Optional[bool] = None,
+    limited: Optional[bool] = None
+):
+    products = PRODUCTS_DATA.copy()
+    
+    if collection:
+        products = [p for p in products if p['collection'] == collection]
+    if featured is not None:
+        products = [p for p in products if p['featured'] == featured]
+    if bestseller is not None:
+        products = [p for p in products if p['bestseller'] == bestseller]
+    if new_drop is not None:
+        products = [p for p in products if p['newDrop'] == new_drop]
+    if limited is not None:
+        products = [p for p in products if p['limited'] == limited]
+    
+    return products
+
+@api_router.get("/products/{product_id}")
+async def get_product(product_id: str):
+    product = next((p for p in PRODUCTS_DATA if p['id'] == product_id), None)
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return product
+
+@api_router.get("/collections")
+async def get_collections():
+    collections = list(set(p['collection'] for p in PRODUCTS_DATA))
+    return collections
+
+# ============= Cart Endpoints =============
+@api_router.get("/cart")
+async def get_cart(current_user: dict = Depends(get_current_user)):
+    cart_items = await db.cart.find({"user_id": current_user['id']}, {"_id": 0}).to_list(100)
+    
+    # Enrich with product details
+    for item in cart_items:
+        product = next((p for p in PRODUCTS_DATA if p['id'] == item['product_id']), None)
+        if product:
+            item['product'] = product
+    
+    return cart_items
+
+@api_router.post("/cart")
+async def add_to_cart(item: CartItem, current_user: dict = Depends(get_current_user)):
+    # Check if product exists
+    product = next((p for p in PRODUCTS_DATA if p['id'] == item.product_id), None)
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    # Check if item already in cart
+    existing_item = await db.cart.find_one({
+        "user_id": current_user['id'],
+        "product_id": item.product_id,
+        "size": item.size
+    }, {"_id": 0})
+    
+    if existing_item:
+        # Update quantity
+        await db.cart.update_one(
+            {"user_id": current_user['id'], "product_id": item.product_id, "size": item.size},
+            {"$set": {"quantity": item.quantity}}
+        )
+    else:
+        # Add new item
+        cart_doc = {
+            "id": str(uuid.uuid4()),
+            "user_id": current_user['id'],
+            "product_id": item.product_id,
+            "size": item.size,
+            "quantity": item.quantity,
+            "added_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.cart.insert_one(cart_doc)
+    
+    return {"message": "Item added to cart"}
+
+@api_router.delete("/cart/{item_id}")
+async def remove_from_cart(item_id: str, current_user: dict = Depends(get_current_user)):
+    result = await db.cart.delete_one({"id": item_id, "user_id": current_user['id']})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Cart item not found")
+    return {"message": "Item removed from cart"}
+
+@api_router.delete("/cart")
+async def clear_cart(current_user: dict = Depends(get_current_user)):
+    await db.cart.delete_many({"user_id": current_user['id']})
+    return {"message": "Cart cleared"}
+
+# ============= Wishlist Endpoints =============
+@api_router.get("/wishlist")
+async def get_wishlist(current_user: dict = Depends(get_current_user)):
+    wishlist_items = await db.wishlist.find({"user_id": current_user['id']}, {"_id": 0}).to_list(100)
+    
+    # Enrich with product details
+    for item in wishlist_items:
+        product = next((p for p in PRODUCTS_DATA if p['id'] == item['product_id']), None)
+        if product:
+            item['product'] = product
+    
+    return wishlist_items
+
+@api_router.post("/wishlist")
+async def add_to_wishlist(item: WishlistAdd, current_user: dict = Depends(get_current_user)):
+    # Check if product exists
+    product = next((p for p in PRODUCTS_DATA if p['id'] == item.product_id), None)
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    # Check if already in wishlist
+    existing_item = await db.wishlist.find_one({
+        "user_id": current_user['id'],
+        "product_id": item.product_id
+    }, {"_id": 0})
+    
+    if existing_item:
+        raise HTTPException(status_code=400, detail="Already in wishlist")
+    
+    wishlist_doc = {
+        "id": str(uuid.uuid4()),
+        "user_id": current_user['id'],
+        "product_id": item.product_id,
+        "added_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.wishlist.insert_one(wishlist_doc)
+    
+    return {"message": "Item added to wishlist"}
+
+@api_router.delete("/wishlist/{product_id}")
+async def remove_from_wishlist(product_id: str, current_user: dict = Depends(get_current_user)):
+    result = await db.wishlist.delete_one({"product_id": product_id, "user_id": current_user['id']})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Wishlist item not found")
+    return {"message": "Item removed from wishlist"}
+
+# ============= Address Endpoints =============
+@api_router.get("/addresses")
+async def get_addresses(current_user: dict = Depends(get_current_user)):
+    addresses = await db.addresses.find({"user_id": current_user['id']}, {"_id": 0}).to_list(100)
+    return addresses
+
+@api_router.post("/addresses")
+async def add_address(address: AddressCreate, current_user: dict = Depends(get_current_user)):
+    # If this is default, unset other defaults
+    if address.is_default:
+        await db.addresses.update_many(
+            {"user_id": current_user['id']},
+            {"$set": {"is_default": False}}
+        )
+    
+    address_doc = {
+        "id": str(uuid.uuid4()),
+        "user_id": current_user['id'],
+        **address.model_dump(),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.addresses.insert_one(address_doc)
+    
+    return {"message": "Address added", "id": address_doc['id']}
+
+# ============= Order & Payment Endpoints =============
+@api_router.post("/orders/create-razorpay-order")
+async def create_razorpay_order(order_data: OrderCreate, current_user: dict = Depends(get_current_user)):
+    # Create order in DB first
+    order_id = str(uuid.uuid4())
+    order_doc = {
+        "id": order_id,
+        "user_id": current_user['id'],
+        "items": order_data.items,
+        "address": order_data.address,
+        "total_amount": order_data.total_amount,
+        "status": "pending",
+        "payment_status": "pending",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.orders.insert_one(order_doc)
+    
+    # Create Razorpay order
+    razorpay_order = razorpay_client.order.create({
+        "amount": order_data.total_amount * 100,  # Amount in paise
+        "currency": "INR",
+        "receipt": order_id,
+        "payment_capture": 1
+    })
+    
+    # Update order with Razorpay order ID
+    await db.orders.update_one(
+        {"id": order_id},
+        {"$set": {"razorpay_order_id": razorpay_order['id']}}
+    )
+    
+    return {
+        "order_id": order_id,
+        "razorpay_order_id": razorpay_order['id'],
+        "amount": order_data.total_amount,
+        "key_id": RAZORPAY_KEY_ID
+    }
+
+@api_router.post("/orders/verify-payment")
+async def verify_payment(payment: PaymentVerify, current_user: dict = Depends(get_current_user)):
+    # Verify signature
+    try:
+        razorpay_client.utility.verify_payment_signature({
+            'razorpay_order_id': payment.razorpay_order_id,
+            'razorpay_payment_id': payment.razorpay_payment_id,
+            'razorpay_signature': payment.razorpay_signature
+        })
+    except:
+        raise HTTPException(status_code=400, detail="Payment verification failed")
+    
+    # Update order status
+    order = await db.orders.find_one({"id": payment.order_id}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    await db.orders.update_one(
+        {"id": payment.order_id},
+        {"$set": {
+            "status": "confirmed",
+            "payment_status": "paid",
+            "razorpay_payment_id": payment.razorpay_payment_id,
+            "paid_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    # Clear user's cart
+    await db.cart.delete_many({"user_id": current_user['id']})
+    
+    # Send order confirmation email
+    user = await db.users.find_one({"id": current_user['id']}, {"_id": 0})
+    email_html = f"""
+    <html>
+    <body style="font-family: Arial, sans-serif; background: #0E0E0E; color: #EDE9E2; padding: 40px;">
+        <div style="max-width: 600px; margin: 0 auto;">
+            <h1 style="color: #EDE9E2; text-transform: uppercase; letter-spacing: 4px;">THE DHEET CLUB</h1>
+            <h2 style="color: #CFC6B8;">Order Confirmed</h2>
+            <p>Your order #{payment.order_id[:8]} has been confirmed.</p>
+            <p>Total Amount: ₹{order['total_amount']}</p>
+            <p style="margin-top: 40px; color: #7A7A7A;">Silent Power.</p>
+        </div>
+    </body>
+    </html>
+    """
+    await send_email(user['email'], "Order Confirmed - THE DHEET CLUB", email_html)
+    
+    return {"message": "Payment verified", "order_id": payment.order_id}
+
+@api_router.get("/orders")
+async def get_orders(current_user: dict = Depends(get_current_user)):
+    orders = await db.orders.find({"user_id": current_user['id']}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return orders
+
+@api_router.get("/orders/{order_id}")
+async def get_order(order_id: str, current_user: dict = Depends(get_current_user)):
+    order = await db.orders.find_one({"id": order_id, "user_id": current_user['id']}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    return order
+
+# ============= Contact Endpoint =============
+class ContactForm(BaseModel):
+    name: str
+    email: EmailStr
+    message: str
+
+@api_router.post("/contact")
+async def submit_contact(form: ContactForm):
+    contact_id = str(uuid.uuid4())
+    contact_doc = {
+        "id": contact_id,
+        "name": form.name,
+        "email": form.email,
+        "message": form.message,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.contacts.insert_one(contact_doc)
+    
+    return {"message": "Message sent successfully"}
 
 # Include the router in the main app
 app.include_router(api_router)

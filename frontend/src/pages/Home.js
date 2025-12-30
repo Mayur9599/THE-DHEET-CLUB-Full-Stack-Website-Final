@@ -1,0 +1,182 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import axios from 'axios';
+
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+const Home = () => {
+  const [featuredProducts, setFeaturedProducts] = useState([]);
+  const [bestsellers, setBestsellers] = useState([]);
+
+  useEffect(() => {
+    fetchProducts();
+  }, []);
+
+  const fetchProducts = async () => {
+    try {
+      const [featuredRes, bestsellerRes] = await Promise.all([
+        axios.get(`${API}/products?featured=true`),
+        axios.get(`${API}/products?bestseller=true`)
+      ]);
+      setFeaturedProducts(featuredRes.data.slice(0, 3));
+      setBestsellers(bestsellerRes.data.slice(0, 3));
+    } catch (error) {
+      console.error('Failed to fetch products:', error);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-dheet-black" data-testid="home-page">
+      {/* Hero Section */}
+      <section className="min-h-screen flex items-center justify-center px-4 md:px-8 relative overflow-hidden" data-testid="hero-section">
+        <div className="absolute inset-0 opacity-5" style={{
+          backgroundImage: `url(https://images.pexels.com/photos/3451274/pexels-photo-3451274.jpeg)`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center'
+        }} />
+        
+        <div className="relative z-10 text-center max-w-5xl mx-auto">
+          <div className="mb-12">
+            <img 
+              src="https://customer-assets.emergentagent.com/job_silent-power-1/artifacts/vpji0p9j_73910.png" 
+              alt="THE DHEET CLUB" 
+              className="h-24 w-24 object-contain mx-auto mb-8 opacity-60"
+              data-testid="hero-logo"
+            />
+          </div>
+          
+          <h1 className="font-syne font-extrabold text-6xl md:text-8xl uppercase tracking-tighter leading-[0.9] mb-6" data-testid="hero-title">
+            THE DHEET<br/>CLUB
+          </h1>
+          
+          <p className="text-xl md:text-2xl text-ash-grey uppercase tracking-[0.3em] mb-12 font-medium" data-testid="hero-subtitle">
+            Silent Power
+          </p>
+          
+          <Link 
+            to="/shop" 
+            className="inline-block bg-bone-white text-dheet-black px-12 py-5 text-sm font-bold uppercase tracking-widest hover:bg-sand-beige transition-all duration-300 transform active:scale-95"
+            data-testid="hero-cta-button"
+          >
+            Explore Collection
+          </Link>
+        </div>
+      </section>
+
+      {/* Featured Collection */}
+      <section className="py-24 md:py-32 px-4 md:px-8" data-testid="featured-section">
+        <div className="max-w-[1400px] mx-auto">
+          <div className="mb-16">
+            <h2 className="font-syne font-bold text-4xl md:text-6xl uppercase tracking-tight mb-4">Featured</h2>
+            <p className="text-ash-grey text-sm uppercase tracking-widest">First Strike Collection</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-12">
+            {featuredProducts.map((product) => (
+              <Link 
+                to={`/product/${product.id}`} 
+                key={product.id} 
+                className="group"
+                data-testid={`featured-product-${product.id}`}
+              >
+                <div className="relative overflow-hidden aspect-[3/4] bg-[#1a1a1a] mb-6">
+                  <img 
+                    src={product.images[0]} 
+                    alt={product.name}
+                    className="w-full h-full object-cover group-hover:opacity-90 transition-opacity duration-500"
+                  />
+                  {product.limited && (
+                    <span className="absolute top-4 left-4 bg-bone-white text-dheet-black px-4 py-2 text-xs uppercase tracking-widest font-bold">
+                      Limited
+                    </span>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-syne font-bold text-xl uppercase tracking-tight">{product.name}</h3>
+                  <p className="text-sm text-ash-grey uppercase tracking-widest">{product.collection}</p>
+                  <p className="text-lg font-medium">₹{product.price}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          <div className="text-center mt-16">
+            <Link 
+              to="/shop" 
+              className="inline-block border border-bone-white text-bone-white px-12 py-5 text-sm font-bold uppercase tracking-widest hover:bg-bone-white hover:text-dheet-black transition-all duration-300 transform active:scale-95"
+              data-testid="view-all-button"
+            >
+              View All
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Brand Philosophy */}
+      <section className="py-24 md:py-32 px-4 md:px-8 bg-sand-beige/5" data-testid="philosophy-section">
+        <div className="max-w-3xl mx-auto text-center space-y-8">
+          <h2 className="font-syne font-bold text-4xl md:text-5xl uppercase tracking-tight text-bone-white">
+            No Validation<br/>Required
+          </h2>
+          <p className="text-xl text-ash-grey font-light leading-relaxed">
+            Built for those who move in silence.<br/>
+            Stand your ground. Built different.
+          </p>
+        </div>
+      </section>
+
+      {/* Bestsellers */}
+      <section className="py-24 md:py-32 px-4 md:px-8" data-testid="bestsellers-section">
+        <div className="max-w-[1400px] mx-auto">
+          <div className="mb-16">
+            <h2 className="font-syne font-bold text-4xl md:text-6xl uppercase tracking-tight mb-4">Bestsellers</h2>
+            <p className="text-ash-grey text-sm uppercase tracking-widest">Most Wanted</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-12">
+            {bestsellers.map((product) => (
+              <Link 
+                to={`/product/${product.id}`} 
+                key={product.id} 
+                className="group"
+                data-testid={`bestseller-product-${product.id}`}
+              >
+                <div className="relative overflow-hidden aspect-[3/4] bg-[#1a1a1a] mb-6">
+                  <img 
+                    src={product.images[0]} 
+                    alt={product.name}
+                    className="w-full h-full object-cover group-hover:opacity-90 transition-opacity duration-500"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-syne font-bold text-xl uppercase tracking-tight">{product.name}</h3>
+                  <p className="text-sm text-ash-grey uppercase tracking-widest">{product.collection}</p>
+                  <p className="text-lg font-medium">₹{product.price}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Drop Banner */}
+      <section className="py-24 md:py-32 px-4 md:px-8 bg-bone-white text-dheet-black" data-testid="drop-banner">
+        <div className="max-w-[1400px] mx-auto text-center">
+          <h2 className="font-syne font-extrabold text-5xl md:text-7xl uppercase tracking-tighter mb-6">
+            FIRST STRIKE
+          </h2>
+          <p className="text-xl uppercase tracking-[0.3em] mb-8">Limited Stock — No Restock</p>
+          <Link 
+            to="/shop?limited=true" 
+            className="inline-block bg-dheet-black text-bone-white px-12 py-5 text-sm font-bold uppercase tracking-widest hover:bg-ink-black transition-all duration-300 transform active:scale-95"
+            data-testid="drop-cta-button"
+          >
+            Shop Limited
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+};
+
+export default Home;

@@ -141,9 +141,7 @@ export const ShippingPolicy = () => (
 
         <section>
           <h2 className="text-bone-white font-bold text-2xl uppercase tracking-tight mb-4">Contact Us</h2>
-          <p>For shipping inquiries, contact us at:<br />
-          Email: mayur.innani@thedheetclub.com<br />
-          Phone: +91 7666313466</p>
+          <p>For shipping inquiries, please use our contact form on the Contact page.</p>
         </section>
       </>
     }

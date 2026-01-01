@@ -37,6 +37,15 @@ const Auth = () => {
     }
   };
 
+  const handleGoogleLogin = async () => {
+    try {
+      const response = await axios.get(`${API}/auth/google/url`);
+      window.location.href = response.data.auth_url;
+    } catch (error) {
+      toast.error('Failed to initialize Google login');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-dheet-black flex items-center justify-center px-4 py-32" data-testid="auth-page">
       <div className="w-full max-w-md">

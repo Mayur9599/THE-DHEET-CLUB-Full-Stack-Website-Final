@@ -18,6 +18,7 @@ import Dashboard from './pages/Dashboard';
 import OrderConfirmation from './pages/OrderConfirmation';
 import About from './pages/About';
 import Contact from './pages/Contact';
+import AdminPanel from './pages/AdminPanel';
 import { PrivacyPolicy, TermsAndConditions, ShippingPolicy, ReturnsPolicy, CancellationPolicy } from './pages/Policies';
 
 function App() {

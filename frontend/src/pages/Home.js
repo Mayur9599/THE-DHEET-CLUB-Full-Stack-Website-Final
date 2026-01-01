@@ -156,7 +156,6 @@ const Home = () => {
           <h2 className="font-syne font-extrabold text-5xl md:text-7xl uppercase tracking-tighter mb-6">
             FIRST STRIKE
           </h2>
-          <p className="text-xl uppercase tracking-[0.3em] mb-8">Limited Stock — No Restock</p>
           <Link 
             to="/shop?limited=true" 
             className="inline-block bg-dheet-black text-bone-white px-12 py-5 text-sm font-bold uppercase tracking-widest hover:bg-ink-black transition-all duration-300 transform active:scale-95"

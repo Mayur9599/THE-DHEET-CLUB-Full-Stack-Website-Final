@@ -25,7 +25,6 @@ const About = () => {
             <div className="space-y-6 text-xl font-light leading-relaxed text-ash-grey">
               <p>
                 The Dheet Club is not loud.<br/>
-                It does not chase attention.<br/>
                 It exists for those who move in silence and stand their ground.
               </p>
               <p>

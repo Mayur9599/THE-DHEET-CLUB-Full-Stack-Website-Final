@@ -54,9 +54,7 @@ export const PrivacyPolicy = () => (
 
         <section>
           <h2 className="text-bone-white font-bold text-2xl uppercase tracking-tight mb-4">Contact Us</h2>
-          <p>If you have questions about this Privacy Policy, please contact us at:<br />
-          Email: mayur.innani@thedheetclub.com<br />
-          Phone: +91 7666313466</p>
+          <p>If you have questions about this Privacy Policy, please use our contact form on the Contact page.</p>
         </section>
       </>
     }

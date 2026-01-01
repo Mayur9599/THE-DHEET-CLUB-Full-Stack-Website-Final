@@ -16,6 +16,7 @@ import json
 import asyncio
 import resend
 import razorpay
+from emergentintegrations.auth_v2 import AuthIntegration
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')

@@ -76,13 +76,16 @@ const About = () => {
             <h2 className="font-syne font-bold text-4xl md:text-5xl uppercase tracking-tight">Built to Last</h2>
             <div className="space-y-6 text-ash-grey leading-relaxed">
               <p>
-                Premium cotton. 220-240 GSM weight. Oversized fits with drop shoulders.
-                Every piece is crafted for those who know the difference between fast fashion and forever pieces.
+                At The Dheet Club, every T-shirt begins with fabric that holds weight, structure, and intent.
               </p>
               <p>
-                We don't do trends. We build staples.<br/>
-                Limited quantities. No mass production.<br/>
-                When it's gone, it's gone.
+                Built from premium fabric.<br/>
+                Designed with intention.<br/>
+                Made to endure wear, time, and repetition.
+              </p>
+              <p>
+                This is not fast fashion.<br/>
+                This is The Dheet Club.
               </p>
             </div>
           </section>

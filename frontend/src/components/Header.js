@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShoppingCart, Heart, User, Menu, X, ChevronDown } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -10,12 +10,29 @@ const Header = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [shopDropdownOpen, setShopDropdownOpen] = useState(false);
   const navigate = useNavigate();
+  const dropdownRef = useRef(null);
 
   const handleLogout = () => {
     logout();
     navigate('/');
     setMobileMenuOpen(false);
   };
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setShopDropdownOpen(false);
+      }
+    };
+
+    if (shopDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+      };
+    }
+  }, [shopDropdownOpen]);
 
   const shopCollections = [
     { name: 'All T-Shirts', path: '/shop?collection=all' },
@@ -25,6 +42,11 @@ const Header = () => {
     { name: 'Minimal T-Shirts', path: '/shop?collection=minimal' },
     { name: 'Drop Collection', path: '/shop?collection=drop' },
   ];
+
+  const handleCategoryClick = (path) => {
+    setShopDropdownOpen(false);
+    navigate(path);
+  };
 
   return (
     <header className="fixed top-0 left-0 w-full z-50 bg-dheet-black/80 backdrop-blur-md border-b border-ash-grey/10" data-testid="header">
@@ -46,27 +68,27 @@ const Header = () => {
             <Link to="/" className="text-sm uppercase tracking-widest hover:text-sand-beige transition-colors" data-testid="nav-home">Home</Link>
             
             {/* Shop Dropdown */}
-            <div 
-              className="relative"
-              onMouseEnter={() => setShopDropdownOpen(true)}
-              onMouseLeave={() => setShopDropdownOpen(false)}
-            >
-              <button className="flex items-center gap-1 text-sm uppercase tracking-widest hover:text-sand-beige transition-colors" data-testid="nav-shop">
+            <div className="relative" ref={dropdownRef}>
+              <button 
+                onClick={() => setShopDropdownOpen(!shopDropdownOpen)}
+                className="flex items-center gap-1 text-sm uppercase tracking-widest hover:text-sand-beige transition-colors" 
+                data-testid="nav-shop"
+              >
                 Shop
-                <ChevronDown className="w-4 h-4" />
+                <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${shopDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
               
               {shopDropdownOpen && (
-                <div className="absolute top-full left-0 mt-4 w-64 bg-dheet-black border border-ash-grey/20 py-4">
+                <div className="absolute top-full left-0 mt-4 w-64 bg-dheet-black border border-ash-grey/20 py-4 shadow-xl" data-testid="shop-dropdown">
                   {shopCollections.map((collection) => (
-                    <Link
+                    <button
                       key={collection.path}
-                      to={collection.path}
-                      className="block px-6 py-3 text-sm uppercase tracking-widest text-ash-grey hover:text-bone-white hover:bg-ash-grey/5 transition-colors"
-                      onClick={() => setShopDropdownOpen(false)}
+                      onClick={() => handleCategoryClick(collection.path)}
+                      className="w-full text-left px-6 py-3 text-sm uppercase tracking-widest text-ash-grey hover:text-bone-white hover:bg-ash-grey/5 transition-colors"
+                      data-testid={`dropdown-${collection.name.toLowerCase().replace(/\s+/g, '-')}`}
                     >
                       {collection.name}
-                    </Link>
+                    </button>
                   ))}
                 </div>
               )}

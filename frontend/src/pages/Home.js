@@ -36,7 +36,7 @@ const Home = () => {
         }} />
         
         <div className="relative z-10 text-center max-w-5xl mx-auto">
-          <h1 className="font-syne font-extrabold text-6xl md:text-8xl uppercase tracking-tighter leading-[0.9] mb-6" data-testid="hero-title">
+          <h1 className="font-grotesk font-bold text-6xl md:text-8xl uppercase tracking-tight leading-[0.9] mb-6" data-testid="hero-title">
             THE DHEET<br/>CLUB
           </h1>
           

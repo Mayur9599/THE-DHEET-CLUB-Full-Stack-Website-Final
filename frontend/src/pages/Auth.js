@@ -40,7 +40,7 @@ const Auth = () => {
         <div className="mb-12 text-center">
           <Link to="/">
             <img 
-              src="https://customer-assets.emergentagent.com/job_silent-power-1/artifacts/vpji0p9j_73910.png" 
+              src="https://customer-assets.emergentagent.com/job_silent-power-1/artifacts/s1i9g0hv_UPSCALED%20ICON.png" 
               alt="THE DHEET CLUB" 
               className="h-16 w-16 object-contain mx-auto mb-6"
             />

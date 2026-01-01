@@ -33,7 +33,7 @@ const Contact = () => {
       <div className="max-w-5xl mx-auto">
         <div className="mb-16 text-center">
           <img 
-            src="https://customer-assets.emergentagent.com/job_silent-power-1/artifacts/vpji0p9j_73910.png" 
+            src="https://customer-assets.emergentagent.com/job_silent-power-1/artifacts/cqhka0dw_1767186517061.jpg" 
             alt="THE DHEET CLUB" 
             className="h-20 w-20 object-contain mx-auto mb-8 opacity-60"
           />
@@ -49,34 +49,6 @@ const Contact = () => {
               <p className="text-ash-grey leading-relaxed mb-8">
                 Have questions about your order, our products, or anything else? We're here to help.
               </p>
-            </div>
-
-            <div className="space-y-6">
-              <div>
-                <div className="flex items-center gap-3 mb-4">
-                  <Mail className="w-5 h-5 text-sand-beige" />
-                  <h3 className="text-sm font-bold uppercase tracking-widest">Email Support</h3>
-                </div>
-                <a href="mailto:mayur.innani@thedheetclub.com" className="block text-ash-grey hover:text-bone-white transition-colors mb-2">
-                  mayur.innani@thedheetclub.com
-                </a>
-                <a href="mailto:onkar.munale@thedheetclub.com" className="block text-ash-grey hover:text-bone-white transition-colors">
-                  onkar.munale@thedheetclub.com
-                </a>
-              </div>
-
-              <div>
-                <div className="flex items-center gap-3 mb-4">
-                  <Phone className="w-5 h-5 text-sand-beige" />
-                  <h3 className="text-sm font-bold uppercase tracking-widest">Customer Support</h3>
-                </div>
-                <a href="tel:+917666313466" className="block text-ash-grey hover:text-bone-white transition-colors mb-2">
-                  +91 7666313466
-                </a>
-                <a href="tel:+917875750009" className="block text-ash-grey hover:text-bone-white transition-colors">
-                  +91 7875750009
-                </a>
-              </div>
             </div>
 
             <div className="pt-8 border-t border-ash-grey/20">

@@ -97,9 +97,7 @@ export const TermsAndConditions = () => (
 
         <section>
           <h2 className="text-bone-white font-bold text-2xl uppercase tracking-tight mb-4">Contact Information</h2>
-          <p>For questions about these Terms, contact us at:<br />
-          Email: mayur.innani@thedheetclub.com<br />
-          Phone: +91 7666313466</p>
+          <p>For questions about these Terms, please use our contact form on the Contact page.</p>
         </section>
       </>
     }

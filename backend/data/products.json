@@ -2,8 +2,9 @@
   {
     "id": "prod_001",
     "name": "SILENT POWER TEE",
-    "collection": "Silent Power Collection",
+    "collection": "Drop Collection",
     "category": "t-shirt",
+    "fit_type": "Oversized",
     "price": 1499,
     "description": "Premium cotton oversized tee. No validation required.",
     "fabric": "100% Premium Cotton, 220 GSM",
@@ -25,13 +26,15 @@
     "featured": true,
     "bestseller": true,
     "newDrop": false,
-    "limited": false
+    "limited": true,
+    "type": "graphic"
   },
   {
     "id": "prod_002",
     "name": "CODED REALITY",
-    "collection": "Coded Collection",
+    "collection": "Graphic T-Shirts",
     "category": "t-shirt",
+    "fit_type": "Oversized",
     "price": 1599,
     "description": "Minimal graphics. Maximum impact. For those who understand the code.",
     "fabric": "100% Premium Cotton, 220 GSM",
@@ -53,17 +56,19 @@
     "featured": true,
     "bestseller": false,
     "newDrop": true,
-    "limited": false
+    "limited": false,
+    "type": "graphic"
   },
   {
     "id": "prod_003",
     "name": "UNBOTHERED",
-    "collection": "Word Tees",
+    "collection": "Minimal T-Shirts",
     "category": "t-shirt",
+    "fit_type": "Regular Fit",
     "price": 1399,
     "description": "One word. Complete statement. Unbothered.",
     "fabric": "100% Premium Cotton, 220 GSM",
-    "fit": "Oversized, Drop Shoulder",
+    "fit": "Regular Fit, Classic Cut",
     "care": "Machine wash cold. Tumble dry low.",
     "philosophy": "Say less. Mean more.",
     "sizes": ["S", "M", "L", "XL", "XXL"],
@@ -81,13 +86,15 @@
     "featured": false,
     "bestseller": true,
     "newDrop": false,
-    "limited": false
+    "limited": false,
+    "type": "minimal"
   },
   {
     "id": "prod_004",
     "name": "FIRST STRIKE",
-    "collection": "Limited Pieces",
+    "collection": "Drop Collection",
     "category": "t-shirt",
+    "fit_type": "Oversized",
     "price": 1799,
     "description": "Limited drop. No restock. Move fast or miss out.",
     "fabric": "100% Premium Cotton, 240 GSM",
@@ -108,13 +115,15 @@
     "featured": true,
     "bestseller": false,
     "newDrop": true,
-    "limited": true
+    "limited": true,
+    "type": "graphic"
   },
   {
     "id": "prod_005",
     "name": "BUILT DIFFERENT",
-    "collection": "Word Tees",
+    "collection": "Graphic T-Shirts",
     "category": "t-shirt",
+    "fit_type": "Oversized",
     "price": 1399,
     "description": "For those who know they're cut from a different cloth.",
     "fabric": "100% Premium Cotton, 220 GSM",
@@ -136,17 +145,19 @@
     "featured": false,
     "bestseller": true,
     "newDrop": false,
-    "limited": false
+    "limited": false,
+    "type": "graphic"
   },
   {
     "id": "prod_006",
     "name": "GROUND ZERO",
-    "collection": "Coded Collection",
+    "collection": "Minimal T-Shirts",
     "category": "t-shirt",
+    "fit_type": "Regular Fit",
     "price": 1599,
     "description": "Where it all begins. Minimal design, maximum intention.",
     "fabric": "100% Premium Cotton, 220 GSM",
-    "fit": "Oversized, Drop Shoulder",
+    "fit": "Regular Fit, Classic Cut",
     "care": "Machine wash cold. Tumble dry low.",
     "philosophy": "Every empire starts at ground zero.",
     "sizes": ["S", "M", "L", "XL", "XXL"],
@@ -164,6 +175,7 @@
     "featured": false,
     "bestseller": false,
     "newDrop": true,
-    "limited": false
+    "limited": false,
+    "type": "minimal"
   }
 ]

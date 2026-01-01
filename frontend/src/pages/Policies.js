@@ -166,7 +166,7 @@ export const ReturnsPolicy = () => (
         <section>
           <h2 className="text-bone-white font-bold text-2xl uppercase tracking-tight mb-4">How to Return</h2>
           <ul className="list-disc pl-6 space-y-2">
-            <li>Contact us at mayur.innani@thedheetclub.com with your order number</li>
+            <li>Use our contact form with your order number</li>
             <li>Wait for return approval and instructions</li>
             <li>Pack the item securely with original packaging</li>
             <li>Ship the item back to the address provided</li>

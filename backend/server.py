@@ -40,6 +40,9 @@ RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', '')
 RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', '')
 razorpay_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
 
+# Initialize Emergent Auth
+auth_integration = AuthIntegration()
+
 # Create the main app
 app = FastAPI()
 api_router = APIRouter(prefix="/api")

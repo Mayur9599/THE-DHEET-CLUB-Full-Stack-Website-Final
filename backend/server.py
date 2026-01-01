@@ -294,6 +294,45 @@ async def get_collections():
     collections = list(set(p['collection'] for p in PRODUCTS_DATA))
     return collections
 
+# ============= Admin Product Management =============
+@api_router.put("/admin/products/{product_id}")
+async def update_product(product_id: str, updates: Dict[str, Any]):
+    """Update product details - for admin use"""
+    global PRODUCTS_DATA
+    
+    # Find product index
+    product_index = None
+    for idx, p in enumerate(PRODUCTS_DATA):
+        if p['id'] == product_id:
+            product_index = idx
+            break
+    
+    if product_index is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    # Update product data
+    PRODUCTS_DATA[product_index].update(updates)
+    
+    # Save to file
+    with open(PRODUCTS_FILE, 'w') as f:
+        json.dump(PRODUCTS_DATA, f, indent=2)
+    
+    return {"message": "Product updated successfully", "product": PRODUCTS_DATA[product_index]}
+
+@api_router.post("/admin/products")
+async def create_product(product: Dict[str, Any]):
+    """Create new product - for admin use"""
+    global PRODUCTS_DATA
+    
+    # Add new product
+    PRODUCTS_DATA.append(product)
+    
+    # Save to file
+    with open(PRODUCTS_FILE, 'w') as f:
+        json.dump(PRODUCTS_DATA, f, indent=2)
+    
+    return {"message": "Product created successfully", "product": product}
+
 # ============= Cart Endpoints =============
 @api_router.get("/cart")
 async def get_cart(current_user: dict = Depends(get_current_user)):

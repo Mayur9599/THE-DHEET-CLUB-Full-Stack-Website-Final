@@ -207,7 +207,7 @@ export const CancellationPolicy = () => (
           <h2 className="text-bone-white font-bold text-2xl uppercase tracking-tight mb-4">How to Cancel</h2>
           <p>To cancel an order:</p>
           <ul className="list-disc pl-6 space-y-2">
-            <li>Contact us immediately at mayur.innani@thedheetclub.com</li>
+            <li>Contact us immediately using our contact form</li>
             <li>Provide your order number and reason for cancellation</li>
             <li>Wait for confirmation of cancellation</li>
           </ul>

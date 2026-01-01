@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Heart, User, Menu, X } from 'lucide-react';
+import { ShoppingCart, Heart, User, Menu, X, ChevronDown } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 
@@ -8,6 +8,7 @@ const Header = () => {
   const { user, logout } = useAuth();
   const { cartCount, wishlist } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [shopDropdownOpen, setShopDropdownOpen] = useState(false);
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -15,6 +16,15 @@ const Header = () => {
     navigate('/');
     setMobileMenuOpen(false);
   };
+
+  const shopCollections = [
+    { name: 'All T-Shirts', path: '/shop?collection=all' },
+    { name: 'Oversized T-Shirts', path: '/shop?collection=oversized' },
+    { name: 'Regular Fit T-Shirts', path: '/shop?collection=regular' },
+    { name: 'Graphic T-Shirts', path: '/shop?collection=graphic' },
+    { name: 'Minimal T-Shirts', path: '/shop?collection=minimal' },
+    { name: 'Drop Collection', path: '/shop?collection=drop' },
+  ];
 
   return (
     <header className="fixed top-0 left-0 w-full z-50 bg-dheet-black/80 backdrop-blur-md border-b border-ash-grey/10" data-testid="header">
@@ -34,7 +44,34 @@ const Header = () => {
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-8">
             <Link to="/" className="text-sm uppercase tracking-widest hover:text-sand-beige transition-colors" data-testid="nav-home">Home</Link>
-            <Link to="/shop" className="text-sm uppercase tracking-widest hover:text-sand-beige transition-colors" data-testid="nav-shop">Shop</Link>
+            
+            {/* Shop Dropdown */}
+            <div 
+              className="relative"
+              onMouseEnter={() => setShopDropdownOpen(true)}
+              onMouseLeave={() => setShopDropdownOpen(false)}
+            >
+              <button className="flex items-center gap-1 text-sm uppercase tracking-widest hover:text-sand-beige transition-colors" data-testid="nav-shop">
+                Shop
+                <ChevronDown className="w-4 h-4" />
+              </button>
+              
+              {shopDropdownOpen && (
+                <div className="absolute top-full left-0 mt-4 w-64 bg-dheet-black border border-ash-grey/20 py-4">
+                  {shopCollections.map((collection) => (
+                    <Link
+                      key={collection.path}
+                      to={collection.path}
+                      className="block px-6 py-3 text-sm uppercase tracking-widest text-ash-grey hover:text-bone-white hover:bg-ash-grey/5 transition-colors"
+                      onClick={() => setShopDropdownOpen(false)}
+                    >
+                      {collection.name}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <Link to="/about" className="text-sm uppercase tracking-widest hover:text-sand-beige transition-colors" data-testid="nav-about">About</Link>
             <Link to="/contact" className="text-sm uppercase tracking-widest hover:text-sand-beige transition-colors" data-testid="nav-contact">Contact</Link>
           </nav>
@@ -88,7 +125,22 @@ const Header = () => {
         {mobileMenuOpen && (
           <div className="md:hidden pb-6 space-y-4" data-testid="mobile-menu">
             <Link to="/" onClick={() => setMobileMenuOpen(false)} className="block text-sm uppercase tracking-widest hover:text-sand-beige transition-colors">Home</Link>
-            <Link to="/shop" onClick={() => setMobileMenuOpen(false)} className="block text-sm uppercase tracking-widest hover:text-sand-beige transition-colors">Shop</Link>
+            
+            {/* Mobile Shop Submenu */}
+            <div className="space-y-2">
+              <p className="text-sm uppercase tracking-widest font-bold">Shop</p>
+              {shopCollections.map((collection) => (
+                <Link
+                  key={collection.path}
+                  to={collection.path}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block pl-4 text-sm uppercase tracking-widest text-ash-grey hover:text-bone-white transition-colors"
+                >
+                  {collection.name}
+                </Link>
+              ))}
+            </div>
+
             <Link to="/about" onClick={() => setMobileMenuOpen(false)} className="block text-sm uppercase tracking-widest hover:text-sand-beige transition-colors">About</Link>
             <Link to="/contact" onClick={() => setMobileMenuOpen(false)} className="block text-sm uppercase tracking-widest hover:text-sand-beige transition-colors">Contact</Link>
             {user ? (

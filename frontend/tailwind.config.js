@@ -49,6 +49,7 @@ module.exports = {
       fontFamily: {
         syne: ['Syne', 'sans-serif'],
         manrope: ['Manrope', 'sans-serif'],
+        grotesk: ['Space Grotesk', 'sans-serif'],
       },
       borderRadius: {
         lg: 'var(--radius)',

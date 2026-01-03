@@ -28,24 +28,24 @@ const Home = () => {
   return (
     <div className="min-h-screen bg-dheet-black" data-testid="home-page">
       {/* Hero Section */}
-      <section className="min-h-screen flex items-center justify-center px-4 md:px-8 relative overflow-hidden" data-testid="hero-section">
+      <section className="min-h-screen flex items-center justify-center px-4 sm:px-6 md:px-8 relative overflow-hidden" data-testid="hero-section">
         <div className="absolute inset-0 opacity-5" style={{
           backgroundImage: `url(https://images.pexels.com/photos/3451274/pexels-photo-3451274.jpeg)`,
           backgroundSize: 'cover',
           backgroundPosition: 'center'
         }} />
         
-        <div className="relative z-10 text-center max-w-5xl mx-auto">
-          <h1 className="font-syne font-extrabold text-6xl md:text-8xl uppercase tracking-tighter leading-[0.9] mb-6" data-testid="hero-title">
+        <div className="relative z-10 text-center max-w-5xl mx-auto w-full">
+          <h1 className="font-syne font-extrabold text-4xl sm:text-5xl md:text-6xl lg:text-8xl uppercase tracking-tighter leading-[0.9] mb-6" data-testid="hero-title">
             Premium<br/>T-Shirts for Men
           </h1>
           
-          <p className="text-xl md:text-2xl text-ash-grey uppercase tracking-[0.3em] mb-12 font-medium" data-testid="hero-subtitle">
+          <p className="text-base sm:text-lg md:text-xl lg:text-2xl text-ash-grey uppercase tracking-[0.2em] sm:tracking-[0.3em] mb-8 sm:mb-12 font-medium" data-testid="hero-subtitle">
             Silent Power
           </p>
 
           {/* SEO Content */}
-          <div className="max-w-3xl mx-auto mb-12 text-ash-grey text-base leading-relaxed">
+          <div className="max-w-3xl mx-auto mb-8 sm:mb-12 text-ash-grey text-sm sm:text-base leading-relaxed px-4">
             <p>
               The Dheet Club specializes in premium oversized and minimal t-shirts for men. Built with heavyweight cotton and designed for silent confidence, our collection features editorial streetwear pieces that last. Explore our curated range of <Link to="/shop?collection=oversized" className="text-sand-beige hover:text-bone-white transition-colors">oversized t-shirts</Link>, <Link to="/shop?collection=regular" className="text-sand-beige hover:text-bone-white transition-colors">regular fit tees</Link>, and <Link to="/shop?collection=typography" className="text-sand-beige hover:text-bone-white transition-colors">typography designs</Link>.
             </p>
@@ -53,7 +53,7 @@ const Home = () => {
           
           <Link 
             to="/shop" 
-            className="inline-block bg-bone-white text-dheet-black px-12 py-5 text-sm font-bold uppercase tracking-widest hover:bg-sand-beige transition-all duration-300 transform active:scale-95"
+            className="inline-block w-full sm:w-auto bg-bone-white text-dheet-black px-8 sm:px-12 py-4 sm:py-5 text-xs sm:text-sm font-bold uppercase tracking-widest hover:bg-sand-beige transition-all duration-300 transform active:scale-95"
             data-testid="hero-cta-button"
           >
             Explore Collection

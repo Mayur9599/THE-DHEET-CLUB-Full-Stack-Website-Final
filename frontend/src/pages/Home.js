@@ -37,12 +37,19 @@ const Home = () => {
         
         <div className="relative z-10 text-center max-w-5xl mx-auto">
           <h1 className="font-syne font-extrabold text-6xl md:text-8xl uppercase tracking-tighter leading-[0.9] mb-6" data-testid="hero-title">
-            THE DHEET<br/>CLUB
+            Premium Oversized<br/>T-Shirts for Men
           </h1>
           
           <p className="text-xl md:text-2xl text-ash-grey uppercase tracking-[0.3em] mb-12 font-medium" data-testid="hero-subtitle">
             Silent Power
           </p>
+
+          {/* SEO Content */}
+          <div className="max-w-3xl mx-auto mb-12 text-ash-grey text-base leading-relaxed">
+            <p>
+              The Dheet Club specializes in premium oversized and minimal t-shirts for men. Built with heavyweight cotton and designed for silent confidence, our collection features editorial streetwear pieces that last. Explore our curated range of <Link to="/shop?collection=oversized" className="text-sand-beige hover:text-bone-white transition-colors">oversized t-shirts</Link>, <Link to="/shop?collection=regular" className="text-sand-beige hover:text-bone-white transition-colors">regular fit tees</Link>, and <Link to="/shop?collection=typography" className="text-sand-beige hover:text-bone-white transition-colors">typography designs</Link>.
+            </p>
+          </div>
           
           <Link 
             to="/shop" 

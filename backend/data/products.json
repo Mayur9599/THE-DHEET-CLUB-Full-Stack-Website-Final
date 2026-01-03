@@ -62,7 +62,7 @@
   {
     "id": "prod_003",
     "name": "UNBOTHERED",
-    "collection": "Minimal T-Shirts",
+    "collection": "Typography T-Shirts",
     "category": "t-shirt",
     "fit_type": "Regular Fit",
     "price": 1399,
@@ -87,7 +87,7 @@
     "bestseller": true,
     "newDrop": false,
     "limited": false,
-    "type": "minimal"
+    "type": "typography"
   },
   {
     "id": "prod_004",

@@ -25,9 +25,7 @@ const Footer = () => {
               <Link to="/shop?collection=all" className="block text-sm text-ash-grey hover:text-bone-white transition-colors">All T-Shirts</Link>
               <Link to="/shop?collection=oversized" className="block text-sm text-ash-grey hover:text-bone-white transition-colors">Oversized T-Shirts</Link>
               <Link to="/shop?collection=regular" className="block text-sm text-ash-grey hover:text-bone-white transition-colors">Regular Fit T-Shirts</Link>
-              <Link to="/shop?collection=graphic" className="block text-sm text-ash-grey hover:text-bone-white transition-colors">Graphic T-Shirts</Link>
-              <Link to="/shop?collection=minimal" className="block text-sm text-ash-grey hover:text-bone-white transition-colors">Minimal T-Shirts</Link>
-              <Link to="/shop?collection=drop" className="block text-sm text-ash-grey hover:text-bone-white transition-colors">Drop Collection</Link>
+              <Link to="/shop?collection=typography" className="block text-sm text-ash-grey hover:text-bone-white transition-colors">Typography T-Shirts</Link>
             </div>
           </div>
 

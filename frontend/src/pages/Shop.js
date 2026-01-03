@@ -65,14 +65,8 @@ const Shop = () => {
       filtered = filtered.filter(p => p.fit_type === 'Oversized');
     } else if (currentCollection === 'regular') {
       filtered = filtered.filter(p => p.fit_type === 'Regular Fit');
-    } else if (currentCollection === 'graphic') {
-      filtered = filtered.filter(p => p.type === 'graphic');
-    } else if (currentCollection === 'minimal') {
-      filtered = filtered.filter(p => p.type === 'minimal');
-    } else if (currentCollection === 'drop') {
-      filtered = filtered.filter(p => p.limited === true);
-    } else if (currentCollection === 'bestsellers') {
-      filtered = filtered.filter(p => p.bestseller === true);
+    } else if (currentCollection === 'typography') {
+      filtered = filtered.filter(p => p.type === 'typography' || p.type === 'word');
     }
 
     // Fit type filter

@@ -46,8 +46,11 @@ const Home = () => {
 
           {/* SEO Content */}
           <div className="max-w-3xl mx-auto mb-8 sm:mb-12 text-ash-grey text-sm sm:text-base leading-relaxed px-4">
+            <p className="mb-4 text-bone-white font-medium">
+              Silent by design. Dheet by nature.
+            </p>
             <p>
-              The Dheet Club specializes in premium oversized and minimal t-shirts for men. Built with heavyweight cotton and designed for silent confidence, our collection features editorial streetwear pieces that last. Explore our curated range of <Link to="/shop?collection=oversized" className="text-sand-beige hover:text-bone-white transition-colors">oversized t-shirts</Link>, <Link to="/shop?collection=regular" className="text-sand-beige hover:text-bone-white transition-colors">regular fit tees</Link>, and <Link to="/shop?collection=typography" className="text-sand-beige hover:text-bone-white transition-colors">typography designs</Link>.
+              The Dheet Club is a men's streetwear brand focused on <Link to="/shop?collection=oversized" className="text-sand-beige hover:text-bone-white transition-colors">oversized t-shirts</Link>, <Link to="/shop?collection=regular" className="text-sand-beige hover:text-bone-white transition-colors">regular fit essentials</Link>, and <Link to="/shop?collection=typography" className="text-sand-beige hover:text-bone-white transition-colors">statement typography t-shirts</Link>. Made with premium cotton and clean silhouettes, our pieces are designed for those who stay unbothered, move their own way, and wear confidence quietly. This isn't fast fashion — it's everyday armor.
             </p>
           </div>
           

@@ -483,6 +483,96 @@ async def add_address(address: AddressCreate, current_user: dict = Depends(get_c
     
     return {"message": "Address added", "id": address_doc['id']}
 
+# ============= Coupon Endpoints =============
+@api_router.post("/admin/coupons")
+async def create_coupon(coupon: CouponCreate):
+    """Create a new coupon - admin only"""
+    coupon_doc = {
+        "id": str(uuid.uuid4()),
+        "code": coupon.code.upper(),
+        "discount_type": coupon.discount_type,
+        "discount_value": coupon.discount_value,
+        "min_cart_value": coupon.min_cart_value,
+        "max_uses": coupon.max_uses,
+        "current_uses": 0,
+        "expiry_date": coupon.expiry_date,
+        "is_active": coupon.is_active,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.coupons.insert_one(coupon_doc)
+    return {"message": "Coupon created", "coupon": coupon_doc}
+
+@api_router.get("/admin/coupons")
+async def get_all_coupons():
+    """Get all coupons - admin only"""
+    coupons = await db.coupons.find({}, {"_id": 0}).to_list(100)
+    return coupons
+
+@api_router.post("/coupons/validate")
+async def validate_coupon(coupon_data: CouponApply):
+    """Validate and apply coupon"""
+    coupon = await db.coupons.find_one({"code": coupon_data.coupon_code.upper()}, {"_id": 0})
+    
+    if not coupon:
+        raise HTTPException(status_code=404, detail="Invalid coupon code")
+    
+    if not coupon.get('is_active', False):
+        raise HTTPException(status_code=400, detail="This coupon is no longer active")
+    
+    # Check expiry
+    if coupon.get('expiry_date'):
+        expiry = datetime.fromisoformat(coupon['expiry_date'])
+        if datetime.now(timezone.utc) > expiry:
+            raise HTTPException(status_code=400, detail="This coupon has expired")
+    
+    # Check usage limit
+    if coupon.get('max_uses') and coupon.get('current_uses', 0) >= coupon['max_uses']:
+        raise HTTPException(status_code=400, detail="This coupon has reached its usage limit")
+    
+    # Check minimum cart value
+    if coupon.get('min_cart_value', 0) > coupon_data.cart_total:
+        raise HTTPException(status_code=400, detail=f"Minimum cart value of ₹{coupon['min_cart_value']} required")
+    
+    # Calculate discount
+    discount_amount = 0
+    if coupon['discount_type'] == 'percentage':
+        discount_amount = int((coupon_data.cart_total * coupon['discount_value']) / 100)
+    elif coupon['discount_type'] == 'flat':
+        discount_amount = coupon['discount_value']
+    
+    # Ensure discount doesn't exceed cart total
+    discount_amount = min(discount_amount, coupon_data.cart_total)
+    
+    return {
+        "valid": True,
+        "discount_amount": discount_amount,
+        "coupon_code": coupon['code'],
+        "final_amount": coupon_data.cart_total - discount_amount
+    }
+
+# ============= Social Media Settings =============
+@api_router.get("/settings/social-media")
+async def get_social_media():
+    """Get social media links"""
+    settings = await db.settings.find_one({"type": "social_media"}, {"_id": 0})
+    if not settings:
+        return {"instagram_url": "", "facebook_url": ""}
+    return settings
+
+@api_router.post("/admin/settings/social-media")
+async def update_social_media(social: SocialMediaSettings):
+    """Update social media links - admin only"""
+    await db.settings.update_one(
+        {"type": "social_media"},
+        {"$set": {
+            "instagram_url": social.instagram_url,
+            "facebook_url": social.facebook_url,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }},
+        upsert=True
+    )
+    return {"message": "Social media links updated"}
+
 # ============= Order & Payment Endpoints =============
 @api_router.post("/orders/create-razorpay-order")
 async def create_razorpay_order(order_data: OrderCreate, current_user: dict = Depends(get_current_user)):

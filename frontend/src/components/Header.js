@@ -38,9 +38,7 @@ const Header = () => {
     { name: 'All T-Shirts', path: '/shop?collection=all' },
     { name: 'Oversized T-Shirts', path: '/shop?collection=oversized' },
     { name: 'Regular Fit T-Shirts', path: '/shop?collection=regular' },
-    { name: 'Graphic T-Shirts', path: '/shop?collection=graphic' },
-    { name: 'Minimal T-Shirts', path: '/shop?collection=minimal' },
-    { name: 'Drop Collection', path: '/shop?collection=drop' },
+    { name: 'Typography T-Shirts', path: '/shop?collection=typography' },
   ];
 
   const handleCategoryClick = (path) => {

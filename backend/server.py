@@ -578,21 +578,45 @@ async def update_social_media(social: SocialMediaSettings):
 async def create_razorpay_order(order_data: OrderCreate, current_user: dict = Depends(get_current_user)):
     # Create order in DB first
     order_id = str(uuid.uuid4())
+    
+    # Calculate final amount
+    final_amount = order_data.total_amount
+    discount_amount = order_data.discount_amount or 0
+    
+    # For COD, payment amount is ₹150, rest on delivery
+    payment_amount = final_amount - discount_amount
+    cod_advance = 150 if order_data.payment_method == "cod" else 0
+    
+    if order_data.payment_method == "cod":
+        payment_amount = cod_advance
+    
     order_doc = {
         "id": order_id,
         "user_id": current_user['id'],
         "items": order_data.items,
         "address": order_data.address,
         "total_amount": order_data.total_amount,
+        "discount_amount": discount_amount,
+        "coupon_code": order_data.coupon_code,
+        "payment_method": order_data.payment_method,
+        "cod_advance_paid": cod_advance if order_data.payment_method == "cod" else 0,
+        "amount_payable_on_delivery": (final_amount - discount_amount - cod_advance) if order_data.payment_method == "cod" else 0,
         "status": "pending",
         "payment_status": "pending",
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.orders.insert_one(order_doc)
     
+    # Update coupon usage if coupon was applied
+    if order_data.coupon_code:
+        await db.coupons.update_one(
+            {"code": order_data.coupon_code.upper()},
+            {"$inc": {"current_uses": 1}}
+        )
+    
     # Create Razorpay order
     razorpay_order = razorpay_client.order.create({
-        "amount": order_data.total_amount * 100,  # Amount in paise
+        "amount": payment_amount * 100,  # Amount in paise
         "currency": "INR",
         "receipt": order_id,
         "payment_capture": 1
@@ -607,8 +631,11 @@ async def create_razorpay_order(order_data: OrderCreate, current_user: dict = De
     return {
         "order_id": order_id,
         "razorpay_order_id": razorpay_order['id'],
-        "amount": order_data.total_amount,
-        "key_id": RAZORPAY_KEY_ID
+        "amount": payment_amount,
+        "key_id": RAZORPAY_KEY_ID,
+        "payment_method": order_data.payment_method,
+        "cod_advance": cod_advance,
+        "amount_on_delivery": order_doc['amount_payable_on_delivery']
     }
 
 @api_router.post("/orders/verify-payment")

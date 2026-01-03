@@ -143,16 +143,36 @@ class CartItem(BaseModel):
 class WishlistAdd(BaseModel):
     product_id: str
 
+class CouponCreate(BaseModel):
+    code: str
+    discount_type: str  # "percentage" or "flat"
+    discount_value: int
+    min_cart_value: Optional[int] = 0
+    max_uses: Optional[int] = None
+    expiry_date: Optional[str] = None
+    is_active: bool = True
+
+class CouponApply(BaseModel):
+    coupon_code: str
+    cart_total: int
+
 class OrderCreate(BaseModel):
     items: List[Dict[str, Any]]
     address: Dict[str, Any]
     total_amount: int
+    payment_method: str = "prepaid"  # "prepaid" or "cod"
+    coupon_code: Optional[str] = None
+    discount_amount: Optional[int] = 0
 
 class PaymentVerify(BaseModel):
     order_id: str
     razorpay_order_id: str
     razorpay_payment_id: str
     razorpay_signature: str
+
+class SocialMediaSettings(BaseModel):
+    instagram_url: Optional[str] = ""
+    facebook_url: Optional[str] = ""
 
 # ============= Auth Endpoints =============
 @api_router.post("/auth/register")

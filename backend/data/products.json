@@ -121,7 +121,7 @@
   {
     "id": "prod_005",
     "name": "BUILT DIFFERENT",
-    "collection": "Graphic T-Shirts",
+    "collection": "Typography T-Shirts",
     "category": "t-shirt",
     "fit_type": "Oversized",
     "price": 1399,
@@ -146,7 +146,7 @@
     "bestseller": true,
     "newDrop": false,
     "limited": false,
-    "type": "graphic"
+    "type": "typography"
   },
   {
     "id": "prod_006",

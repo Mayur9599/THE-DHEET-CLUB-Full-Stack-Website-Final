@@ -130,6 +130,22 @@ const AdminPanel = () => {
 
                 {/* Price & Images */}
                 <div>
+                  <h4 className="text-sm font-bold uppercase tracking-widest mb-4">Collection Assignment</h4>
+                  <div className="space-y-3 mb-6">
+                    <select
+                      defaultValue={product.collection}
+                      onChange={(e) => handleUpdateCollection(product.id, e.target.value)}
+                      className="w-full bg-transparent border border-ash-grey/30 px-3 py-2 text-sm focus:border-bone-white focus:outline-none"
+                    >
+                      <option value="Oversized T-Shirts" className="bg-dheet-black">Oversized T-Shirts</option>
+                      <option value="Regular Fit T-Shirts" className="bg-dheet-black">Regular Fit T-Shirts</option>
+                      <option value="Typography T-Shirts" className="bg-dheet-black">Typography T-Shirts</option>
+                    </select>
+                    <div className="text-xs text-ash-grey">
+                      Product automatically appears in "All T-Shirts"
+                    </div>
+                  </div>
+
                   <h4 className="text-sm font-bold uppercase tracking-widest mb-4">Price</h4>
                   <div className="flex items-center gap-2 mb-6">
                     <span className="text-sm">₹</span>

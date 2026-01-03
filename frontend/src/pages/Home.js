@@ -37,7 +37,7 @@ const Home = () => {
         
         <div className="relative z-10 text-center max-w-5xl mx-auto">
           <h1 className="font-syne font-extrabold text-6xl md:text-8xl uppercase tracking-tighter leading-[0.9] mb-6" data-testid="hero-title">
-            Premium Oversized<br/>T-Shirts for Men
+            Premium T-Shirts<br/>for Men
           </h1>
           
           <p className="text-xl md:text-2xl text-ash-grey uppercase tracking-[0.3em] mb-12 font-medium" data-testid="hero-subtitle">

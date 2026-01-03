@@ -2,7 +2,7 @@
   {
     "id": "prod_001",
     "name": "SILENT POWER TEE",
-    "collection": "Drop Collection",
+    "collection": "Oversized T-Shirts",
     "category": "t-shirt",
     "fit_type": "Oversized",
     "price": 1499,
@@ -27,7 +27,7 @@
     "bestseller": true,
     "newDrop": false,
     "limited": true,
-    "type": "graphic"
+    "type": "minimal"
   },
   {
     "id": "prod_002",

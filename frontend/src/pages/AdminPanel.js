@@ -58,6 +58,22 @@ const AdminPanel = () => {
     }
   };
 
+  const handleUpdateCollection = async (productId, newCollection) => {
+    try {
+      const product = products.find(p => p.id === productId);
+      
+      await axios.put(`${API}/admin/products/${productId}`, {
+        ...product,
+        collection: newCollection
+      });
+      
+      toast.success('Collection updated');
+      fetchProducts();
+    } catch (error) {
+      toast.error('Failed to update collection');
+    }
+  };
+
   const handleUpdateImages = async (productId, images) => {
     try {
       const product = products.find(p => p.id === productId);

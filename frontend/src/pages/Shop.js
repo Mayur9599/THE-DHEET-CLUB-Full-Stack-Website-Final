@@ -12,27 +12,15 @@ const COLLECTIONS = {
   },
   'oversized': {
     title: 'Oversized T-Shirts',
-    description: 'Boxy fits. Streetwear silhouettes. Premium heavy GSM'
+    description: 'Oversized / relaxed fits. Streetwear silhouettes'
   },
   'regular': {
     title: 'Regular Fit T-Shirts',
-    description: 'Clean everyday fits. Minimal branding'
+    description: 'Standard everyday fit. Clean and minimal designs'
   },
-  'graphic': {
-    title: 'Graphic T-Shirts',
-    description: 'Statement visuals. Typography and coded designs'
-  },
-  'minimal': {
-    title: 'Minimal T-Shirts',
-    description: 'Logo-less designs. Silent Power aesthetic'
-  },
-  'drop': {
-    title: 'Drop Collection',
-    description: 'Limited First Strike pieces. No restock'
-  },
-  'bestsellers': {
-    title: 'Best Sellers',
-    description: 'Most wanted pieces. Proven favourites'
+  'typography': {
+    title: 'Typography T-Shirts',
+    description: 'Word-based designs. Minimal or bold typography. Statement text pieces'
   }
 };
 

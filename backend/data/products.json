@@ -32,7 +32,7 @@
   {
     "id": "prod_002",
     "name": "CODED REALITY",
-    "collection": "Graphic T-Shirts",
+    "collection": "Typography T-Shirts",
     "category": "t-shirt",
     "fit_type": "Oversized",
     "price": 1599,
@@ -57,7 +57,7 @@
     "bestseller": false,
     "newDrop": true,
     "limited": false,
-    "type": "graphic"
+    "type": "typography"
   },
   {
     "id": "prod_003",

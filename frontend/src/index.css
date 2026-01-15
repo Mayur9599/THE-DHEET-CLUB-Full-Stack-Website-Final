@@ -17,25 +17,25 @@ code {
 
 @layer base {
   :root {
-    --background: 11 11 11;
-    --foreground: 237 233 226;
-    --card: 11 11 11;
-    --card-foreground: 237 233 226;
-    --popover: 11 11 11;
-    --popover-foreground: 237 233 226;
-    --primary: 237 233 226;
-    --primary-foreground: 11 11 11;
+    --background: 237 233 226;
+    --foreground: 14 14 14;
+    --card: 237 233 226;
+    --card-foreground: 14 14 14;
+    --popover: 237 233 226;
+    --popover-foreground: 14 14 14;
+    --primary: 14 14 14;
+    --primary-foreground: 237 233 226;
     --secondary: 207 198 184;
-    --secondary-foreground: 11 11 11;
+    --secondary-foreground: 14 14 14;
     --muted: 122 122 122;
-    --muted-foreground: 237 233 226;
+    --muted-foreground: 14 14 14;
     --accent: 207 198 184;
-    --accent-foreground: 11 11 11;
+    --accent-foreground: 14 14 14;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 237 233 226;
-    --border: 122 122 122 / 0.2;
-    --input: 122 122 122 / 0.2;
-    --ring: 237 233 226;
+    --border: 122 122 122 / 0.15;
+    --input: 122 122 122 / 0.15;
+    --ring: 14 14 14;
     --radius: 0rem;
   }
 }
@@ -45,7 +45,7 @@ code {
     @apply border-border;
   }
   body {
-    @apply bg-dheet-black text-bone-white;
+    @apply bg-bone-white text-dheet-black;
   }
 }
 

@@ -47,7 +47,7 @@ const Header = () => {
   };
 
   return (
-    <header className="fixed top-0 left-0 w-full z-50 bg-dheet-black/80 backdrop-blur-md border-b border-ash-grey/10" data-testid="header">
+    <header className="fixed top-0 left-0 w-full z-50 bg-bone-white/95 backdrop-blur-md border-b border-ash-grey/15" data-testid="header">
       <div className="max-w-[1400px] mx-auto px-4 md:px-8">
         <div className="flex items-center justify-between h-20">
           {/* Logo */}

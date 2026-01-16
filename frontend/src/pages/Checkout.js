@@ -143,7 +143,7 @@ const Checkout = () => {
           contact: selectedAddress.phone
         },
         theme: {
-          color: '#EDE9E2'
+          color: '#0E0E0E'
         }
       };
 
@@ -160,16 +160,16 @@ const Checkout = () => {
   };
 
   return (
-    <div className="min-h-screen bg-dheet-black pt-32 px-4 md:px-8 pb-24" data-testid="checkout-page">
+    <div className="min-h-screen bg-bone-white pt-32 px-4 md:px-8 pb-24" data-testid="checkout-page">
       <div className="max-w-[1200px] mx-auto">
-        <h1 className="font-syne font-bold text-5xl md:text-7xl uppercase tracking-tight mb-16" data-testid="checkout-title">Checkout</h1>
+        <h1 className="font-syne font-bold text-5xl md:text-7xl uppercase tracking-tight mb-16 text-dheet-black" data-testid="checkout-title">Checkout</h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-12">
             {/* Delivery Address */}
             <div>
-              <h2 className="font-syne font-bold text-2xl uppercase tracking-tight mb-6">Delivery Address</h2>
+              <h2 className="font-syne font-bold text-2xl uppercase tracking-tight mb-6 text-dheet-black">Delivery Address</h2>
               
               {addresses.length > 0 && (
                 <div className="space-y-4 mb-6">
@@ -178,7 +178,7 @@ const Checkout = () => {
                       key={addr.id}
                       className={`block border p-6 cursor-pointer transition-colors ${
                         selectedAddress?.id === addr.id
-                          ? 'border-bone-white bg-bone-white/5'
+                          ? 'border-dheet-black bg-sand-beige/20'
                           : 'border-ash-grey/20 hover:border-ash-grey/50'
                       }`}
                     >
@@ -190,7 +190,7 @@ const Checkout = () => {
                         className="sr-only"
                       />
                       <div className="space-y-2">
-                        <p className="font-bold">{addr.full_name}</p>
+                        <p className="font-bold text-dheet-black">{addr.full_name}</p>
                         <p className="text-sm text-ash-grey">{addr.address_line1}</p>
                         {addr.address_line2 && <p className="text-sm text-ash-grey">{addr.address_line2}</p>}
                         <p className="text-sm text-ash-grey">{addr.city}, {addr.state} - {addr.pincode}</p>
@@ -204,7 +204,7 @@ const Checkout = () => {
               {!showAddressForm && (
                 <button
                   onClick={() => setShowAddressForm(true)}
-                  className="text-sm uppercase tracking-widest text-sand-beige hover:text-bone-white transition-colors"
+                  className="text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors"
                   data-testid="add-new-address-button"
                 >
                   + Add New Address
@@ -212,7 +212,7 @@ const Checkout = () => {
               )}
 
               {showAddressForm && (
-                <form onSubmit={handleAddAddress} className="border border-ash-grey/20 p-6 space-y-6" data-testid="address-form">
+                <form onSubmit={handleAddAddress} className="border border-ash-grey/20 p-6 space-y-6 bg-sand-beige/10" data-testid="address-form">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <input
                       type="text"
@@ -220,7 +220,7 @@ const Checkout = () => {
                       value={addressForm.full_name}
                       onChange={(e) => setAddressForm({ ...addressForm, full_name: e.target.value })}
                       required
-                      className="bg-transparent border-b border-ash-grey px-0 py-3 focus:border-bone-white focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest"
+                      className="bg-transparent border-b border-ash-grey px-0 py-3 focus:border-dheet-black focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest text-dheet-black"
                     />
                     <input
                       type="tel"
@@ -228,7 +228,7 @@ const Checkout = () => {
                       value={addressForm.phone}
                       onChange={(e) => setAddressForm({ ...addressForm, phone: e.target.value })}
                       required
-                      className="bg-transparent border-b border-ash-grey px-0 py-3 focus:border-bone-white focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest"
+                      className="bg-transparent border-b border-ash-grey px-0 py-3 focus:border-dheet-black focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest text-dheet-black"
                     />
                   </div>
                   <input
@@ -237,14 +237,14 @@ const Checkout = () => {
                     value={addressForm.address_line1}
                     onChange={(e) => setAddressForm({ ...addressForm, address_line1: e.target.value })}
                     required
-                    className="w-full bg-transparent border-b border-ash-grey px-0 py-3 focus:border-bone-white focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest"
+                    className="w-full bg-transparent border-b border-ash-grey px-0 py-3 focus:border-dheet-black focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest text-dheet-black"
                   />
                   <input
                     type="text"
                     placeholder="ADDRESS LINE 2 (OPTIONAL)"
                     value={addressForm.address_line2}
                     onChange={(e) => setAddressForm({ ...addressForm, address_line2: e.target.value })}
-                    className="w-full bg-transparent border-b border-ash-grey px-0 py-3 focus:border-bone-white focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest"
+                    className="w-full bg-transparent border-b border-ash-grey px-0 py-3 focus:border-dheet-black focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest text-dheet-black"
                   />
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <input
@@ -253,7 +253,7 @@ const Checkout = () => {
                       value={addressForm.city}
                       onChange={(e) => setAddressForm({ ...addressForm, city: e.target.value })}
                       required
-                      className="bg-transparent border-b border-ash-grey px-0 py-3 focus:border-bone-white focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest"
+                      className="bg-transparent border-b border-ash-grey px-0 py-3 focus:border-dheet-black focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest text-dheet-black"
                     />
                     <input
                       type="text"
@@ -261,7 +261,7 @@ const Checkout = () => {
                       value={addressForm.state}
                       onChange={(e) => setAddressForm({ ...addressForm, state: e.target.value })}
                       required
-                      className="bg-transparent border-b border-ash-grey px-0 py-3 focus:border-bone-white focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest"
+                      className="bg-transparent border-b border-ash-grey px-0 py-3 focus:border-dheet-black focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest text-dheet-black"
                     />
                     <input
                       type="text"
@@ -269,20 +269,20 @@ const Checkout = () => {
                       value={addressForm.pincode}
                       onChange={(e) => setAddressForm({ ...addressForm, pincode: e.target.value })}
                       required
-                      className="bg-transparent border-b border-ash-grey px-0 py-3 focus:border-bone-white focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest"
+                      className="bg-transparent border-b border-ash-grey px-0 py-3 focus:border-dheet-black focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest text-dheet-black"
                     />
                   </div>
                   <div className="flex gap-4">
                     <button
                       type="submit"
-                      className="bg-bone-white text-dheet-black px-8 py-3 text-xs font-bold uppercase tracking-widest hover:bg-sand-beige transition-all duration-300"
+                      className="bg-dheet-black text-bone-white px-8 py-3 text-xs font-bold uppercase tracking-widest hover:bg-ink-black transition-all duration-300"
                     >
                       Save Address
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowAddressForm(false)}
-                      className="border border-ash-grey text-ash-grey px-8 py-3 text-xs font-bold uppercase tracking-widest hover:border-bone-white hover:text-bone-white transition-all duration-300"
+                      className="border border-ash-grey text-ash-grey px-8 py-3 text-xs font-bold uppercase tracking-widest hover:border-dheet-black hover:text-dheet-black transition-all duration-300"
                     >
                       Cancel
                     </button>
@@ -293,18 +293,18 @@ const Checkout = () => {
 
             {/* Order Items */}
             <div>
-              <h2 className="font-syne font-bold text-2xl uppercase tracking-tight mb-6">Order Summary</h2>
+              <h2 className="font-syne font-bold text-2xl uppercase tracking-tight mb-6 text-dheet-black">Order Summary</h2>
               <div className="space-y-4">
                 {cart.map((item) => (
                   <div key={item.id} className="flex gap-4 pb-4 border-b border-ash-grey/20">
-                    <div className="w-20 h-24 bg-[#1a1a1a]">
+                    <div className="w-20 h-24 bg-sand-beige/20">
                       <img src={item.product?.images?.[0]} alt={item.product?.name} className="w-full h-full object-cover" />
                     </div>
                     <div className="flex-1">
-                      <h3 className="font-bold text-sm uppercase">{item.product?.name}</h3>
+                      <h3 className="font-bold text-sm uppercase text-dheet-black">{item.product?.name}</h3>
                       <p className="text-xs text-ash-grey">Size: {item.size}</p>
                       <p className="text-xs text-ash-grey">Qty: {item.quantity}</p>
-                      <p className="text-sm font-medium mt-2">₹{(item.product?.price || 0) * item.quantity}</p>
+                      <p className="text-sm font-medium mt-2 text-dheet-black">₹{(item.product?.price || 0) * item.quantity}</p>
                     </div>
                   </div>
                 ))}
@@ -314,26 +314,26 @@ const Checkout = () => {
 
           {/* Order Total */}
           <div className="lg:col-span-1">
-            <div className="border border-ash-grey/20 p-8 sticky top-32">
-              <h2 className="font-syne font-bold text-2xl uppercase tracking-tight mb-8">Total</h2>
+            <div className="border border-ash-grey/20 p-8 sticky top-32 bg-sand-beige/10">
+              <h2 className="font-syne font-bold text-2xl uppercase tracking-tight mb-8 text-dheet-black">Total</h2>
               <div className="space-y-4 mb-8">
                 <div className="flex justify-between text-sm">
                   <span className="text-ash-grey">Subtotal</span>
-                  <span>₹{cartTotal}</span>
+                  <span className="text-dheet-black">₹{cartTotal}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-ash-grey">Shipping</span>
-                  <span>Free</span>
+                  <span className="text-dheet-black">Free</span>
                 </div>
                 <div className="border-t border-ash-grey/20 pt-4 flex justify-between font-bold text-xl">
-                  <span>Total</span>
-                  <span data-testid="checkout-total">₹{cartTotal}</span>
+                  <span className="text-dheet-black">Total</span>
+                  <span className="text-dheet-black" data-testid="checkout-total">₹{cartTotal}</span>
                 </div>
               </div>
               <button
                 onClick={handlePayment}
                 disabled={loading || !selectedAddress}
-                className="w-full bg-bone-white text-dheet-black px-8 py-5 text-sm font-bold uppercase tracking-widest hover:bg-sand-beige transition-all duration-300 transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full bg-dheet-black text-bone-white px-8 py-5 text-sm font-bold uppercase tracking-widest hover:bg-ink-black transition-all duration-300 transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                 data-testid="pay-now-button"
               >
                 {loading ? 'Processing...' : 'Pay Now'}

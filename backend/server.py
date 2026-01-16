@@ -344,47 +344,243 @@ async def get_product(product_id: str):
 
 @api_router.get("/collections")
 async def get_collections():
-    collections = list(set(p['collection'] for p in PRODUCTS_DATA))
+    # Get collections from database first, fallback to JSON
+    db_products = await db.products.find({}, {"_id": 0, "collection": 1}).to_list(1000)
+    if db_products:
+        collections = list(set(p.get('collection', '') for p in db_products if p.get('collection')))
+    else:
+        collections = list(set(p['collection'] for p in PRODUCTS_DATA))
     return collections
 
+# ============= Admin Authentication =============
+class AdminLogin(BaseModel):
+    password: str
+
+class AdminToken(BaseModel):
+    token: str
+
+def create_admin_token():
+    """Create JWT token for admin"""
+    payload = {
+        "role": "admin",
+        "exp": datetime.now(timezone.utc) + timedelta(hours=24)
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+def verify_admin_token(token: str):
+    """Verify admin JWT token"""
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        if payload.get("role") != "admin":
+            return False
+        return True
+    except jwt.ExpiredSignatureError:
+        return False
+    except jwt.InvalidTokenError:
+        return False
+
+async def get_admin_user(authorization: str = Header(None)):
+    """Dependency to verify admin authentication"""
+    if not authorization:
+        raise HTTPException(status_code=401, detail="Admin authentication required")
+    
+    token = authorization.replace("Bearer ", "")
+    if not verify_admin_token(token):
+        raise HTTPException(status_code=401, detail="Invalid or expired admin token")
+    
+    return {"role": "admin"}
+
+@api_router.post("/admin/login")
+async def admin_login(credentials: AdminLogin):
+    """Admin login endpoint"""
+    if credentials.password != ADMIN_PASSWORD:
+        raise HTTPException(status_code=401, detail="Invalid admin password")
+    
+    token = create_admin_token()
+    return {"token": token, "message": "Admin login successful"}
+
+@api_router.get("/admin/verify")
+async def verify_admin(admin: dict = Depends(get_admin_user)):
+    """Verify admin token is valid"""
+    return {"valid": True, "role": "admin"}
+
 # ============= Admin Product Management =============
+class ProductCreate(BaseModel):
+    name: str
+    collection: str
+    fit_type: str = "Oversized"
+    price: int
+    description: str = ""
+    fabric: str = ""
+    fit: str = ""
+    philosophy: str = ""
+    care: str = ""
+    sizes: List[str] = ["S", "M", "L", "XL", "XXL"]
+    stock: Dict[str, int] = {}
+    images: List[str] = []
+    featured: bool = False
+    bestseller: bool = False
+    limited: bool = False
+    type: str = ""
+
+class ProductUpdate(BaseModel):
+    name: Optional[str] = None
+    collection: Optional[str] = None
+    fit_type: Optional[str] = None
+    price: Optional[int] = None
+    description: Optional[str] = None
+    fabric: Optional[str] = None
+    fit: Optional[str] = None
+    philosophy: Optional[str] = None
+    care: Optional[str] = None
+    sizes: Optional[List[str]] = None
+    stock: Optional[Dict[str, int]] = None
+    images: Optional[List[str]] = None
+    featured: Optional[bool] = None
+    bestseller: Optional[bool] = None
+    limited: Optional[bool] = None
+    type: Optional[str] = None
+
+@api_router.get("/admin/products")
+async def admin_get_products(admin: dict = Depends(get_admin_user)):
+    """Get all products for admin - from DB first, then JSON fallback"""
+    db_products = await db.products.find({}, {"_id": 0}).to_list(1000)
+    if db_products:
+        return db_products
+    return PRODUCTS_DATA
+
+@api_router.post("/admin/products")
+async def create_product(product: ProductCreate, admin: dict = Depends(get_admin_user)):
+    """Create new product - stores in MongoDB"""
+    product_id = f"prod_{str(uuid.uuid4())[:8]}"
+    
+    product_doc = {
+        "id": product_id,
+        **product.dict(),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    # Initialize stock for all sizes if not provided
+    if not product_doc["stock"]:
+        product_doc["stock"] = {size: 0 for size in product_doc["sizes"]}
+    
+    await db.products.insert_one(product_doc)
+    
+    # Also update the JSON file for compatibility
+    global PRODUCTS_DATA
+    PRODUCTS_DATA.append({k: v for k, v in product_doc.items() if k not in ['created_at', 'updated_at']})
+    with open(PRODUCTS_FILE, 'w') as f:
+        json.dump(PRODUCTS_DATA, f, indent=2)
+    
+    return {"message": "Product created successfully", "product": {k: v for k, v in product_doc.items() if k != '_id'}}
+
 @api_router.put("/admin/products/{product_id}")
-async def update_product(product_id: str, updates: Dict[str, Any]):
-    """Update product details - for admin use"""
+async def update_product(product_id: str, updates: ProductUpdate, admin: dict = Depends(get_admin_user)):
+    """Update product details"""
     global PRODUCTS_DATA
     
-    # Find product index
+    # Get only non-None values
+    update_data = {k: v for k, v in updates.dict().items() if v is not None}
+    update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    
+    # Update in MongoDB
+    result = await db.products.update_one(
+        {"id": product_id},
+        {"$set": update_data}
+    )
+    
+    # Also update JSON file
     product_index = None
     for idx, p in enumerate(PRODUCTS_DATA):
         if p['id'] == product_id:
             product_index = idx
             break
     
-    if product_index is None:
+    if product_index is not None:
+        PRODUCTS_DATA[product_index].update({k: v for k, v in update_data.items() if k != 'updated_at'})
+        with open(PRODUCTS_FILE, 'w') as f:
+            json.dump(PRODUCTS_DATA, f, indent=2)
+    
+    # Get updated product
+    updated_product = await db.products.find_one({"id": product_id}, {"_id": 0})
+    if not updated_product:
+        # Fallback to JSON
+        updated_product = next((p for p in PRODUCTS_DATA if p['id'] == product_id), None)
+    
+    if not updated_product:
         raise HTTPException(status_code=404, detail="Product not found")
     
-    # Update product data
-    PRODUCTS_DATA[product_index].update(updates)
-    
-    # Save to file
-    with open(PRODUCTS_FILE, 'w') as f:
-        json.dump(PRODUCTS_DATA, f, indent=2)
-    
-    return {"message": "Product updated successfully", "product": PRODUCTS_DATA[product_index]}
+    return {"message": "Product updated successfully", "product": updated_product}
 
-@api_router.post("/admin/products")
-async def create_product(product: Dict[str, Any]):
-    """Create new product - for admin use"""
+@api_router.delete("/admin/products/{product_id}")
+async def delete_product(product_id: str, admin: dict = Depends(get_admin_user)):
+    """Delete a product"""
     global PRODUCTS_DATA
     
-    # Add new product
-    PRODUCTS_DATA.append(product)
+    # Delete from MongoDB
+    await db.products.delete_one({"id": product_id})
     
-    # Save to file
+    # Delete from JSON
+    PRODUCTS_DATA = [p for p in PRODUCTS_DATA if p['id'] != product_id]
     with open(PRODUCTS_FILE, 'w') as f:
         json.dump(PRODUCTS_DATA, f, indent=2)
     
-    return {"message": "Product created successfully", "product": product}
+    return {"message": "Product deleted successfully"}
+
+@api_router.post("/admin/upload-image")
+async def upload_image(file: UploadFile = File(...), admin: dict = Depends(get_admin_user)):
+    """Upload image and return URL - stores as base64 data URL"""
+    if not file.content_type.startswith('image/'):
+        raise HTTPException(status_code=400, detail="File must be an image")
+    
+    # Read file content
+    content = await file.read()
+    
+    # Check file size (max 5MB)
+    if len(content) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Image must be less than 5MB")
+    
+    # Convert to base64 data URL
+    base64_content = base64.b64encode(content).decode('utf-8')
+    data_url = f"data:{file.content_type};base64,{base64_content}"
+    
+    # Store in database with a unique ID
+    image_id = f"img_{str(uuid.uuid4())[:8]}"
+    image_doc = {
+        "id": image_id,
+        "filename": file.filename,
+        "content_type": file.content_type,
+        "data": data_url,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.images.insert_one(image_doc)
+    
+    return {"url": data_url, "image_id": image_id, "filename": file.filename}
+
+@api_router.post("/admin/sync-products")
+async def sync_products_to_db(admin: dict = Depends(get_admin_user)):
+    """Sync products from JSON file to MongoDB"""
+    global PRODUCTS_DATA
+    
+    # Reload from file
+    with open(PRODUCTS_FILE, 'r') as f:
+        PRODUCTS_DATA = json.load(f)
+    
+    # Clear existing products in DB
+    await db.products.delete_many({})
+    
+    # Insert all products
+    for product in PRODUCTS_DATA:
+        product_doc = {
+            **product,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.products.insert_one(product_doc)
+    
+    return {"message": f"Synced {len(PRODUCTS_DATA)} products to database"}
 
 # ============= Cart Endpoints =============
 @api_router.get("/cart")

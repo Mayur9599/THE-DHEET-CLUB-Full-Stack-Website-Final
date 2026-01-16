@@ -47,7 +47,7 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen bg-dheet-black flex items-center justify-center px-4 py-32" data-testid="auth-page">
+    <div className="min-h-screen bg-bone-white flex items-center justify-center px-4 py-32" data-testid="auth-page">
       <div className="w-full max-w-md">
         <div className="mb-12 text-center">
           <Link to="/">
@@ -57,7 +57,7 @@ const Auth = () => {
               className="h-16 w-16 object-contain mx-auto mb-6"
             />
           </Link>
-          <h1 className="font-syne font-bold text-3xl uppercase tracking-tight mb-2">
+          <h1 className="font-syne font-bold text-3xl uppercase tracking-tight mb-2 text-dheet-black">
             {isLogin ? 'Welcome Back' : 'Join The Club'}
           </h1>
           <p className="text-sm text-ash-grey uppercase tracking-widest">Silent Power</p>
@@ -72,7 +72,7 @@ const Auth = () => {
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 required={!isLogin}
-                className="w-full bg-transparent border-b border-ash-grey px-0 py-4 focus:border-bone-white focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest"
+                className="w-full bg-transparent border-b border-ash-grey px-0 py-4 focus:border-dheet-black focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest text-dheet-black"
                 data-testid="name-input"
               />
             </div>
@@ -85,7 +85,7 @@ const Auth = () => {
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               required
-              className="w-full bg-transparent border-b border-ash-grey px-0 py-4 focus:border-bone-white focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest"
+              className="w-full bg-transparent border-b border-ash-grey px-0 py-4 focus:border-dheet-black focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest text-dheet-black"
               data-testid="email-input"
             />
           </div>
@@ -97,7 +97,7 @@ const Auth = () => {
               value={formData.password}
               onChange={(e) => setFormData({ ...formData, password: e.target.value })}
               required
-              className="w-full bg-transparent border-b border-ash-grey px-0 py-4 focus:border-bone-white focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest"
+              className="w-full bg-transparent border-b border-ash-grey px-0 py-4 focus:border-dheet-black focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest text-dheet-black"
               data-testid="password-input"
             />
           </div>
@@ -105,7 +105,7 @@ const Auth = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-bone-white text-dheet-black px-8 py-5 text-sm font-bold uppercase tracking-widest hover:bg-sand-beige transition-all duration-300 transform active:scale-95 disabled:opacity-50"
+            className="w-full bg-dheet-black text-bone-white px-8 py-5 text-sm font-bold uppercase tracking-widest hover:bg-ink-black transition-all duration-300 transform active:scale-95 disabled:opacity-50"
             data-testid="submit-button"
           >
             {loading ? 'Loading...' : (isLogin ? 'Login' : 'Register')}
@@ -119,14 +119,14 @@ const Auth = () => {
               <div className="w-full border-t border-ash-grey/20"></div>
             </div>
             <div className="relative flex justify-center text-sm">
-              <span className="px-4 bg-dheet-black text-ash-grey uppercase tracking-widest">Or</span>
+              <span className="px-4 bg-bone-white text-ash-grey uppercase tracking-widest">Or</span>
             </div>
           </div>
           
           <button
             type="button"
             onClick={handleGoogleLogin}
-            className="mt-8 w-full border border-ash-grey px-8 py-5 text-sm font-bold uppercase tracking-widest hover:border-bone-white hover:bg-bone-white hover:text-dheet-black transition-all duration-300 transform active:scale-95 flex items-center justify-center gap-3"
+            className="mt-8 w-full border border-ash-grey text-dheet-black px-8 py-5 text-sm font-bold uppercase tracking-widest hover:border-dheet-black hover:bg-dheet-black hover:text-bone-white transition-all duration-300 transform active:scale-95 flex items-center justify-center gap-3"
             data-testid="google-login-button"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
@@ -145,7 +145,7 @@ const Auth = () => {
               setIsLogin(!isLogin);
               setFormData({ name: '', email: '', password: '' });
             }}
-            className="text-sm text-ash-grey hover:text-bone-white transition-colors uppercase tracking-widest"
+            className="text-sm text-ash-grey hover:text-dheet-black transition-colors uppercase tracking-widest"
             data-testid="toggle-auth-mode"
           >
             {isLogin ? 'Need an account? Register' : 'Already have an account? Login'}
@@ -153,7 +153,7 @@ const Auth = () => {
         </div>
 
         <div className="mt-8 text-center">
-          <Link to="/" className="text-sm text-ash-grey hover:text-bone-white transition-colors uppercase tracking-widest">
+          <Link to="/" className="text-sm text-ash-grey hover:text-dheet-black transition-colors uppercase tracking-widest">
             Continue as Guest
           </Link>
         </div>

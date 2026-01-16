@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import axios from 'axios';
-import { Mail, Phone } from 'lucide-react';
 import { toast } from 'sonner';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -29,7 +28,7 @@ const Contact = () => {
   };
 
   return (
-    <div className="min-h-screen bg-dheet-black pt-32 px-4 md:px-8 pb-24" data-testid="contact-page">
+    <div className="min-h-screen bg-bone-white pt-32 px-4 md:px-8 pb-24" data-testid="contact-page">
       <div className="max-w-5xl mx-auto">
         <div className="mb-16 text-center">
           <img 
@@ -37,7 +36,7 @@ const Contact = () => {
             alt="THE DHEET CLUB" 
             className="h-20 w-20 object-contain mx-auto mb-8 opacity-60"
           />
-          <h1 className="font-syne font-bold text-5xl md:text-7xl uppercase tracking-tight mb-6" data-testid="contact-title">Contact Us</h1>
+          <h1 className="font-syne font-bold text-5xl md:text-7xl uppercase tracking-tight mb-6 text-dheet-black" data-testid="contact-title">Contact Us</h1>
           <p className="text-ash-grey text-sm uppercase tracking-widest">We're here to help</p>
         </div>
 
@@ -45,7 +44,7 @@ const Contact = () => {
           {/* Contact Info */}
           <div className="space-y-12">
             <div>
-              <h2 className="font-syne font-bold text-2xl uppercase tracking-tight mb-8">Get in Touch</h2>
+              <h2 className="font-syne font-bold text-2xl uppercase tracking-tight mb-8 text-dheet-black">Get in Touch</h2>
               <p className="text-ash-grey leading-relaxed mb-8">
                 Have questions about your order, our products, or anything else? We're here to help.
               </p>
@@ -53,8 +52,8 @@ const Contact = () => {
 
             <div className="pt-8 border-t border-ash-grey/20">
               <p className="text-sm text-ash-grey uppercase tracking-widest mb-4">Business Hours</p>
-              <p className="text-ash-grey">Monday - Saturday: 10:00 AM - 7:00 PM IST</p>
-              <p className="text-ash-grey">Sunday: Closed</p>
+              <p className="text-dheet-black">Monday - Saturday: 10:00 AM - 7:00 PM IST</p>
+              <p className="text-dheet-black">Sunday: Closed</p>
             </div>
           </div>
 
@@ -68,7 +67,7 @@ const Contact = () => {
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   required
-                  className="w-full bg-transparent border-b border-ash-grey px-0 py-4 focus:border-bone-white focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest"
+                  className="w-full bg-transparent border-b border-ash-grey px-0 py-4 focus:border-dheet-black focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest text-dheet-black"
                   data-testid="contact-name-input"
                 />
               </div>
@@ -80,7 +79,7 @@ const Contact = () => {
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   required
-                  className="w-full bg-transparent border-b border-ash-grey px-0 py-4 focus:border-bone-white focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest"
+                  className="w-full bg-transparent border-b border-ash-grey px-0 py-4 focus:border-dheet-black focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest text-dheet-black"
                   data-testid="contact-email-input"
                 />
               </div>
@@ -92,7 +91,7 @@ const Contact = () => {
                   onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                   required
                   rows={6}
-                  className="w-full bg-transparent border-b border-ash-grey px-0 py-4 focus:border-bone-white focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest resize-none"
+                  className="w-full bg-transparent border-b border-ash-grey px-0 py-4 focus:border-dheet-black focus:outline-none transition-colors placeholder:text-ash-grey/50 text-sm uppercase tracking-widest resize-none text-dheet-black"
                   data-testid="contact-message-input"
                 />
               </div>
@@ -100,7 +99,7 @@ const Contact = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-bone-white text-dheet-black px-8 py-5 text-sm font-bold uppercase tracking-widest hover:bg-sand-beige transition-all duration-300 transform active:scale-95 disabled:opacity-50"
+                className="w-full bg-dheet-black text-bone-white px-8 py-5 text-sm font-bold uppercase tracking-widest hover:bg-ink-black transition-all duration-300 transform active:scale-95 disabled:opacity-50"
                 data-testid="contact-submit-button"
               >
                 {loading ? 'Sending...' : 'Send Message'}

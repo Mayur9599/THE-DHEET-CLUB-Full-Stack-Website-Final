@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { Heart, HeartOff } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { toast } from 'sonner';
@@ -76,19 +76,19 @@ const ProductDetail = () => {
 
   if (!product) {
     return (
-      <div className="min-h-screen bg-dheet-black flex items-center justify-center">
+      <div className="min-h-screen bg-bone-white flex items-center justify-center">
         <p className="text-ash-grey">Loading...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-dheet-black pt-32 px-4 md:px-8 pb-24" data-testid="product-detail-page">
+    <div className="min-h-screen bg-bone-white pt-32 px-4 md:px-8 pb-24" data-testid="product-detail-page">
       <div className="max-w-[1400px] mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16">
           {/* Images */}
           <div>
-            <div className="relative overflow-hidden aspect-[3/4] bg-[#1a1a1a] mb-4">
+            <div className="relative overflow-hidden aspect-[3/4] bg-sand-beige/20 mb-4">
               <img 
                 src={product.images[currentImage]} 
                 alt={product.name}
@@ -102,8 +102,8 @@ const ProductDetail = () => {
                   <button
                     key={idx}
                     onClick={() => setCurrentImage(idx)}
-                    className={`relative overflow-hidden aspect-square w-24 bg-[#1a1a1a] border-2 ${
-                      currentImage === idx ? 'border-bone-white' : 'border-transparent'
+                    className={`relative overflow-hidden aspect-square w-24 bg-sand-beige/20 border-2 ${
+                      currentImage === idx ? 'border-dheet-black' : 'border-transparent'
                     }`}
                     data-testid={`thumbnail-${idx}`}
                   >
@@ -118,13 +118,13 @@ const ProductDetail = () => {
           <div className="space-y-8">
             <div>
               <p className="text-sm text-ash-grey uppercase tracking-widest mb-4">{product.collection}</p>
-              <h1 className="font-syne font-bold text-4xl md:text-5xl uppercase tracking-tight mb-4" data-testid="product-name">
+              <h1 className="font-syne font-bold text-4xl md:text-5xl uppercase tracking-tight mb-4 text-dheet-black" data-testid="product-name">
                 {product.name}
               </h1>
-              <p className="text-3xl font-medium mb-6" data-testid="product-price">₹{product.price}</p>
+              <p className="text-3xl font-medium mb-6 text-dheet-black" data-testid="product-price">₹{product.price}</p>
               <p className="text-ash-grey leading-relaxed">{product.description}</p>
               {product.limited && (
-                <p className="text-sm text-bone-white uppercase tracking-widest mt-4 font-bold">
+                <p className="text-sm text-dheet-black uppercase tracking-widest mt-4 font-bold">
                   Limited Drop — No Restock
                 </p>
               )}
@@ -132,10 +132,10 @@ const ProductDetail = () => {
 
             {/* Size Selection */}
             <div>
-              <label className="block text-sm font-bold uppercase tracking-widest mb-4">Select Size</label>
+              <label className="block text-sm font-bold uppercase tracking-widest mb-4 text-dheet-black">Select Size</label>
               <div className="flex gap-3">
-                {product.sizes.map((size) => {
-                  const stock = product.stock[size] || 0;
+                {product.sizes && product.sizes.map((size) => {
+                  const stock = product.stock ? product.stock[size] || 0 : 0;
                   const isAvailable = stock > 0;
                   return (
                     <button
@@ -144,9 +144,9 @@ const ProductDetail = () => {
                       disabled={!isAvailable}
                       className={`w-16 h-16 border flex items-center justify-center text-sm font-bold uppercase transition-all ${
                         selectedSize === size
-                          ? 'bg-bone-white text-dheet-black border-bone-white'
+                          ? 'bg-dheet-black text-bone-white border-dheet-black'
                           : isAvailable
-                          ? 'border-ash-grey hover:border-bone-white'
+                          ? 'border-ash-grey text-dheet-black hover:border-dheet-black'
                           : 'border-ash-grey/30 text-ash-grey/30 cursor-not-allowed line-through'
                       }`}
                       data-testid={`size-${size}`}
@@ -160,19 +160,19 @@ const ProductDetail = () => {
 
             {/* Quantity */}
             <div>
-              <label className="block text-sm font-bold uppercase tracking-widest mb-4">Quantity</label>
+              <label className="block text-sm font-bold uppercase tracking-widest mb-4 text-dheet-black">Quantity</label>
               <div className="flex items-center gap-4">
                 <button
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  className="w-12 h-12 border border-ash-grey hover:border-bone-white transition-colors flex items-center justify-center"
+                  className="w-12 h-12 border border-ash-grey text-dheet-black hover:border-dheet-black transition-colors flex items-center justify-center"
                   data-testid="decrease-quantity"
                 >
                   -
                 </button>
-                <span className="text-xl font-medium w-12 text-center" data-testid="quantity-display">{quantity}</span>
+                <span className="text-xl font-medium w-12 text-center text-dheet-black" data-testid="quantity-display">{quantity}</span>
                 <button
                   onClick={() => setQuantity(quantity + 1)}
-                  className="w-12 h-12 border border-ash-grey hover:border-bone-white transition-colors flex items-center justify-center"
+                  className="w-12 h-12 border border-ash-grey text-dheet-black hover:border-dheet-black transition-colors flex items-center justify-center"
                   data-testid="increase-quantity"
                 >
                   +
@@ -185,14 +185,14 @@ const ProductDetail = () => {
               <button
                 onClick={handleAddToCart}
                 disabled={loading}
-                className="flex-1 bg-bone-white text-dheet-black px-8 py-5 text-sm font-bold uppercase tracking-widest hover:bg-sand-beige transition-all duration-300 transform active:scale-95 disabled:opacity-50"
+                className="flex-1 bg-dheet-black text-bone-white px-8 py-5 text-sm font-bold uppercase tracking-widest hover:bg-ink-black transition-all duration-300 transform active:scale-95 disabled:opacity-50"
                 data-testid="add-to-cart-button"
               >
                 {loading ? 'Adding...' : 'Add to Cart'}
               </button>
               <button
                 onClick={handleWishlist}
-                className="w-16 h-16 border border-ash-grey hover:border-bone-white transition-colors flex items-center justify-center"
+                className="w-16 h-16 border border-ash-grey text-dheet-black hover:border-dheet-black transition-colors flex items-center justify-center"
                 data-testid="wishlist-button"
               >
                 {isInWishlist(product.id) ? <Heart className="w-5 h-5 fill-current" /> : <Heart className="w-5 h-5" />}
@@ -202,18 +202,18 @@ const ProductDetail = () => {
             {/* Product Info */}
             <div className="space-y-6 pt-8 border-t border-ash-grey/20">
               <div>
-                <h3 className="text-sm font-bold uppercase tracking-widest mb-3">Fabric & Fit</h3>
+                <h3 className="text-sm font-bold uppercase tracking-widest mb-3 text-dheet-black">Fabric & Fit</h3>
                 <p className="text-sm text-ash-grey">{product.fabric}</p>
                 <p className="text-sm text-ash-grey mt-2">{product.fit}</p>
               </div>
 
               <div>
-                <h3 className="text-sm font-bold uppercase tracking-widest mb-3">Design Philosophy</h3>
+                <h3 className="text-sm font-bold uppercase tracking-widest mb-3 text-dheet-black">Design Philosophy</h3>
                 <p className="text-sm text-ash-grey">{product.philosophy}</p>
               </div>
 
               <div>
-                <h3 className="text-sm font-bold uppercase tracking-widest mb-3">Care Instructions</h3>
+                <h3 className="text-sm font-bold uppercase tracking-widest mb-3 text-dheet-black">Care Instructions</h3>
                 <p className="text-sm text-ash-grey">{product.care}</p>
               </div>
             </div>

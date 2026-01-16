@@ -2,7 +2,7 @@ import React from 'react';
 
 const About = () => {
   return (
-    <div className="min-h-screen bg-dheet-black pt-32 px-4 md:px-8 pb-24" data-testid="about-page">
+    <div className="min-h-screen bg-bone-white pt-32 px-4 md:px-8 pb-24" data-testid="about-page">
       <div className="max-w-4xl mx-auto">
         <div className="mb-24 text-center">
           <img 
@@ -10,7 +10,7 @@ const About = () => {
             alt="THE DHEET CLUB" 
             className="h-24 w-24 object-contain mx-auto mb-12 opacity-60"
           />
-          <h1 className="font-syne font-extrabold text-6xl md:text-8xl uppercase tracking-tighter leading-[0.9] mb-8" data-testid="about-title">
+          <h1 className="font-syne font-extrabold text-6xl md:text-8xl uppercase tracking-tighter leading-[0.9] mb-8 text-dheet-black" data-testid="about-title">
             THE DHEET<br/>CLUB
           </h1>
           <p className="text-xl md:text-2xl text-ash-grey uppercase tracking-[0.3em] font-medium">
@@ -21,7 +21,7 @@ const About = () => {
         <div className="space-y-24">
           {/* Philosophy Section */}
           <section className="space-y-8">
-            <h2 className="font-syne font-bold text-4xl md:text-5xl uppercase tracking-tight">Our Philosophy</h2>
+            <h2 className="font-syne font-bold text-4xl md:text-5xl uppercase tracking-tight text-dheet-black">Our Philosophy</h2>
             <div className="space-y-6 text-xl font-light leading-relaxed text-ash-grey">
               <p>
                 The Dheet Club is not loud.<br/>
@@ -42,28 +42,28 @@ const About = () => {
 
           {/* Values Section */}
           <section className="space-y-8">
-            <h2 className="font-syne font-bold text-4xl md:text-5xl uppercase tracking-tight">What We Stand For</h2>
+            <h2 className="font-syne font-bold text-4xl md:text-5xl uppercase tracking-tight text-dheet-black">What We Stand For</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
               <div>
-                <h3 className="text-2xl font-bold uppercase tracking-tight mb-4">Silent Confidence</h3>
+                <h3 className="text-2xl font-bold uppercase tracking-tight mb-4 text-dheet-black">Silent Confidence</h3>
                 <p className="text-ash-grey leading-relaxed">
                   True power doesn't announce itself. It's felt in every gesture, every stance, every choice.
                 </p>
               </div>
               <div>
-                <h3 className="text-2xl font-bold uppercase tracking-tight mb-4">Controlled Power</h3>
+                <h3 className="text-2xl font-bold uppercase tracking-tight mb-4 text-dheet-black">Controlled Power</h3>
                 <p className="text-ash-grey leading-relaxed">
                   Strength that's mastered, not flaunted. Presence that commands without demanding.
                 </p>
               </div>
               <div>
-                <h3 className="text-2xl font-bold uppercase tracking-tight mb-4">Unbothered Mindset</h3>
+                <h3 className="text-2xl font-bold uppercase tracking-tight mb-4 text-dheet-black">Unbothered Mindset</h3>
                 <p className="text-ash-grey leading-relaxed">
                   Moving through noise with clarity. Standing firm in your ground, unshaken.
                 </p>
               </div>
               <div>
-                <h3 className="text-2xl font-bold uppercase tracking-tight mb-4">Minimal Luxury</h3>
+                <h3 className="text-2xl font-bold uppercase tracking-tight mb-4 text-dheet-black">Minimal Luxury</h3>
                 <p className="text-ash-grey leading-relaxed">
                   No excess. No distraction. Just intentional design that speaks for itself.
                 </p>
@@ -73,7 +73,7 @@ const About = () => {
 
           {/* Quality Section */}
           <section className="space-y-8 py-16 border-t border-b border-ash-grey/20">
-            <h2 className="font-syne font-bold text-4xl md:text-5xl uppercase tracking-tight">Built to Last</h2>
+            <h2 className="font-syne font-bold text-4xl md:text-5xl uppercase tracking-tight text-dheet-black">Built to Last</h2>
             <div className="space-y-6 text-ash-grey leading-relaxed">
               <p>
                 At The Dheet Club, every T-shirt begins with fabric that holds weight, structure, and intent.
@@ -92,7 +92,7 @@ const About = () => {
 
           {/* Closing */}
           <section className="text-center space-y-8 py-16">
-            <p className="font-syne font-bold text-3xl md:text-4xl uppercase tracking-tight">
+            <p className="font-syne font-bold text-3xl md:text-4xl uppercase tracking-tight text-dheet-black">
               No Validation Required.
             </p>
             <p className="text-xl text-ash-grey font-light">

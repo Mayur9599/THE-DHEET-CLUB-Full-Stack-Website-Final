@@ -11,12 +11,14 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
   - SAND BEIGE: #CFC6B8
 - **Typography:** Syne (headings), Manrope (body)
 - **Brand Philosophy:** "Silent Power" - for those who move in silence and stand their ground
+- **Logo:** Gorilla head icon (updated Jan 16, 2026)
 
 ## Tech Stack
 - **Frontend:** React, Tailwind CSS, React Router
 - **Backend:** FastAPI, MongoDB (motor)
 - **Payments:** Razorpay (test mode)
 - **Email:** Resend API
+- **Authentication:** JWT + Google OAuth (Emergent Auth)
 
 ## Core Features
 
@@ -30,88 +32,56 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
 - SEO content with internal links
 
 #### 2. Shop Page
-- Collection-based structure:
-  - All T-Shirts
-  - Oversized T-Shirts
-  - Regular Fit T-Shirts
-  - Typography T-Shirts
+- Collection-based structure (All, Oversized, Regular Fit, Typography)
 - Filters: Fit type, Size, Price range, Availability
 - Product cards with hover effects
+- **Wishlist heart icons** on each product card
 
 #### 3. Product Detail Page
 - Multiple product images with thumbnails
 - Size selection with stock availability
 - Quantity selector
 - Add to Cart / Add to Wishlist
-- Product info: Fabric, Fit, Philosophy, Care
 
 #### 4. User Authentication
 - Email/password registration and login
 - JWT-based authentication
+- **Google OAuth via Emergent Auth** ✅
 - User dashboard with order history
-- **Google OAuth: DISABLED (needs configuration)**
 
 #### 5. Cart & Checkout
 - Add/remove items from cart
-- Cart total calculation
+- **Coupon system** with discount codes (DHEET10, FLAT100)
+- **COD (Cash on Delivery)** with ₹150 confirmation fee
+- Online payment via Razorpay
 - Address management
-- Razorpay payment integration (test mode)
 - Order confirmation page
 
 #### 6. Wishlist
 - Add/remove products from wishlist
 - Dedicated wishlist page
 - Add to cart from wishlist
+- **Heart icons on Shop page**
 
 #### 7. Admin Panel (Basic)
 - Product stock management
 - Price updates
 - Collection assignment
-- Image URL management
 
 #### 8. Policy Pages
-- Privacy Policy
-- Terms & Conditions
-- Shipping Policy
-- Return & Refund Policy
-- Cancellation Policy
+- Privacy, Terms, Shipping, Return, Cancellation
 
-#### 9. Contact Page
-- Contact form submission
-
-### 🚧 Pending Features (P1)
-
-#### 1. Google OAuth Integration
-- Currently disabled (returns 503)
-- Needs proper Emergent Auth configuration
-
-#### 2. Coupon System Frontend
-- Backend endpoints ready
-- Frontend needs coupon input on Cart/Checkout
-
-#### 3. COD (Cash on Delivery) Frontend
-- Backend supports COD with ₹150 pre-payment
-- Frontend needs payment method selection
-
-#### 4. Wishlist Heart Icons on Product Cards
-- Backend ready
-- Frontend needs heart icons on Shop/Product pages
-
-### 🗓️ Future Tasks (P2)
+### 🗓️ Pending Tasks (P1)
 
 1. **Mobile-First Responsiveness Pass** - Full review of all pages
 2. **Delivery Partner System** - Admin UI for courier management
 3. **Order Tracking** - Customer-facing tracking page
-4. **SMS Notifications** - Order status updates
-5. **Full SEO Implementation** - Meta tags, structured data
-6. **Admin Social Media Links** - Editable footer links
+4. **Full SEO Implementation** - Meta tags, structured data
 
 ## API Endpoints
 
 ### Products
 - `GET /api/products` - All products
-- `GET /api/products?featured=true` - Featured products
-- `GET /api/products?bestseller=true` - Bestsellers
 - `GET /api/products/{id}` - Single product
 - `GET /api/collections` - Collection list
 
@@ -119,68 +89,43 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
 - `POST /api/auth/register` - User registration
 - `POST /api/auth/login` - User login
 - `GET /api/auth/me` - Current user info
-- `GET /api/auth/google/url` - **DISABLED**
+- `POST /api/auth/google/session` - Google OAuth via Emergent Auth
 
-### Cart
+### Cart & Wishlist
 - `POST /api/cart` - Add to cart
 - `GET /api/cart` - Get cart
 - `DELETE /api/cart/{id}` - Remove item
-- `DELETE /api/cart` - Clear cart
-
-### Wishlist
 - `POST /api/wishlist` - Add to wishlist
 - `GET /api/wishlist` - Get wishlist
 - `DELETE /api/wishlist/{id}` - Remove item
 
+### Coupons
+- `POST /api/apply-coupon` - Validate and apply coupon
+- `POST /api/coupons/validate` - Same as above (alias)
+
 ### Orders
-- `POST /api/orders/create-razorpay-order` - Create order
+- `POST /api/orders/create-razorpay-order` - Create order (supports COD)
 - `POST /api/orders/verify-payment` - Verify payment
 - `GET /api/orders` - User orders
-- `GET /api/orders/{id}` - Order details
 
-### Admin
-- `PUT /api/admin/products/{id}` - Update product
+## Available Coupons
+- **DHEET10** - 10% off (min ₹500)
+- **FLAT100** - ₹100 off (min ₹1000)
 
-## Data Models
-
-### Product
-```json
-{
-  "id": "prod_001",
-  "name": "SILENT POWER TEE",
-  "collection": "Oversized T-Shirts",
-  "fit_type": "Oversized",
-  "price": 1499,
-  "sizes": ["S", "M", "L", "XL", "XXL"],
-  "stock": {"S": 15, "M": 20, "L": 25},
-  "images": ["url1", "url2"],
-  "featured": true,
-  "bestseller": false
-}
-```
-
-### User
-```json
-{
-  "id": "uuid",
-  "name": "User Name",
-  "email": "user@example.com",
-  "password_hash": "bcrypt_hash",
-  "created_at": "ISO timestamp"
-}
-```
+## Payment Methods
+1. **Online Payment** - Full amount via Razorpay (UPI, Cards, Net Banking)
+2. **Cash on Delivery** - ₹150 online confirmation + balance on delivery (no order limit)
 
 ## Testing
-- **Backend Tests:** 23/23 passing (pytest)
-- **Test File:** `/app/tests/test_streetwear_api.py`
-- **Test Report:** `/app/test_reports/iteration_2.json`
+- **Backend Tests:** `/app/tests/test_streetwear_api.py`, `/app/tests/test_new_features.py`
+- **Test Reports:** `/app/test_reports/iteration_3.json`
 
 ## Files Structure
 ```
 /app
 ├── backend/
 │   ├── server.py          # FastAPI application
-│   ├── data/products.json # Product data
+│   ├── data/products.json # Product data (6 products)
 │   └── .env               # Environment variables
 ├── frontend/
 │   ├── src/
@@ -188,24 +133,28 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
 │   │   ├── context/       # AuthContext, CartContext
 │   │   ├── pages/         # All page components
 │   │   └── App.js         # Router setup
-│   ├── tailwind.config.js # Theme configuration
-│   └── .env               # Frontend environment
+│   └── public/
+│       └── index.html     # Favicon and meta tags
 └── tests/
-    └── test_streetwear_api.py
+    ├── test_streetwear_api.py
+    └── test_new_features.py
 ```
-
-## Known Issues & Notes
-1. **Google OAuth disabled** - needs configuration
-2. **Razorpay in test mode** - needs production keys
-3. **Products from JSON file** - not database-persisted admin changes
-4. **Email not fully configured** - Resend API needs valid key
 
 ## Last Updated
 January 16, 2026
 
 ## Change Log
-- Light theme conversion completed
-- Shop page product display fixed
-- Backend import error fixed (emergentintegrations.auth_v2 removed)
-- Google OAuth temporarily disabled
-- Full testing completed (23/23 tests passing)
+- **Jan 16, 2026 (Session 2):**
+  - Updated website icon to new gorilla head logo
+  - Implemented coupon frontend on Cart and Checkout pages
+  - Implemented COD payment method with ₹150 pre-payment
+  - Added wishlist heart icons on Shop page product cards
+  - Integrated Google OAuth via Emergent Auth
+  - Fixed coupon endpoint mismatch bug
+  - Created test coupons (DHEET10, FLAT100)
+
+- **Jan 16, 2026 (Session 1):**
+  - Light theme conversion completed
+  - Shop page product display fixed
+  - Backend import error fixed
+  - Full testing completed

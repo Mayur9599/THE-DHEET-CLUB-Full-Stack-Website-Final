@@ -10,9 +10,21 @@
     "fabric": "100% Premium Cotton, 220 GSM",
     "fit": "Oversized, Drop Shoulder",
     "care": "Machine wash cold. Tumble dry low.",
-    "philosophy": "Built for those who move in silence. This piece doesn't chase attention—it commands it.",
-    "sizes": ["S", "M", "L", "XL", "XXL"],
-    "stock": {"S": 15, "M": 20, "L": 25, "XL": 15, "XXL": 10},
+    "philosophy": "Built for those who move in silence. This piece doesn't chase attention\u2014it commands it.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "stock": {
+      "S": 15,
+      "M": 20,
+      "L": 25,
+      "XL": 15,
+      "XXL": 10
+    },
     "images": [
       "https://images.pexels.com/photos/6203311/pexels-photo-6203311.jpeg",
       "https://images.pexels.com/photos/8148577/pexels-photo-8148577.jpeg"
@@ -35,8 +47,20 @@
     "fit": "Oversized, Drop Shoulder",
     "care": "Machine wash cold. Tumble dry low.",
     "philosophy": "The world operates on codes. Wear yours with confidence.",
-    "sizes": ["S", "M", "L", "XL", "XXL"],
-    "stock": {"S": 12, "M": 18, "L": 20, "XL": 12, "XXL": 8},
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "stock": {
+      "S": 12,
+      "M": 18,
+      "L": 20,
+      "XL": 12,
+      "XXL": 8
+    },
     "images": [
       "https://images.pexels.com/photos/8148577/pexels-photo-8148577.jpeg",
       "https://images.pexels.com/photos/6203311/pexels-photo-6203311.jpeg"
@@ -59,8 +83,20 @@
     "fit": "Regular Fit, Classic Cut",
     "care": "Machine wash cold. Tumble dry low.",
     "philosophy": "Say less. Mean more.",
-    "sizes": ["S", "M", "L", "XL", "XXL"],
-    "stock": {"S": 10, "M": 15, "L": 18, "XL": 10, "XXL": 5},
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "stock": {
+      "S": 10,
+      "M": 15,
+      "L": 18,
+      "XL": 10,
+      "XXL": 5
+    },
     "images": [
       "https://images.pexels.com/photos/8683433/pexels-photo-8683433.jpeg",
       "https://images.pexels.com/photos/15076512/pexels-photo-15076512.png"
@@ -83,8 +119,18 @@
     "fit": "Oversized, Drop Shoulder",
     "care": "Machine wash cold. Tumble dry low.",
     "philosophy": "First come, first served. No second chances.",
-    "sizes": ["S", "M", "L", "XL"],
-    "stock": {"S": 5, "M": 8, "L": 10, "XL": 5},
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "stock": {
+      "S": 5,
+      "M": 8,
+      "L": 10,
+      "XL": 5
+    },
     "images": [
       "https://images.pexels.com/photos/15076512/pexels-photo-15076512.png",
       "https://images.pexels.com/photos/8683433/pexels-photo-8683433.jpeg"
@@ -107,8 +153,20 @@
     "fit": "Oversized, Drop Shoulder",
     "care": "Machine wash cold. Tumble dry low.",
     "philosophy": "Different isn't better. It's necessary.",
-    "sizes": ["S", "M", "L", "XL", "XXL"],
-    "stock": {"S": 14, "M": 20, "L": 22, "XL": 14, "XXL": 8},
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "stock": {
+      "S": 14,
+      "M": 20,
+      "L": 22,
+      "XL": 14,
+      "XXL": 8
+    },
     "images": [
       "https://images.pexels.com/photos/6203311/pexels-photo-6203311.jpeg",
       "https://images.pexels.com/photos/8148577/pexels-photo-8148577.jpeg"
@@ -131,8 +189,20 @@
     "fit": "Regular Fit, Classic Cut",
     "care": "Machine wash cold. Tumble dry low.",
     "philosophy": "Every empire starts at ground zero.",
-    "sizes": ["S", "M", "L", "XL", "XXL"],
-    "stock": {"S": 16, "M": 22, "L": 24, "XL": 16, "XXL": 10},
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "stock": {
+      "S": 16,
+      "M": 22,
+      "L": 24,
+      "XL": 16,
+      "XXL": 10
+    },
     "images": [
       "https://images.pexels.com/photos/8148577/pexels-photo-8148577.jpeg",
       "https://images.pexels.com/photos/6203311/pexels-photo-6203311.jpeg"
@@ -142,5 +212,36 @@
     "newDrop": true,
     "limited": false,
     "type": "minimal"
+  },
+  {
+    "id": "prod_57976252",
+    "name": "TEST_PRODUCT_a03304d9",
+    "collection": "Oversized T-Shirts",
+    "fit_type": "Oversized",
+    "price": 1299,
+    "description": "Test product description",
+    "fabric": "100% Cotton",
+    "fit": "Oversized",
+    "philosophy": "",
+    "care": "Machine wash cold",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "stock": {
+      "S": 5,
+      "M": 10,
+      "L": 15,
+      "XL": 10,
+      "XXL": 5
+    },
+    "images": [],
+    "featured": false,
+    "bestseller": false,
+    "limited": false,
+    "type": ""
   }
 ]

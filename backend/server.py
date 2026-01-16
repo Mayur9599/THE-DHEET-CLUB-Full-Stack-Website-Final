@@ -537,9 +537,14 @@ async def get_all_coupons():
     return coupons
 
 @api_router.post("/coupons/validate")
+@api_router.post("/apply-coupon")  # Alias for frontend compatibility
 async def validate_coupon(coupon_data: CouponApply):
     """Validate and apply coupon"""
-    coupon = await db.coupons.find_one({"code": coupon_data.coupon_code.upper()}, {"_id": 0})
+    coupon_code = coupon_data.coupon_code or coupon_data.code
+    if not coupon_code:
+        raise HTTPException(status_code=400, detail="Coupon code is required")
+    
+    coupon = await db.coupons.find_one({"code": coupon_code.upper()}, {"_id": 0})
     
     if not coupon:
         raise HTTPException(status_code=404, detail="Invalid coupon code")

@@ -2,9 +2,6 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
-import axios from 'axios';
-
-const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -37,13 +34,11 @@ const Auth = () => {
     }
   };
 
-  const handleGoogleLogin = async () => {
-    try {
-      const response = await axios.get(`${API}/auth/google/url`);
-      window.location.href = response.data.auth_url;
-    } catch (error) {
-      toast.error('Failed to initialize Google login');
-    }
+  // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
+  const handleGoogleLogin = () => {
+    // Use window.location.origin to dynamically get the current domain
+    const redirectUrl = window.location.origin + '/auth/callback';
+    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
   };
 
   return (
@@ -52,7 +47,7 @@ const Auth = () => {
         <div className="mb-12 text-center">
           <Link to="/">
             <img 
-              src="https://customer-assets.emergentagent.com/job_silent-power-1/artifacts/s1i9g0hv_UPSCALED%20ICON.png" 
+              src="https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/1jupii1h_The%20Dheet%20Club%20Icon.png" 
               alt="THE DHEET CLUB" 
               className="h-16 w-16 object-contain mx-auto mb-6"
             />

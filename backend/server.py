@@ -505,7 +505,10 @@ async def update_product(product_id: str, updates: ProductUpdate, admin: dict = 
             break
     
     if product_index is not None:
-        PRODUCTS_DATA[product_index].update({k: v for k, v in update_data.items() if k != 'updated_at'})
+        PRODUCTS_DATA[product_index].update({k: v for k, v in update_data.items() if k not in ['updated_at', '_id']})
+        # Remove any _id that might have been added
+        if '_id' in PRODUCTS_DATA[product_index]:
+            del PRODUCTS_DATA[product_index]['_id']
         with open(PRODUCTS_FILE, 'w') as f:
             json.dump(PRODUCTS_DATA, f, indent=2)
     

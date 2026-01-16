@@ -223,24 +223,83 @@ async def get_me(current_user: dict = Depends(get_current_user)):
         "email": current_user['email']
     }
 
-# ============= Google Auth Endpoints =============
-# NOTE: Google OAuth integration requires configuration. 
-# For now, returning a message that this feature needs setup.
-@api_router.get("/auth/google/url")
-async def get_google_auth_url():
-    # Google OAuth is not configured yet
-    raise HTTPException(
-        status_code=503, 
-        detail="Google Sign-In is currently being configured. Please use email/password login."
-    )
+# ============= Google Auth Endpoints (Emergent Auth) =============
+class GoogleSessionRequest(BaseModel):
+    session_id: str
 
-@api_router.get("/auth/google/callback")
-async def google_callback(code: str):
-    # Google OAuth is not configured yet
-    raise HTTPException(
-        status_code=503, 
-        detail="Google Sign-In is currently being configured. Please use email/password login."
-    )
+@api_router.post("/auth/google/session")
+async def google_session_exchange(request: GoogleSessionRequest):
+    """Exchange Emergent Auth session_id for user data and JWT token"""
+    import httpx
+    
+    try:
+        # Call Emergent Auth API to get user data
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+                headers={"X-Session-ID": request.session_id},
+                timeout=10.0
+            )
+            
+            if response.status_code != 200:
+                raise HTTPException(status_code=401, detail="Invalid session")
+            
+            user_data = response.json()
+        
+        # Check if user exists
+        existing_user = await db.users.find_one({"email": user_data['email']}, {"_id": 0})
+        
+        if existing_user:
+            # Update existing user's name/picture if changed
+            await db.users.update_one(
+                {"email": user_data['email']},
+                {"$set": {
+                    "name": user_data.get('name', existing_user['name']),
+                    "picture": user_data.get('picture', ''),
+                    "last_login": datetime.now(timezone.utc).isoformat()
+                }}
+            )
+            
+            token = create_jwt_token(existing_user['id'], existing_user['email'])
+            return {
+                "token": token,
+                "user": {
+                    "id": existing_user['id'],
+                    "name": user_data.get('name', existing_user['name']),
+                    "email": existing_user['email']
+                }
+            }
+        else:
+            # Create new user
+            user_id = str(uuid.uuid4())
+            user_doc = {
+                "id": user_id,
+                "name": user_data.get('name', user_data['email'].split('@')[0]),
+                "email": user_data['email'],
+                "picture": user_data.get('picture', ''),
+                "password_hash": "",  # No password for Google users
+                "auth_provider": "google",
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            
+            await db.users.insert_one(user_doc)
+            token = create_jwt_token(user_id, user_data['email'])
+            
+            return {
+                "token": token,
+                "user": {
+                    "id": user_id,
+                    "name": user_doc['name'],
+                    "email": user_data['email']
+                }
+            }
+    
+    except httpx.HTTPError as e:
+        logging.error(f"Emergent Auth error: {str(e)}")
+        raise HTTPException(status_code=503, detail="Authentication service unavailable")
+    except Exception as e:
+        logging.error(f"Google auth error: {str(e)}")
+        raise HTTPException(status_code=400, detail=str(e))
 
 # ============= Product Endpoints =============
 @api_router.get("/products")

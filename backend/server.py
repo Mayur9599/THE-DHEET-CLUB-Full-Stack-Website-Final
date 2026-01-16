@@ -230,7 +230,7 @@ async def get_me(current_user: dict = Depends(get_current_user)):
 # ============= Google Auth Endpoints =============
 @api_router.get("/auth/google/url")
 async def get_google_auth_url():
-    frontend_url = os.environ.get('FRONTEND_URL', 'https://silent-power-1.preview.emergentagent.com')
+    frontend_url = os.environ.get('FRONTEND_URL', 'https://streetwear-club.preview.emergentagent.com')
     redirect_uri = f"{frontend_url}/auth/callback"
     auth_url = auth_integration.get_google_auth_url(redirect_uri=redirect_uri)
     return {"auth_url": auth_url}

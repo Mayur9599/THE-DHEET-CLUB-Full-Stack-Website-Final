@@ -2,7 +2,7 @@
 
 ## 🎯 Admin Panel
 
-**URL:** https://silent-power-1.preview.emergentagent.com/admin
+**URL:** https://streetwear-club.preview.emergentagent.com/admin
 
 ### What You Can Do:
 1. **Update Stock** - Change quantity for each size directly
@@ -235,8 +235,8 @@ sudo supervisorctl restart backend
 
 ## 📱 Access Points
 
-- **Website:** https://silent-power-1.preview.emergentagent.com
-- **Admin Panel:** https://silent-power-1.preview.emergentagent.com/admin
+- **Website:** https://streetwear-club.preview.emergentagent.com
+- **Admin Panel:** https://streetwear-club.preview.emergentagent.com/admin
 - **Product File:** `/app/backend/data/products.json`
 - **Full Guide:** `/app/PRODUCT_MANAGEMENT_GUIDE.md`
 

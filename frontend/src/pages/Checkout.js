@@ -1,20 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { toast } from 'sonner';
+import { CreditCard, Truck, Tag } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
+const COD_ADVANCE = 150; // Fixed COD confirmation fee
+
 const Checkout = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const { cart, cartTotal, refetchCart } = useCart();
   const [loading, setLoading] = useState(false);
   const [addresses, setAddresses] = useState([]);
   const [selectedAddress, setSelectedAddress] = useState(null);
   const [showAddressForm, setShowAddressForm] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('online'); // 'online' or 'cod'
   const [addressForm, setAddressForm] = useState({
     full_name: '',
     phone: '',
@@ -25,6 +30,12 @@ const Checkout = () => {
     pincode: '',
     is_default: false
   });
+
+  // Coupon data from cart page
+  const [couponCode, setCouponCode] = useState(location.state?.couponCode || null);
+  const [discountAmount, setDiscountAmount] = useState(location.state?.discountAmount || 0);
+  const [couponInput, setCouponInput] = useState('');
+  const [couponLoading, setCouponLoading] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -71,6 +82,38 @@ const Checkout = () => {
     }
   };
 
+  const handleApplyCoupon = async () => {
+    if (!couponInput.trim()) {
+      toast.error('Please enter a coupon code');
+      return;
+    }
+
+    setCouponLoading(true);
+    try {
+      const response = await axios.post(`${API}/apply-coupon`, {
+        code: couponInput.trim(),
+        cart_total: cartTotal
+      });
+
+      if (response.data.valid) {
+        setCouponCode(response.data.coupon_code);
+        setDiscountAmount(response.data.discount_amount);
+        toast.success(`Coupon applied! You save ₹${response.data.discount_amount}`);
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Invalid coupon code');
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setCouponCode(null);
+    setDiscountAmount(0);
+    setCouponInput('');
+    toast.success('Coupon removed');
+  };
+
   const loadRazorpayScript = () => {
     return new Promise((resolve) => {
       const script = document.createElement('script');
@@ -80,6 +123,11 @@ const Checkout = () => {
       document.body.appendChild(script);
     });
   };
+
+  // Calculate amounts
+  const subtotalAfterDiscount = cartTotal - discountAmount;
+  const paymentAmount = paymentMethod === 'cod' ? COD_ADVANCE : subtotalAfterDiscount;
+  const amountOnDelivery = paymentMethod === 'cod' ? subtotalAfterDiscount - COD_ADVANCE : 0;
 
   const handlePayment = async () => {
     if (!selectedAddress) {
@@ -98,7 +146,7 @@ const Checkout = () => {
     }
 
     try {
-      // Create order
+      // Create order with payment method and coupon
       const orderData = {
         items: cart.map(item => ({
           product_id: item.product_id,
@@ -108,7 +156,10 @@ const Checkout = () => {
           name: item.product.name
         })),
         address: selectedAddress,
-        total_amount: cartTotal
+        total_amount: cartTotal,
+        discount_amount: discountAmount,
+        coupon_code: couponCode,
+        payment_method: paymentMethod
       };
 
       const { data: razorpayData } = await axios.post(`${API}/orders/create-razorpay-order`, orderData);
@@ -119,7 +170,7 @@ const Checkout = () => {
         amount: razorpayData.amount * 100,
         currency: 'INR',
         name: 'THE DHEET CLUB',
-        description: 'Order Payment',
+        description: paymentMethod === 'cod' ? 'COD Confirmation Fee (₹150)' : 'Order Payment',
         order_id: razorpayData.razorpay_order_id,
         handler: async (response) => {
           try {
@@ -130,7 +181,9 @@ const Checkout = () => {
               razorpay_signature: response.razorpay_signature
             });
 
-            toast.success('Order placed successfully!');
+            toast.success(paymentMethod === 'cod' 
+              ? 'COD order confirmed! Pay remaining amount on delivery.' 
+              : 'Order placed successfully!');
             await refetchCart();
             navigate(`/order-confirmation/${razorpayData.order_id}`);
           } catch (error) {
@@ -291,6 +344,124 @@ const Checkout = () => {
               )}
             </div>
 
+            {/* Payment Method */}
+            <div>
+              <h2 className="font-syne font-bold text-2xl uppercase tracking-tight mb-6 text-dheet-black">Payment Method</h2>
+              
+              <div className="space-y-4">
+                {/* Online Payment */}
+                <label
+                  className={`block border p-6 cursor-pointer transition-colors ${
+                    paymentMethod === 'online'
+                      ? 'border-dheet-black bg-sand-beige/20'
+                      : 'border-ash-grey/20 hover:border-ash-grey/50'
+                  }`}
+                  data-testid="payment-online"
+                >
+                  <input
+                    type="radio"
+                    name="payment"
+                    value="online"
+                    checked={paymentMethod === 'online'}
+                    onChange={() => setPaymentMethod('online')}
+                    className="sr-only"
+                  />
+                  <div className="flex items-start gap-4">
+                    <CreditCard className="w-6 h-6 text-dheet-black mt-1" />
+                    <div className="flex-1">
+                      <p className="font-bold text-dheet-black uppercase tracking-widest">Pay Online</p>
+                      <p className="text-sm text-ash-grey mt-1">UPI, Credit/Debit Card, Net Banking via Razorpay</p>
+                      <p className="text-sm font-medium text-dheet-black mt-2">Pay ₹{subtotalAfterDiscount} now</p>
+                    </div>
+                  </div>
+                </label>
+
+                {/* Cash on Delivery */}
+                <label
+                  className={`block border p-6 cursor-pointer transition-colors ${
+                    paymentMethod === 'cod'
+                      ? 'border-dheet-black bg-sand-beige/20'
+                      : 'border-ash-grey/20 hover:border-ash-grey/50'
+                  }`}
+                  data-testid="payment-cod"
+                >
+                  <input
+                    type="radio"
+                    name="payment"
+                    value="cod"
+                    checked={paymentMethod === 'cod'}
+                    onChange={() => setPaymentMethod('cod')}
+                    className="sr-only"
+                  />
+                  <div className="flex items-start gap-4">
+                    <Truck className="w-6 h-6 text-dheet-black mt-1" />
+                    <div className="flex-1">
+                      <p className="font-bold text-dheet-black uppercase tracking-widest">Cash on Delivery</p>
+                      <p className="text-sm text-ash-grey mt-1">Pay ₹{COD_ADVANCE} online to confirm, rest on delivery</p>
+                      <div className="mt-3 p-3 bg-dheet-black/5 border border-dheet-black/10">
+                        <div className="flex justify-between text-sm mb-1">
+                          <span className="text-ash-grey">Confirmation Fee (non-refundable)</span>
+                          <span className="text-dheet-black font-medium">₹{COD_ADVANCE}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-ash-grey">Pay on Delivery</span>
+                          <span className="text-dheet-black font-medium">₹{subtotalAfterDiscount - COD_ADVANCE}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            {/* Coupon Section (if not already applied from cart) */}
+            {!couponCode && (
+              <div>
+                <h2 className="font-syne font-bold text-2xl uppercase tracking-tight mb-6 text-dheet-black">Apply Coupon</h2>
+                <div className="flex items-center gap-2 mb-4">
+                  <Tag className="w-4 h-4 text-ash-grey" />
+                  <span className="text-sm text-ash-grey">Have a discount code?</span>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="ENTER COUPON CODE"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    className="flex-1 bg-transparent border border-ash-grey/30 px-4 py-3 text-sm uppercase tracking-widest text-dheet-black focus:border-dheet-black focus:outline-none transition-colors placeholder:text-ash-grey/50"
+                    data-testid="checkout-coupon-input"
+                  />
+                  <button
+                    onClick={handleApplyCoupon}
+                    disabled={couponLoading}
+                    className="bg-dheet-black text-bone-white px-6 py-3 text-xs font-bold uppercase tracking-widest hover:bg-ink-black transition-all duration-300 disabled:opacity-50"
+                    data-testid="checkout-apply-coupon-button"
+                  >
+                    {couponLoading ? '...' : 'Apply'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Applied Coupon Display */}
+            {couponCode && (
+              <div className="flex items-center justify-between bg-dheet-black/5 p-4 border border-dheet-black/10">
+                <div className="flex items-center gap-3">
+                  <Tag className="w-5 h-5 text-dheet-black" />
+                  <div>
+                    <p className="text-sm font-bold text-dheet-black uppercase">{couponCode} applied</p>
+                    <p className="text-xs text-ash-grey">You save ₹{discountAmount}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={handleRemoveCoupon}
+                  className="text-xs uppercase tracking-widest text-ash-grey hover:text-dheet-black transition-colors"
+                >
+                  Remove
+                </button>
+              </div>
+            )}
+
             {/* Order Items */}
             <div>
               <h2 className="font-syne font-bold text-2xl uppercase tracking-tight mb-6 text-dheet-black">Order Summary</h2>
@@ -315,20 +486,49 @@ const Checkout = () => {
           {/* Order Total */}
           <div className="lg:col-span-1">
             <div className="border border-ash-grey/20 p-8 sticky top-32 bg-sand-beige/10">
-              <h2 className="font-syne font-bold text-2xl uppercase tracking-tight mb-8 text-dheet-black">Total</h2>
+              <h2 className="font-syne font-bold text-2xl uppercase tracking-tight mb-8 text-dheet-black">Payment Summary</h2>
               <div className="space-y-4 mb-8">
                 <div className="flex justify-between text-sm">
                   <span className="text-ash-grey">Subtotal</span>
                   <span className="text-dheet-black">₹{cartTotal}</span>
                 </div>
+                {discountAmount > 0 && (
+                  <div className="flex justify-between text-sm text-green-600">
+                    <span>Discount ({couponCode})</span>
+                    <span>-₹{discountAmount}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-sm">
                   <span className="text-ash-grey">Shipping</span>
                   <span className="text-dheet-black">Free</span>
                 </div>
+                
+                {paymentMethod === 'cod' && (
+                  <>
+                    <div className="border-t border-ash-grey/20 pt-4">
+                      <div className="flex justify-between text-sm mb-2">
+                        <span className="text-ash-grey">Pay Now (Confirmation)</span>
+                        <span className="text-dheet-black font-medium">₹{COD_ADVANCE}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-ash-grey">Pay on Delivery</span>
+                        <span className="text-dheet-black font-medium">₹{amountOnDelivery}</span>
+                      </div>
+                    </div>
+                  </>
+                )}
+
                 <div className="border-t border-ash-grey/20 pt-4 flex justify-between font-bold text-xl">
-                  <span className="text-dheet-black">Total</span>
-                  <span className="text-dheet-black" data-testid="checkout-total">₹{cartTotal}</span>
+                  <span className="text-dheet-black">{paymentMethod === 'cod' ? 'Pay Now' : 'Total'}</span>
+                  <span className="text-dheet-black" data-testid="checkout-total">₹{paymentAmount}</span>
                 </div>
+                
+                {paymentMethod === 'cod' && (
+                  <div className="flex justify-between text-sm text-ash-grey">
+                    <span>Order Total</span>
+                    <span>₹{subtotalAfterDiscount}</span>
+                  </div>
+                )}
               </div>
               <button
                 onClick={handlePayment}
@@ -336,9 +536,13 @@ const Checkout = () => {
                 className="w-full bg-dheet-black text-bone-white px-8 py-5 text-sm font-bold uppercase tracking-widest hover:bg-ink-black transition-all duration-300 transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                 data-testid="pay-now-button"
               >
-                {loading ? 'Processing...' : 'Pay Now'}
+                {loading ? 'Processing...' : paymentMethod === 'cod' ? `Pay ₹${COD_ADVANCE} to Confirm` : `Pay ₹${paymentAmount}`}
               </button>
-              <p className="text-xs text-ash-grey text-center mt-4">Secure payment via Razorpay</p>
+              <p className="text-xs text-ash-grey text-center mt-4">
+                {paymentMethod === 'cod' 
+                  ? 'COD confirmation fee is non-refundable' 
+                  : 'Secure payment via Razorpay'}
+              </p>
             </div>
           </div>
         </div>

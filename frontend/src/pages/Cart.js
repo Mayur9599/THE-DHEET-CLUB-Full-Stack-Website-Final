@@ -1,20 +1,66 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Tag } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { toast } from 'sonner';
+import axios from 'axios';
+
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 const Cart = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { cart, removeFromCart, cartTotal } = useCart();
+  const [couponCode, setCouponCode] = useState('');
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [discountAmount, setDiscountAmount] = useState(0);
 
   const handleRemove = async (itemId) => {
     const success = await removeFromCart(itemId);
     if (success) {
       toast.success('Item removed');
+      // Reset coupon when cart changes
+      if (appliedCoupon) {
+        setAppliedCoupon(null);
+        setDiscountAmount(0);
+      }
     }
+  };
+
+  const handleApplyCoupon = async () => {
+    if (!couponCode.trim()) {
+      toast.error('Please enter a coupon code');
+      return;
+    }
+
+    setCouponLoading(true);
+    try {
+      const response = await axios.post(`${API}/apply-coupon`, {
+        code: couponCode.trim(),
+        cart_total: cartTotal
+      });
+
+      if (response.data.valid) {
+        setAppliedCoupon(response.data.coupon_code);
+        setDiscountAmount(response.data.discount_amount);
+        toast.success(`Coupon applied! You save ₹${response.data.discount_amount}`);
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Invalid coupon code');
+      setAppliedCoupon(null);
+      setDiscountAmount(0);
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setDiscountAmount(0);
+    setCouponCode('');
+    toast.success('Coupon removed');
   };
 
   const handleCheckout = () => {
@@ -23,8 +69,16 @@ const Cart = () => {
       navigate('/auth');
       return;
     }
-    navigate('/checkout');
+    // Pass coupon data to checkout
+    navigate('/checkout', { 
+      state: { 
+        couponCode: appliedCoupon, 
+        discountAmount: discountAmount 
+      } 
+    });
   };
+
+  const finalTotal = cartTotal - discountAmount;
 
   if (!user) {
     return (
@@ -101,18 +155,68 @@ const Cart = () => {
             <div className="lg:col-span-1">
               <div className="border border-ash-grey/20 p-8 sticky top-32 bg-sand-beige/10">
                 <h2 className="font-syne font-bold text-2xl uppercase tracking-tight mb-8 text-dheet-black">Order Summary</h2>
+                
+                {/* Coupon Section */}
+                <div className="mb-8 pb-6 border-b border-ash-grey/20">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Tag className="w-4 h-4 text-ash-grey" />
+                    <span className="text-sm uppercase tracking-widest text-ash-grey">Have a coupon?</span>
+                  </div>
+                  
+                  {appliedCoupon ? (
+                    <div className="flex items-center justify-between bg-dheet-black/5 p-4 border border-dheet-black/10">
+                      <div>
+                        <p className="text-sm font-bold text-dheet-black uppercase">{appliedCoupon}</p>
+                        <p className="text-xs text-ash-grey">-₹{discountAmount} discount applied</p>
+                      </div>
+                      <button
+                        onClick={handleRemoveCoupon}
+                        className="text-xs uppercase tracking-widest text-ash-grey hover:text-dheet-black transition-colors"
+                        data-testid="remove-coupon-button"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="ENTER CODE"
+                        value={couponCode}
+                        onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                        className="flex-1 bg-transparent border border-ash-grey/30 px-4 py-3 text-sm uppercase tracking-widest text-dheet-black focus:border-dheet-black focus:outline-none transition-colors placeholder:text-ash-grey/50"
+                        data-testid="coupon-input"
+                      />
+                      <button
+                        onClick={handleApplyCoupon}
+                        disabled={couponLoading}
+                        className="bg-dheet-black text-bone-white px-6 py-3 text-xs font-bold uppercase tracking-widest hover:bg-ink-black transition-all duration-300 disabled:opacity-50"
+                        data-testid="apply-coupon-button"
+                      >
+                        {couponLoading ? '...' : 'Apply'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 <div className="space-y-4 mb-8">
                   <div className="flex justify-between text-sm">
                     <span className="text-ash-grey">Subtotal</span>
                     <span className="text-dheet-black">₹{cartTotal}</span>
                   </div>
+                  {discountAmount > 0 && (
+                    <div className="flex justify-between text-sm text-green-600">
+                      <span>Discount</span>
+                      <span>-₹{discountAmount}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-sm">
                     <span className="text-ash-grey">Shipping</span>
                     <span className="text-dheet-black">Free</span>
                   </div>
                   <div className="border-t border-ash-grey/20 pt-4 flex justify-between font-bold text-lg">
                     <span className="text-dheet-black">Total</span>
-                    <span className="text-dheet-black" data-testid="cart-total">₹{cartTotal}</span>
+                    <span className="text-dheet-black" data-testid="cart-total">₹{finalTotal}</span>
                   </div>
                 </div>
                 <button

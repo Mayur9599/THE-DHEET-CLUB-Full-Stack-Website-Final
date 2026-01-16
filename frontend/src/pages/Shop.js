@@ -29,10 +29,13 @@ const COLLECTIONS = {
 
 const Shop = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { user } = useAuth();
+  const { addToWishlist, removeFromWishlist, isInWishlist } = useCart();
   const [products, setProducts] = useState([]);
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [wishlistLoading, setWishlistLoading] = useState({});
   const [filters, setFilters] = useState({
     fitType: '',
     size: '',
@@ -113,6 +116,30 @@ const Shop = () => {
       maxPrice: '',
       inStock: false
     });
+  };
+
+  const handleWishlistToggle = async (e, productId) => {
+    e.preventDefault(); // Prevent navigation to product page
+    e.stopPropagation();
+
+    if (!user) {
+      toast.error('Please login to add to wishlist');
+      return;
+    }
+
+    setWishlistLoading(prev => ({ ...prev, [productId]: true }));
+
+    try {
+      if (isInWishlist(productId)) {
+        const success = await removeFromWishlist(productId);
+        if (success) toast.success('Removed from wishlist');
+      } else {
+        const success = await addToWishlist(productId);
+        if (success) toast.success('Added to wishlist');
+      }
+    } finally {
+      setWishlistLoading(prev => ({ ...prev, [productId]: false }));
+    }
   };
 
   return (
@@ -289,37 +316,50 @@ const Shop = () => {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-16" data-testid="products-grid">
                 {filteredProducts.map((product) => (
-                  <Link
-                    to={`/product/${product.id}`}
-                    key={product.id}
-                    className="group"
-                    data-testid={`product-card-${product.id}`}
-                  >
-                    <div className="relative overflow-hidden aspect-[3/4] bg-sand-beige/20 mb-6">
-                      <img
-                        src={product.images[0]}
-                        alt={product.name}
-                        className="w-full h-full object-cover group-hover:opacity-0 transition-opacity duration-500"
+                  <div key={product.id} className="group relative" data-testid={`product-card-${product.id}`}>
+                    {/* Wishlist Heart Button */}
+                    <button
+                      onClick={(e) => handleWishlistToggle(e, product.id)}
+                      disabled={wishlistLoading[product.id]}
+                      className={`absolute top-4 right-4 z-10 w-10 h-10 flex items-center justify-center bg-bone-white/90 backdrop-blur-sm border transition-all duration-300 ${
+                        isInWishlist(product.id)
+                          ? 'border-dheet-black text-dheet-black'
+                          : 'border-ash-grey/30 text-ash-grey hover:border-dheet-black hover:text-dheet-black'
+                      }`}
+                      data-testid={`wishlist-btn-${product.id}`}
+                    >
+                      <Heart 
+                        className={`w-5 h-5 transition-all ${isInWishlist(product.id) ? 'fill-current' : ''}`} 
                       />
-                      {product.images[1] && (
+                    </button>
+
+                    <Link to={`/product/${product.id}`}>
+                      <div className="relative overflow-hidden aspect-[3/4] bg-sand-beige/20 mb-6">
                         <img
-                          src={product.images[1]}
+                          src={product.images[0]}
                           alt={product.name}
-                          className="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+                          className="w-full h-full object-cover group-hover:opacity-0 transition-opacity duration-500"
                         />
-                      )}
-                      {product.limited && (
-                        <span className="absolute top-4 left-4 bg-dheet-black text-bone-white px-4 py-2 text-xs uppercase tracking-widest font-bold">
-                          Limited Drop
-                        </span>
-                      )}
-                    </div>
-                    <div className="space-y-2">
-                      <h3 className="font-syne font-bold text-xl uppercase tracking-tight text-dheet-black">{product.name}</h3>
-                      <p className="text-xs text-ash-grey uppercase tracking-widest">{product.fit_type}</p>
-                      <p className="text-lg font-medium text-dheet-black">₹{product.price}</p>
-                    </div>
-                  </Link>
+                        {product.images[1] && (
+                          <img
+                            src={product.images[1]}
+                            alt={product.name}
+                            className="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+                          />
+                        )}
+                        {product.limited && (
+                          <span className="absolute top-4 left-4 bg-dheet-black text-bone-white px-4 py-2 text-xs uppercase tracking-widest font-bold">
+                            Limited Drop
+                          </span>
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        <h3 className="font-syne font-bold text-xl uppercase tracking-tight text-dheet-black">{product.name}</h3>
+                        <p className="text-xs text-ash-grey uppercase tracking-widest">{product.fit_type}</p>
+                        <p className="text-lg font-medium text-dheet-black">₹{product.price}</p>
+                      </div>
+                    </Link>
+                  </div>
                 ))}
               </div>
             )}

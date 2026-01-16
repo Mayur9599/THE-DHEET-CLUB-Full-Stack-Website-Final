@@ -53,7 +53,7 @@ const Header = () => {
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3" data-testid="header-logo-link">
             <img 
-              src="https://customer-assets.emergentagent.com/job_silent-power-1/artifacts/s1i9g0hv_UPSCALED%20ICON.png" 
+              src="https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/1jupii1h_The%20Dheet%20Club%20Icon.png" 
               alt="THE DHEET CLUB" 
               className="h-14 w-14 object-contain"
               data-testid="header-logo-image"

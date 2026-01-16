@@ -9,7 +9,7 @@ const Footer = () => {
           {/* Brand */}
           <div className="space-y-4">
             <img 
-              src="https://customer-assets.emergentagent.com/job_silent-power-1/artifacts/s1i9g0hv_UPSCALED%20ICON.png" 
+              src="https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/1jupii1h_The%20Dheet%20Club%20Icon.png" 
               alt="THE DHEET CLUB" 
               className="h-12 w-12 object-contain"
               data-testid="footer-logo"

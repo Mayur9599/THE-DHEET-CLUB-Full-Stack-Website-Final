@@ -320,24 +320,30 @@ async def get_products(
     new_drop: Optional[bool] = None,
     limited: Optional[bool] = None
 ):
-    products = PRODUCTS_DATA.copy()
+    # Try to get from MongoDB first
+    db_products = await db.products.find({}, {"_id": 0}).to_list(1000)
+    products = db_products if db_products else PRODUCTS_DATA.copy()
     
     if collection:
-        products = [p for p in products if p['collection'] == collection]
+        products = [p for p in products if p.get('collection') == collection]
     if featured is not None:
-        products = [p for p in products if p['featured'] == featured]
+        products = [p for p in products if p.get('featured') == featured]
     if bestseller is not None:
-        products = [p for p in products if p['bestseller'] == bestseller]
+        products = [p for p in products if p.get('bestseller') == bestseller]
     if new_drop is not None:
-        products = [p for p in products if p['newDrop'] == new_drop]
+        products = [p for p in products if p.get('newDrop') == new_drop]
     if limited is not None:
-        products = [p for p in products if p['limited'] == limited]
+        products = [p for p in products if p.get('limited') == limited]
     
     return products
 
 @api_router.get("/products/{product_id}")
 async def get_product(product_id: str):
-    product = next((p for p in PRODUCTS_DATA if p['id'] == product_id), None)
+    # Try MongoDB first
+    product = await db.products.find_one({"id": product_id}, {"_id": 0})
+    if not product:
+        # Fallback to JSON
+        product = next((p for p in PRODUCTS_DATA if p['id'] == product_id), None)
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
     return product

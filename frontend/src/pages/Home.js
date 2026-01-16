@@ -35,28 +35,28 @@ const Home = () => {
           backgroundPosition: 'center'
         }} />
         
-        <div className="relative z-10 text-center max-w-5xl mx-auto w-full">
-          <h1 className="font-syne font-extrabold text-4xl sm:text-5xl md:text-6xl lg:text-8xl uppercase tracking-tighter leading-[0.9] mb-6" data-testid="hero-title">
+        <div className="relative z-10 text-center max-w-5xl mx-auto w-full pt-20 md:pt-0">
+          <h1 className="font-syne font-extrabold text-3xl sm:text-4xl md:text-6xl lg:text-8xl uppercase tracking-tighter leading-[0.9] mb-4 sm:mb-6" data-testid="hero-title">
             Premium<br/>T-Shirts for Men
           </h1>
           
-          <p className="text-base sm:text-lg md:text-xl lg:text-2xl text-ash-grey uppercase tracking-[0.2em] sm:tracking-[0.3em] mb-8 sm:mb-12 font-medium" data-testid="hero-subtitle">
+          <p className="text-sm sm:text-base md:text-lg lg:text-2xl text-ash-grey uppercase tracking-[0.15em] sm:tracking-[0.2em] md:tracking-[0.3em] mb-6 sm:mb-8 md:mb-12 font-medium" data-testid="hero-subtitle">
             Silent Power
           </p>
 
           {/* SEO Content */}
-          <div className="max-w-3xl mx-auto mb-8 sm:mb-12 text-ash-grey text-sm sm:text-base leading-relaxed px-4">
-            <p className="mb-4 text-bone-white font-medium">
+          <div className="max-w-3xl mx-auto mb-6 sm:mb-8 md:mb-12 text-ash-grey text-xs sm:text-sm md:text-base leading-relaxed px-4">
+            <p className="mb-3 sm:mb-4 text-bone-white font-medium">
               Silent by design. Dheet by nature.
             </p>
-            <p>
-              The Dheet Club is a men's streetwear brand focused on <Link to="/shop?collection=oversized" className="text-sand-beige hover:text-bone-white transition-colors">oversized t-shirts</Link>, <Link to="/shop?collection=regular" className="text-sand-beige hover:text-bone-white transition-colors">regular fit essentials</Link>, and <Link to="/shop?collection=typography" className="text-sand-beige hover:text-bone-white transition-colors">statement typography t-shirts</Link>. Made with premium cotton and clean silhouettes, our pieces are designed for those who stay unbothered, move their own way, and wear confidence quietly. This isn't fast fashion — it's everyday armor.
+            <p className="hidden sm:block">
+              The Dheet Club is a men's streetwear brand focused on <Link to="/shop?collection=oversized" className="text-sand-beige hover:text-bone-white transition-colors">oversized t-shirts</Link>, <Link to="/shop?collection=regular" className="text-sand-beige hover:text-bone-white transition-colors">regular fit essentials</Link>, and <Link to="/shop?collection=typography" className="text-sand-beige hover:text-bone-white transition-colors">statement typography t-shirts</Link>. Made with premium cotton and clean silhouettes, our pieces are designed for those who stay unbothered, move their own way, and wear confidence quietly.
             </p>
           </div>
           
           <Link 
             to="/shop" 
-            className="inline-block w-full sm:w-auto bg-bone-white text-dheet-black px-8 sm:px-12 py-4 sm:py-5 text-xs sm:text-sm font-bold uppercase tracking-widest hover:bg-sand-beige transition-all duration-300 transform active:scale-95"
+            className="inline-block w-full sm:w-auto bg-bone-white text-dheet-black px-6 sm:px-8 md:px-12 py-4 sm:py-5 text-xs sm:text-sm font-bold uppercase tracking-widest hover:bg-sand-beige transition-all duration-300 transform active:scale-95"
             data-testid="hero-cta-button"
           >
             Explore Collection
@@ -65,14 +65,14 @@ const Home = () => {
       </section>
 
       {/* Featured Collection */}
-      <section className="py-24 md:py-32 px-4 md:px-8 bg-bone-white" data-testid="featured-section">
+      <section className="py-16 sm:py-20 md:py-24 lg:py-32 px-4 md:px-8 bg-bone-white" data-testid="featured-section">
         <div className="max-w-[1400px] mx-auto">
-          <div className="mb-16">
-            <h2 className="font-syne font-bold text-4xl md:text-6xl uppercase tracking-tight mb-4 text-dheet-black">Featured</h2>
-            <p className="text-ash-grey text-sm uppercase tracking-widest">First Strike Collection</p>
+          <div className="mb-8 sm:mb-12 md:mb-16">
+            <h2 className="font-syne font-bold text-2xl sm:text-3xl md:text-4xl lg:text-6xl uppercase tracking-tight mb-2 sm:mb-4 text-dheet-black">Featured</h2>
+            <p className="text-ash-grey text-xs sm:text-sm uppercase tracking-widest">First Strike Collection</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-12">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-x-4 gap-y-8 sm:gap-y-12">
             {featuredProducts.map((product) => (
               <Link 
                 to={`/product/${product.id}`} 
@@ -80,31 +80,31 @@ const Home = () => {
                 className="group"
                 data-testid={`featured-product-${product.id}`}
               >
-                <div className="relative overflow-hidden aspect-[3/4] bg-sand-beige/20 mb-6">
+                <div className="relative overflow-hidden aspect-[3/4] bg-sand-beige/20 mb-4 sm:mb-6">
                   <img 
                     src={product.images[0]} 
                     alt={product.name}
                     className="w-full h-full object-cover group-hover:opacity-90 transition-opacity duration-500"
                   />
                   {product.limited && (
-                    <span className="absolute top-4 left-4 bg-dheet-black text-bone-white px-4 py-2 text-xs uppercase tracking-widest font-bold">
+                    <span className="absolute top-2 sm:top-4 left-2 sm:left-4 bg-dheet-black text-bone-white px-2 sm:px-4 py-1 sm:py-2 text-[10px] sm:text-xs uppercase tracking-widest font-bold">
                       Limited
                     </span>
                   )}
                 </div>
-                <div className="space-y-2">
-                  <h3 className="font-syne font-bold text-xl uppercase tracking-tight text-dheet-black">{product.name}</h3>
-                  <p className="text-sm text-ash-grey uppercase tracking-widest">{product.collection}</p>
-                  <p className="text-lg font-medium text-dheet-black">₹{product.price}</p>
+                <div className="space-y-1 sm:space-y-2">
+                  <h3 className="font-syne font-bold text-base sm:text-lg md:text-xl uppercase tracking-tight text-dheet-black">{product.name}</h3>
+                  <p className="text-xs sm:text-sm text-ash-grey uppercase tracking-widest">{product.collection}</p>
+                  <p className="text-base sm:text-lg font-medium text-dheet-black">₹{product.price}</p>
                 </div>
               </Link>
             ))}
           </div>
 
-          <div className="text-center mt-16">
+          <div className="text-center mt-10 sm:mt-12 md:mt-16">
             <Link 
               to="/shop" 
-              className="inline-block border border-dheet-black text-dheet-black px-12 py-5 text-sm font-bold uppercase tracking-widest hover:bg-dheet-black hover:text-bone-white transition-all duration-300 transform active:scale-95"
+              className="inline-block w-full sm:w-auto border border-dheet-black text-dheet-black px-8 sm:px-12 py-4 sm:py-5 text-xs sm:text-sm font-bold uppercase tracking-widest hover:bg-dheet-black hover:text-bone-white transition-all duration-300 transform active:scale-95"
               data-testid="view-all-button"
             >
               View All
@@ -114,12 +114,12 @@ const Home = () => {
       </section>
 
       {/* Brand Philosophy */}
-      <section className="py-24 md:py-32 px-4 md:px-8 bg-sand-beige/30" data-testid="philosophy-section">
-        <div className="max-w-3xl mx-auto text-center space-y-8">
-          <h2 className="font-syne font-bold text-4xl md:text-5xl uppercase tracking-tight text-dheet-black">
+      <section className="py-16 sm:py-20 md:py-24 lg:py-32 px-4 md:px-8 bg-sand-beige/30" data-testid="philosophy-section">
+        <div className="max-w-3xl mx-auto text-center space-y-4 sm:space-y-6 md:space-y-8">
+          <h2 className="font-syne font-bold text-2xl sm:text-3xl md:text-4xl lg:text-5xl uppercase tracking-tight text-dheet-black">
             No Validation<br/>Required
           </h2>
-          <p className="text-xl text-ash-grey font-light leading-relaxed">
+          <p className="text-base sm:text-lg md:text-xl text-ash-grey font-light leading-relaxed">
             Built for those who move in silence.<br/>
             Stand your ground. Built different.
           </p>
@@ -127,14 +127,14 @@ const Home = () => {
       </section>
 
       {/* Bestsellers */}
-      <section className="py-24 md:py-32 px-4 md:px-8 bg-bone-white" data-testid="bestsellers-section">
+      <section className="py-16 sm:py-20 md:py-24 lg:py-32 px-4 md:px-8 bg-bone-white" data-testid="bestsellers-section">
         <div className="max-w-[1400px] mx-auto">
-          <div className="mb-16">
-            <h2 className="font-syne font-bold text-4xl md:text-6xl uppercase tracking-tight mb-4 text-dheet-black">Bestsellers</h2>
-            <p className="text-ash-grey text-sm uppercase tracking-widest">Most Wanted</p>
+          <div className="mb-8 sm:mb-12 md:mb-16">
+            <h2 className="font-syne font-bold text-2xl sm:text-3xl md:text-4xl lg:text-6xl uppercase tracking-tight mb-2 sm:mb-4 text-dheet-black">Bestsellers</h2>
+            <p className="text-ash-grey text-xs sm:text-sm uppercase tracking-widest">Most Wanted</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-12">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-x-4 gap-y-8 sm:gap-y-12">
             {bestsellers.map((product) => (
               <Link 
                 to={`/product/${product.id}`} 
@@ -142,17 +142,17 @@ const Home = () => {
                 className="group"
                 data-testid={`bestseller-product-${product.id}`}
               >
-                <div className="relative overflow-hidden aspect-[3/4] bg-sand-beige/20 mb-6">
+                <div className="relative overflow-hidden aspect-[3/4] bg-sand-beige/20 mb-4 sm:mb-6">
                   <img 
                     src={product.images[0]} 
                     alt={product.name}
                     className="w-full h-full object-cover group-hover:opacity-90 transition-opacity duration-500"
                   />
                 </div>
-                <div className="space-y-2">
-                  <h3 className="font-syne font-bold text-xl uppercase tracking-tight text-dheet-black">{product.name}</h3>
-                  <p className="text-sm text-ash-grey uppercase tracking-widest">{product.collection}</p>
-                  <p className="text-lg font-medium text-dheet-black">₹{product.price}</p>
+                <div className="space-y-1 sm:space-y-2">
+                  <h3 className="font-syne font-bold text-base sm:text-lg md:text-xl uppercase tracking-tight text-dheet-black">{product.name}</h3>
+                  <p className="text-xs sm:text-sm text-ash-grey uppercase tracking-widest">{product.collection}</p>
+                  <p className="text-base sm:text-lg font-medium text-dheet-black">₹{product.price}</p>
                 </div>
               </Link>
             ))}
@@ -161,14 +161,14 @@ const Home = () => {
       </section>
 
       {/* Drop Banner */}
-      <section className="py-24 md:py-32 px-4 md:px-8 bg-dheet-black text-bone-white" data-testid="drop-banner">
+      <section className="py-16 sm:py-20 md:py-24 lg:py-32 px-4 md:px-8 bg-dheet-black text-bone-white" data-testid="drop-banner">
         <div className="max-w-[1400px] mx-auto text-center">
-          <h2 className="font-syne font-extrabold text-5xl md:text-7xl uppercase tracking-tighter mb-6">
+          <h2 className="font-syne font-extrabold text-3xl sm:text-4xl md:text-5xl lg:text-7xl uppercase tracking-tighter mb-4 sm:mb-6">
             FIRST STRIKE
           </h2>
           <Link 
             to="/shop?limited=true" 
-            className="inline-block bg-bone-white text-dheet-black px-12 py-5 text-sm font-bold uppercase tracking-widest hover:bg-sand-beige transition-all duration-300 transform active:scale-95"
+            className="inline-block w-full sm:w-auto bg-bone-white text-dheet-black px-8 sm:px-12 py-4 sm:py-5 text-xs sm:text-sm font-bold uppercase tracking-widest hover:bg-sand-beige transition-all duration-300 transform active:scale-95"
             data-testid="drop-cta-button"
           >
             Shop Limited

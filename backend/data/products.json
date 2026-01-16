@@ -10,8 +10,14 @@
     "fabric": "100% Premium Cotton, 220 GSM",
     "fit": "Oversized, Drop Shoulder",
     "care": "Machine wash cold. Tumble dry low.",
-    "philosophy": "Built for those who move in silence. This piece doesn't chase attention—it commands it.",
-    "sizes": ["S", "M", "L", "XL", "XXL"],
+    "philosophy": "Built for those who move in silence. This piece doesn't chase attention\u2014it commands it.",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
     "stock": {
       "S": 15,
       "M": 20,
@@ -41,7 +47,13 @@
     "fit": "Oversized, Drop Shoulder",
     "care": "Machine wash cold. Tumble dry low.",
     "philosophy": "The world operates on codes. Wear yours with confidence.",
-    "sizes": ["S", "M", "L", "XL", "XXL"],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
     "stock": {
       "S": 12,
       "M": 18,
@@ -71,7 +83,13 @@
     "fit": "Regular Fit, Classic Cut",
     "care": "Machine wash cold. Tumble dry low.",
     "philosophy": "Say less. Mean more.",
-    "sizes": ["S", "M", "L", "XL", "XXL"],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
     "stock": {
       "S": 10,
       "M": 15,
@@ -101,7 +119,12 @@
     "fit": "Oversized, Drop Shoulder",
     "care": "Machine wash cold. Tumble dry low.",
     "philosophy": "First come, first served. No second chances.",
-    "sizes": ["S", "M", "L", "XL"],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
     "stock": {
       "S": 5,
       "M": 8,
@@ -130,7 +153,13 @@
     "fit": "Oversized, Drop Shoulder",
     "care": "Machine wash cold. Tumble dry low.",
     "philosophy": "Different isn't better. It's necessary.",
-    "sizes": ["S", "M", "L", "XL", "XXL"],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
     "stock": {
       "S": 14,
       "M": 20,
@@ -160,7 +189,13 @@
     "fit": "Regular Fit, Classic Cut",
     "care": "Machine wash cold. Tumble dry low.",
     "philosophy": "Every empire starts at ground zero.",
-    "sizes": ["S", "M", "L", "XL", "XXL"],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
     "stock": {
       "S": 16,
       "M": 22,
@@ -177,5 +212,35 @@
     "newDrop": true,
     "limited": false,
     "type": "minimal"
-  }
-]
+  },
+  {
+    "id": "prod_fcf844a4",
+    "name": "TEST_PRODUCT_0a6b9810",
+    "collection": "Oversized T-Shirts",
+    "fit_type": "Oversized",
+    "price": 9999,
+    "description": "Test product description",
+    "fabric": "100% Cotton",
+    "fit": "Oversized",
+    "philosophy": "",
+    "care": "Machine wash cold",
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "stock": {
+      "S": 5,
+      "M": 99,
+      "L": 15,
+      "XL": 10,
+      "XXL": 5
+    },
+    "images": [],
+    "featured": true,
+    "bestseller": true,
+    "limited": true,
+    "type": "",
+    "_id": 

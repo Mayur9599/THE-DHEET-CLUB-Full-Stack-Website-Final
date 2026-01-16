@@ -212,36 +212,5 @@
     "newDrop": true,
     "limited": false,
     "type": "minimal"
-  },
-  {
-    "id": "prod_57976252",
-    "name": "TEST_PRODUCT_a03304d9",
-    "collection": "Oversized T-Shirts",
-    "fit_type": "Oversized",
-    "price": 1299,
-    "description": "Test product description",
-    "fabric": "100% Cotton",
-    "fit": "Oversized",
-    "philosophy": "",
-    "care": "Machine wash cold",
-    "sizes": [
-      "S",
-      "M",
-      "L",
-      "XL",
-      "XXL"
-    ],
-    "stock": {
-      "S": 5,
-      "M": 10,
-      "L": 15,
-      "XL": 10,
-      "XXL": 5
-    },
-    "images": [],
-    "featured": false,
-    "bestseller": false,
-    "limited": false,
-    "type": ""
   }
 ]

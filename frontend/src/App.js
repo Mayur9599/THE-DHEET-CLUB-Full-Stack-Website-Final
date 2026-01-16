@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Lenis from '@studio-freight/lenis';
 import { Toaster } from 'sonner';
 import { AuthProvider } from './context/AuthContext';
@@ -20,6 +20,44 @@ import About from './pages/About';
 import Contact from './pages/Contact';
 import AdminPanel from './pages/AdminPanel';
 import { PrivacyPolicy, TermsAndConditions, ShippingPolicy, ReturnsPolicy, CancellationPolicy } from './pages/Policies';
+
+// Component to detect session_id in URL hash for Google OAuth callback
+function AppRouter() {
+  const location = useLocation();
+  
+  // Check URL hash for session_id (from Emergent Auth)
+  // This must be done synchronously during render to prevent race conditions
+  if (location.hash?.includes('session_id=')) {
+    return <AuthCallback />;
+  }
+
+  return (
+    <>
+      <Header />
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/shop" element={<Shop />} />
+        <Route path="/product/:id" element={<ProductDetail />} />
+        <Route path="/auth" element={<Auth />} />
+        <Route path="/auth/callback" element={<AuthCallback />} />
+        <Route path="/cart" element={<Cart />} />
+        <Route path="/wishlist" element={<Wishlist />} />
+        <Route path="/checkout" element={<Checkout />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/order-confirmation/:orderId" element={<OrderConfirmation />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/admin" element={<AdminPanel />} />
+        <Route path="/privacy" element={<PrivacyPolicy />} />
+        <Route path="/terms" element={<TermsAndConditions />} />
+        <Route path="/shipping" element={<ShippingPolicy />} />
+        <Route path="/returns" element={<ReturnsPolicy />} />
+        <Route path="/cancellation" element={<CancellationPolicy />} />
+      </Routes>
+      <Footer />
+    </>
+  );
+}
 
 function App() {
   useEffect(() => {
@@ -47,28 +85,7 @@ function App() {
       <CartProvider>
         <BrowserRouter>
           <div className="App bg-bone-white text-dheet-black min-h-screen font-manrope">
-            <Header />
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/shop" element={<Shop />} />
-              <Route path="/product/:id" element={<ProductDetail />} />
-              <Route path="/auth" element={<Auth />} />
-              <Route path="/auth/callback" element={<AuthCallback />} />
-              <Route path="/cart" element={<Cart />} />
-              <Route path="/wishlist" element={<Wishlist />} />
-              <Route path="/checkout" element={<Checkout />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/order-confirmation/:orderId" element={<OrderConfirmation />} />
-              <Route path="/about" element={<About />} />
-              <Route path="/contact" element={<Contact />} />
-              <Route path="/admin" element={<AdminPanel />} />
-              <Route path="/privacy" element={<PrivacyPolicy />} />
-              <Route path="/terms" element={<TermsAndConditions />} />
-              <Route path="/shipping" element={<ShippingPolicy />} />
-              <Route path="/returns" element={<ReturnsPolicy />} />
-              <Route path="/cancellation" element={<CancellationPolicy />} />
-            </Routes>
-            <Footer />
+            <AppRouter />
             <Toaster 
               position="bottom-right" 
               theme="light"

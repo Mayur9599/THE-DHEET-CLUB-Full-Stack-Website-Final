@@ -149,8 +149,13 @@ class CouponCreate(BaseModel):
     is_active: bool = True
 
 class CouponApply(BaseModel):
-    coupon_code: str
+    coupon_code: Optional[str] = None
+    code: Optional[str] = None  # Alias for frontend compatibility
     cart_total: int
+    
+    @property
+    def get_code(self) -> str:
+        return self.coupon_code or self.code or ""
 
 class OrderCreate(BaseModel):
     items: List[Dict[str, Any]]

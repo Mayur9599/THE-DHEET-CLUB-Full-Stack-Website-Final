@@ -224,55 +224,23 @@ async def get_me(current_user: dict = Depends(get_current_user)):
     }
 
 # ============= Google Auth Endpoints =============
+# NOTE: Google OAuth integration requires configuration. 
+# For now, returning a message that this feature needs setup.
 @api_router.get("/auth/google/url")
 async def get_google_auth_url():
-    frontend_url = os.environ.get('FRONTEND_URL', 'https://streetwear-club.preview.emergentagent.com')
-    redirect_uri = f"{frontend_url}/auth/callback"
-    auth_url = auth_integration.get_google_auth_url(redirect_uri=redirect_uri)
-    return {"auth_url": auth_url}
+    # Google OAuth is not configured yet
+    raise HTTPException(
+        status_code=503, 
+        detail="Google Sign-In is currently being configured. Please use email/password login."
+    )
 
 @api_router.get("/auth/google/callback")
 async def google_callback(code: str):
-    try:
-        user_data = await asyncio.to_thread(auth_integration.verify_google_token, code)
-        
-        existing_user = await db.users.find_one({"email": user_data['email']}, {"_id": 0})
-        
-        if existing_user:
-            token = create_jwt_token(existing_user['id'], existing_user['email'])
-            return {
-                "token": token,
-                "user": {
-                    "id": existing_user['id'],
-                    "name": existing_user['name'],
-                    "email": existing_user['email']
-                }
-            }
-        else:
-            user_id = str(uuid.uuid4())
-            user_doc = {
-                "id": user_id,
-                "name": user_data.get('name', user_data['email'].split('@')[0]),
-                "email": user_data['email'],
-                "password_hash": "",
-                "auth_provider": "google",
-                "created_at": datetime.now(timezone.utc).isoformat()
-            }
-            
-            await db.users.insert_one(user_doc)
-            token = create_jwt_token(user_id, user_data['email'])
-            
-            return {
-                "token": token,
-                "user": {
-                    "id": user_id,
-                    "name": user_doc['name'],
-                    "email": user_data['email']
-                }
-            }
-    except Exception as e:
-        logging.error(f"Google auth error: {str(e)}")
-        raise HTTPException(status_code=400, detail=str(e))
+    # Google OAuth is not configured yet
+    raise HTTPException(
+        status_code=503, 
+        detail="Google Sign-In is currently being configured. Please use email/password login."
+    )
 
 # ============= Product Endpoints =============
 @api_router.get("/products")

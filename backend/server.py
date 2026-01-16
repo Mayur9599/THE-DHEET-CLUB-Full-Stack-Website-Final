@@ -473,9 +473,10 @@ async def create_product(product: ProductCreate, admin: dict = Depends(get_admin
     
     await db.products.insert_one(product_doc)
     
-    # Also update the JSON file for compatibility
+    # Also update the JSON file for compatibility - exclude MongoDB _id and timestamps
     global PRODUCTS_DATA
-    PRODUCTS_DATA.append({k: v for k, v in product_doc.items() if k not in ['created_at', 'updated_at']})
+    json_product = {k: v for k, v in product_doc.items() if k not in ['created_at', 'updated_at', '_id']}
+    PRODUCTS_DATA.append(json_product)
     with open(PRODUCTS_FILE, 'w') as f:
         json.dump(PRODUCTS_DATA, f, indent=2)
     

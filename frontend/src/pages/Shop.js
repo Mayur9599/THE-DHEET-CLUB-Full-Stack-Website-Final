@@ -32,6 +32,7 @@ const Shop = () => {
   const [products, setProducts] = useState([]);
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({
     fitType: '',
     size: '',
@@ -52,11 +53,15 @@ const Shop = () => {
   }, [products, currentCollection, filters]);
 
   const fetchProducts = async () => {
+    setLoading(true);
     try {
       const response = await axios.get(`${API}/products`);
       setProducts(response.data);
     } catch (error) {
       console.error('Failed to fetch products:', error);
+      toast.error('Failed to load products');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -79,7 +84,7 @@ const Shop = () => {
 
     // Size filter
     if (filters.size) {
-      filtered = filtered.filter(p => p.sizes.includes(filters.size) && p.stock[filters.size] > 0);
+      filtered = filtered.filter(p => p.sizes && p.sizes.includes(filters.size) && p.stock && p.stock[filters.size] > 0);
     }
 
     // Price filter
@@ -93,7 +98,7 @@ const Shop = () => {
     // Stock filter
     if (filters.inStock) {
       filtered = filtered.filter(p => {
-        return Object.values(p.stock).some(stock => stock > 0);
+        return p.stock && Object.values(p.stock).some(stock => stock > 0);
       });
     }
 
@@ -111,11 +116,11 @@ const Shop = () => {
   };
 
   return (
-    <div className="min-h-screen bg-dheet-black pt-32 px-4 md:px-8 pb-24" data-testid="shop-page">
+    <div className="min-h-screen bg-bone-white pt-32 px-4 md:px-8 pb-24" data-testid="shop-page">
       <div className="max-w-[1600px] mx-auto">
         {/* Collection Header */}
         <div className="mb-16">
-          <h1 className="font-syne font-bold text-5xl md:text-7xl uppercase tracking-tight mb-4" data-testid="collection-title">
+          <h1 className="font-syne font-bold text-5xl md:text-7xl uppercase tracking-tight mb-4 text-dheet-black" data-testid="collection-title">
             {collectionData.title}
           </h1>
           <p className="text-ash-grey text-base md:text-lg mb-6">{collectionData.description}</p>
@@ -131,8 +136,8 @@ const Shop = () => {
                 to={`/shop?collection=${key}`}
                 className={`text-sm uppercase tracking-widest transition-colors ${
                   currentCollection === key
-                    ? 'text-bone-white font-bold'
-                    : 'text-ash-grey hover:text-bone-white'
+                    ? 'text-dheet-black font-bold'
+                    : 'text-ash-grey hover:text-dheet-black'
                 }`}
                 data-testid={`collection-${key}`}
               >
@@ -147,10 +152,10 @@ const Shop = () => {
           <div className={`${filtersOpen ? 'block' : 'hidden'} lg:block w-full lg:w-64 flex-shrink-0`}>
             <div className="sticky top-32">
               <div className="flex items-center justify-between mb-8">
-                <h3 className="text-sm font-bold uppercase tracking-widest">Filters</h3>
+                <h3 className="text-sm font-bold uppercase tracking-widest text-dheet-black">Filters</h3>
                 <button
                   onClick={() => setFiltersOpen(false)}
-                  className="lg:hidden"
+                  className="lg:hidden text-dheet-black"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -168,9 +173,9 @@ const Shop = () => {
                         value=""
                         checked={filters.fitType === ''}
                         onChange={(e) => setFilters({ ...filters, fitType: '' })}
-                        className="w-4 h-4"
+                        className="w-4 h-4 accent-dheet-black"
                       />
-                      <span className="text-sm group-hover:text-bone-white transition-colors">All Fits</span>
+                      <span className="text-sm text-dheet-black group-hover:text-ash-grey transition-colors">All Fits</span>
                     </label>
                     <label className="flex items-center gap-3 cursor-pointer group">
                       <input
@@ -179,9 +184,9 @@ const Shop = () => {
                         value="Oversized"
                         checked={filters.fitType === 'Oversized'}
                         onChange={(e) => setFilters({ ...filters, fitType: e.target.value })}
-                        className="w-4 h-4"
+                        className="w-4 h-4 accent-dheet-black"
                       />
-                      <span className="text-sm group-hover:text-bone-white transition-colors">Oversized</span>
+                      <span className="text-sm text-dheet-black group-hover:text-ash-grey transition-colors">Oversized</span>
                     </label>
                     <label className="flex items-center gap-3 cursor-pointer group">
                       <input
@@ -190,9 +195,9 @@ const Shop = () => {
                         value="Regular Fit"
                         checked={filters.fitType === 'Regular Fit'}
                         onChange={(e) => setFilters({ ...filters, fitType: e.target.value })}
-                        className="w-4 h-4"
+                        className="w-4 h-4 accent-dheet-black"
                       />
-                      <span className="text-sm group-hover:text-bone-white transition-colors">Regular Fit</span>
+                      <span className="text-sm text-dheet-black group-hover:text-ash-grey transition-colors">Regular Fit</span>
                     </label>
                   </div>
                 </div>
@@ -207,8 +212,8 @@ const Shop = () => {
                         onClick={() => setFilters({ ...filters, size: filters.size === size ? '' : size })}
                         className={`w-12 h-12 border text-sm font-bold transition-all ${
                           filters.size === size
-                            ? 'bg-bone-white text-dheet-black border-bone-white'
-                            : 'border-ash-grey/30 hover:border-bone-white'
+                            ? 'bg-dheet-black text-bone-white border-dheet-black'
+                            : 'border-ash-grey/30 text-dheet-black hover:border-dheet-black'
                         }`}
                       >
                         {size}
@@ -226,14 +231,14 @@ const Shop = () => {
                       placeholder="Min Price"
                       value={filters.minPrice}
                       onChange={(e) => setFilters({ ...filters, minPrice: e.target.value })}
-                      className="w-full bg-transparent border-b border-ash-grey/30 px-0 py-2 text-sm focus:border-bone-white focus:outline-none transition-colors"
+                      className="w-full bg-transparent border-b border-ash-grey/30 px-0 py-2 text-sm text-dheet-black focus:border-dheet-black focus:outline-none transition-colors placeholder:text-ash-grey"
                     />
                     <input
                       type="number"
                       placeholder="Max Price"
                       value={filters.maxPrice}
                       onChange={(e) => setFilters({ ...filters, maxPrice: e.target.value })}
-                      className="w-full bg-transparent border-b border-ash-grey/30 px-0 py-2 text-sm focus:border-bone-white focus:outline-none transition-colors"
+                      className="w-full bg-transparent border-b border-ash-grey/30 px-0 py-2 text-sm text-dheet-black focus:border-dheet-black focus:outline-none transition-colors placeholder:text-ash-grey"
                     />
                   </div>
                 </div>
@@ -246,15 +251,15 @@ const Shop = () => {
                       type="checkbox"
                       checked={filters.inStock}
                       onChange={(e) => setFilters({ ...filters, inStock: e.target.checked })}
-                      className="w-4 h-4"
+                      className="w-4 h-4 accent-dheet-black"
                     />
-                    <span className="text-sm group-hover:text-bone-white transition-colors">In Stock Only</span>
+                    <span className="text-sm text-dheet-black group-hover:text-ash-grey transition-colors">In Stock Only</span>
                   </label>
                 </div>
 
                 <button
                   onClick={clearFilters}
-                  className="text-sm uppercase tracking-widest text-ash-grey hover:text-bone-white transition-colors"
+                  className="text-sm uppercase tracking-widest text-ash-grey hover:text-dheet-black transition-colors"
                 >
                   Clear All Filters
                 </button>
@@ -267,13 +272,17 @@ const Shop = () => {
             {/* Mobile Filter Toggle */}
             <button
               onClick={() => setFiltersOpen(true)}
-              className="lg:hidden mb-8 flex items-center gap-2 text-sm uppercase tracking-widest"
+              className="lg:hidden mb-8 flex items-center gap-2 text-sm uppercase tracking-widest text-dheet-black"
             >
               Filters
               <ChevronDown className="w-4 h-4" />
             </button>
 
-            {filteredProducts.length === 0 ? (
+            {loading ? (
+              <div className="text-center py-24">
+                <p className="text-xl text-ash-grey">Loading products...</p>
+              </div>
+            ) : filteredProducts.length === 0 ? (
               <div className="text-center py-24">
                 <p className="text-xl text-ash-grey">No products found</p>
               </div>
@@ -286,27 +295,29 @@ const Shop = () => {
                     className="group"
                     data-testid={`product-card-${product.id}`}
                   >
-                    <div className="relative overflow-hidden aspect-[3/4] bg-[#1a1a1a] mb-6">
+                    <div className="relative overflow-hidden aspect-[3/4] bg-sand-beige/20 mb-6">
                       <img
                         src={product.images[0]}
                         alt={product.name}
                         className="w-full h-full object-cover group-hover:opacity-0 transition-opacity duration-500"
                       />
-                      <img
-                        src={product.images[1]}
-                        alt={product.name}
-                        className="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                      />
+                      {product.images[1] && (
+                        <img
+                          src={product.images[1]}
+                          alt={product.name}
+                          className="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+                        />
+                      )}
                       {product.limited && (
-                        <span className="absolute top-4 left-4 bg-bone-white text-dheet-black px-4 py-2 text-xs uppercase tracking-widest font-bold">
+                        <span className="absolute top-4 left-4 bg-dheet-black text-bone-white px-4 py-2 text-xs uppercase tracking-widest font-bold">
                           Limited Drop
                         </span>
                       )}
                     </div>
                     <div className="space-y-2">
-                      <h3 className="font-syne font-bold text-xl uppercase tracking-tight">{product.name}</h3>
+                      <h3 className="font-syne font-bold text-xl uppercase tracking-tight text-dheet-black">{product.name}</h3>
                       <p className="text-xs text-ash-grey uppercase tracking-widest">{product.fit_type}</p>
-                      <p className="text-lg font-medium">₹{product.price}</p>
+                      <p className="text-lg font-medium text-dheet-black">₹{product.price}</p>
                     </div>
                   </Link>
                 ))}

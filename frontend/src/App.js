@@ -46,7 +46,7 @@ function App() {
     <AuthProvider>
       <CartProvider>
         <BrowserRouter>
-          <div className="App bg-dheet-black text-bone-white min-h-screen font-manrope">
+          <div className="App bg-bone-white text-dheet-black min-h-screen font-manrope">
             <Header />
             <Routes>
               <Route path="/" element={<Home />} />
@@ -71,11 +71,11 @@ function App() {
             <Footer />
             <Toaster 
               position="bottom-right" 
-              theme="dark"
+              theme="light"
               toastOptions={{
                 style: {
-                  background: '#0E0E0E',
-                  color: '#EDE9E2',
+                  background: '#EDE9E2',
+                  color: '#0E0E0E',
                   border: '1px solid rgba(122, 122, 122, 0.2)',
                 },
               }}

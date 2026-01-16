@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 const Footer = () => {
   return (
-    <footer className="bg-dheet-black border-t border-ash-grey/10 py-16" data-testid="footer">
+    <footer className="bg-dheet-black text-bone-white border-t border-ash-grey/10 py-16" data-testid="footer">
       <div className="max-w-[1400px] mx-auto px-4 md:px-8">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-12">
           {/* Brand */}
@@ -49,6 +49,11 @@ const Footer = () => {
               <Link to="/cancellation" className="block text-sm text-ash-grey hover:text-bone-white transition-colors">Cancellation Policy</Link>
             </div>
           </div>
+        </div>
+
+        {/* Copyright */}
+        <div className="mt-16 pt-8 border-t border-ash-grey/10 text-center">
+          <p className="text-sm text-ash-grey">&copy; {new Date().getFullYear()} THE DHEET CLUB. All rights reserved.</p>
         </div>
       </div>
     </footer>

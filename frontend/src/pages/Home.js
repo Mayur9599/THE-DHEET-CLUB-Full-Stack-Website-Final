@@ -26,9 +26,9 @@ const Home = () => {
   };
 
   return (
-    <div className="min-h-screen bg-dheet-black" data-testid="home-page">
+    <div className="min-h-screen bg-bone-white" data-testid="home-page">
       {/* Hero Section */}
-      <section className="min-h-screen flex items-center justify-center px-4 sm:px-6 md:px-8 relative overflow-hidden" data-testid="hero-section">
+      <section className="min-h-screen flex items-center justify-center px-4 sm:px-6 md:px-8 relative overflow-hidden bg-dheet-black text-bone-white" data-testid="hero-section">
         <div className="absolute inset-0 opacity-5" style={{
           backgroundImage: `url(https://images.pexels.com/photos/3451274/pexels-photo-3451274.jpeg)`,
           backgroundSize: 'cover',
@@ -65,10 +65,10 @@ const Home = () => {
       </section>
 
       {/* Featured Collection */}
-      <section className="py-24 md:py-32 px-4 md:px-8" data-testid="featured-section">
+      <section className="py-24 md:py-32 px-4 md:px-8 bg-bone-white" data-testid="featured-section">
         <div className="max-w-[1400px] mx-auto">
           <div className="mb-16">
-            <h2 className="font-syne font-bold text-4xl md:text-6xl uppercase tracking-tight mb-4">Featured</h2>
+            <h2 className="font-syne font-bold text-4xl md:text-6xl uppercase tracking-tight mb-4 text-dheet-black">Featured</h2>
             <p className="text-ash-grey text-sm uppercase tracking-widest">First Strike Collection</p>
           </div>
 
@@ -80,22 +80,22 @@ const Home = () => {
                 className="group"
                 data-testid={`featured-product-${product.id}`}
               >
-                <div className="relative overflow-hidden aspect-[3/4] bg-[#1a1a1a] mb-6">
+                <div className="relative overflow-hidden aspect-[3/4] bg-sand-beige/20 mb-6">
                   <img 
                     src={product.images[0]} 
                     alt={product.name}
                     className="w-full h-full object-cover group-hover:opacity-90 transition-opacity duration-500"
                   />
                   {product.limited && (
-                    <span className="absolute top-4 left-4 bg-bone-white text-dheet-black px-4 py-2 text-xs uppercase tracking-widest font-bold">
+                    <span className="absolute top-4 left-4 bg-dheet-black text-bone-white px-4 py-2 text-xs uppercase tracking-widest font-bold">
                       Limited
                     </span>
                   )}
                 </div>
                 <div className="space-y-2">
-                  <h3 className="font-syne font-bold text-xl uppercase tracking-tight">{product.name}</h3>
+                  <h3 className="font-syne font-bold text-xl uppercase tracking-tight text-dheet-black">{product.name}</h3>
                   <p className="text-sm text-ash-grey uppercase tracking-widest">{product.collection}</p>
-                  <p className="text-lg font-medium">₹{product.price}</p>
+                  <p className="text-lg font-medium text-dheet-black">₹{product.price}</p>
                 </div>
               </Link>
             ))}
@@ -104,7 +104,7 @@ const Home = () => {
           <div className="text-center mt-16">
             <Link 
               to="/shop" 
-              className="inline-block border border-bone-white text-bone-white px-12 py-5 text-sm font-bold uppercase tracking-widest hover:bg-bone-white hover:text-dheet-black transition-all duration-300 transform active:scale-95"
+              className="inline-block border border-dheet-black text-dheet-black px-12 py-5 text-sm font-bold uppercase tracking-widest hover:bg-dheet-black hover:text-bone-white transition-all duration-300 transform active:scale-95"
               data-testid="view-all-button"
             >
               View All
@@ -114,9 +114,9 @@ const Home = () => {
       </section>
 
       {/* Brand Philosophy */}
-      <section className="py-24 md:py-32 px-4 md:px-8 bg-sand-beige/5" data-testid="philosophy-section">
+      <section className="py-24 md:py-32 px-4 md:px-8 bg-sand-beige/30" data-testid="philosophy-section">
         <div className="max-w-3xl mx-auto text-center space-y-8">
-          <h2 className="font-syne font-bold text-4xl md:text-5xl uppercase tracking-tight text-bone-white">
+          <h2 className="font-syne font-bold text-4xl md:text-5xl uppercase tracking-tight text-dheet-black">
             No Validation<br/>Required
           </h2>
           <p className="text-xl text-ash-grey font-light leading-relaxed">
@@ -127,10 +127,10 @@ const Home = () => {
       </section>
 
       {/* Bestsellers */}
-      <section className="py-24 md:py-32 px-4 md:px-8" data-testid="bestsellers-section">
+      <section className="py-24 md:py-32 px-4 md:px-8 bg-bone-white" data-testid="bestsellers-section">
         <div className="max-w-[1400px] mx-auto">
           <div className="mb-16">
-            <h2 className="font-syne font-bold text-4xl md:text-6xl uppercase tracking-tight mb-4">Bestsellers</h2>
+            <h2 className="font-syne font-bold text-4xl md:text-6xl uppercase tracking-tight mb-4 text-dheet-black">Bestsellers</h2>
             <p className="text-ash-grey text-sm uppercase tracking-widest">Most Wanted</p>
           </div>
 
@@ -142,7 +142,7 @@ const Home = () => {
                 className="group"
                 data-testid={`bestseller-product-${product.id}`}
               >
-                <div className="relative overflow-hidden aspect-[3/4] bg-[#1a1a1a] mb-6">
+                <div className="relative overflow-hidden aspect-[3/4] bg-sand-beige/20 mb-6">
                   <img 
                     src={product.images[0]} 
                     alt={product.name}
@@ -150,9 +150,9 @@ const Home = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <h3 className="font-syne font-bold text-xl uppercase tracking-tight">{product.name}</h3>
+                  <h3 className="font-syne font-bold text-xl uppercase tracking-tight text-dheet-black">{product.name}</h3>
                   <p className="text-sm text-ash-grey uppercase tracking-widest">{product.collection}</p>
-                  <p className="text-lg font-medium">₹{product.price}</p>
+                  <p className="text-lg font-medium text-dheet-black">₹{product.price}</p>
                 </div>
               </Link>
             ))}
@@ -161,14 +161,14 @@ const Home = () => {
       </section>
 
       {/* Drop Banner */}
-      <section className="py-24 md:py-32 px-4 md:px-8 bg-bone-white text-dheet-black" data-testid="drop-banner">
+      <section className="py-24 md:py-32 px-4 md:px-8 bg-dheet-black text-bone-white" data-testid="drop-banner">
         <div className="max-w-[1400px] mx-auto text-center">
           <h2 className="font-syne font-extrabold text-5xl md:text-7xl uppercase tracking-tighter mb-6">
             FIRST STRIKE
           </h2>
           <Link 
             to="/shop?limited=true" 
-            className="inline-block bg-dheet-black text-bone-white px-12 py-5 text-sm font-bold uppercase tracking-widest hover:bg-ink-black transition-all duration-300 transform active:scale-95"
+            className="inline-block bg-bone-white text-dheet-black px-12 py-5 text-sm font-bold uppercase tracking-widest hover:bg-sand-beige transition-all duration-300 transform active:scale-95"
             data-testid="drop-cta-button"
           >
             Shop Limited

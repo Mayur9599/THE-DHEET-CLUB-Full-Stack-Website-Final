@@ -16,7 +16,6 @@ import json
 import asyncio
 import resend
 import razorpay
-from emergentintegrations.auth_v2 import AuthIntegration
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -39,9 +38,6 @@ SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
 RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', '')
 RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', '')
 razorpay_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
-
-# Initialize Emergent Auth
-auth_integration = AuthIntegration()
 
 # Create the main app
 app = FastAPI()

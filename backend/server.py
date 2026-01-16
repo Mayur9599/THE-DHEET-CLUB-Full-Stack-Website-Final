@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, Header
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Header, UploadFile, File, Form
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -16,6 +16,8 @@ import json
 import asyncio
 import resend
 import razorpay
+import base64
+import httpx
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -29,6 +31,9 @@ db = client[os.environ['DB_NAME']]
 JWT_SECRET = os.environ.get('JWT_SECRET', 'your-super-secret-jwt-key')
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 24 * 30
+
+# Admin Config
+ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'dheet2024admin')
 
 # Resend Config
 resend.api_key = os.environ.get('RESEND_API_KEY', '')
@@ -44,7 +49,7 @@ app = FastAPI()
 api_router = APIRouter(prefix="/api")
 security = HTTPBearer()
 
-# Load products from JSON file
+# Load products from JSON file (initial seed data)
 PRODUCTS_FILE = ROOT_DIR / 'data' / 'products.json'
 with open(PRODUCTS_FILE, 'r') as f:
     PRODUCTS_DATA = json.load(f)

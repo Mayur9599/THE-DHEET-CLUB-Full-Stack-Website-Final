@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { Save, Plus, X } from 'lucide-react';
+import { Save, X } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -93,17 +93,17 @@ const AdminPanel = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-dheet-black flex items-center justify-center">
-        <p className="text-bone-white">Loading...</p>
+      <div className="min-h-screen bg-bone-white flex items-center justify-center">
+        <p className="text-ash-grey">Loading...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-dheet-black pt-32 px-4 md:px-8 pb-24">
+    <div className="min-h-screen bg-bone-white pt-32 px-4 md:px-8 pb-24">
       <div className="max-w-[1600px] mx-auto">
         <div className="mb-12">
-          <h1 className="font-syne font-bold text-5xl md:text-7xl uppercase tracking-tight mb-4">
+          <h1 className="font-syne font-bold text-5xl md:text-7xl uppercase tracking-tight mb-4 text-dheet-black">
             Product Management
           </h1>
           <p className="text-ash-grey">Update stock, prices, and product images</p>
@@ -111,7 +111,7 @@ const AdminPanel = () => {
 
         <div className="space-y-8">
           {products.map((product) => (
-            <div key={product.id} className="border border-ash-grey/20 p-6">
+            <div key={product.id} className="border border-ash-grey/20 p-6 bg-sand-beige/10">
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {/* Product Info */}
                 <div>
@@ -120,23 +120,23 @@ const AdminPanel = () => {
                     alt={product.name}
                     className="w-full aspect-[3/4] object-cover mb-4"
                   />
-                  <h3 className="font-syne font-bold text-xl uppercase mb-2">{product.name}</h3>
+                  <h3 className="font-syne font-bold text-xl uppercase mb-2 text-dheet-black">{product.name}</h3>
                   <p className="text-sm text-ash-grey mb-2">{product.collection}</p>
                   <p className="text-sm text-ash-grey">ID: {product.id}</p>
                 </div>
 
                 {/* Stock Management */}
                 <div>
-                  <h4 className="text-sm font-bold uppercase tracking-widest mb-4">Stock by Size</h4>
+                  <h4 className="text-sm font-bold uppercase tracking-widest mb-4 text-dheet-black">Stock by Size</h4>
                   <div className="space-y-3">
-                    {product.sizes.map((size) => (
+                    {product.sizes && product.sizes.map((size) => (
                       <div key={size} className="flex items-center gap-4">
-                        <span className="text-sm w-12">{size}</span>
+                        <span className="text-sm w-12 text-dheet-black">{size}</span>
                         <input
                           type="number"
-                          defaultValue={product.stock[size]}
+                          defaultValue={product.stock?.[size] || 0}
                           onBlur={(e) => handleUpdateStock(product.id, size, e.target.value)}
-                          className="flex-1 bg-transparent border-b border-ash-grey/30 px-2 py-2 text-sm focus:border-bone-white focus:outline-none"
+                          className="flex-1 bg-transparent border-b border-ash-grey/30 px-2 py-2 text-sm text-dheet-black focus:border-dheet-black focus:outline-none"
                         />
                         <span className="text-xs text-ash-grey">pieces</span>
                       </div>
@@ -146,40 +146,40 @@ const AdminPanel = () => {
 
                 {/* Price & Images */}
                 <div>
-                  <h4 className="text-sm font-bold uppercase tracking-widest mb-4">Collection Assignment</h4>
+                  <h4 className="text-sm font-bold uppercase tracking-widest mb-4 text-dheet-black">Collection Assignment</h4>
                   <div className="space-y-3 mb-6">
                     <select
                       defaultValue={product.collection}
                       onChange={(e) => handleUpdateCollection(product.id, e.target.value)}
-                      className="w-full bg-transparent border border-ash-grey/30 px-3 py-2 text-sm focus:border-bone-white focus:outline-none"
+                      className="w-full bg-bone-white border border-ash-grey/30 px-3 py-2 text-sm text-dheet-black focus:border-dheet-black focus:outline-none"
                     >
-                      <option value="Oversized T-Shirts" className="bg-dheet-black">Oversized T-Shirts</option>
-                      <option value="Regular Fit T-Shirts" className="bg-dheet-black">Regular Fit T-Shirts</option>
-                      <option value="Typography T-Shirts" className="bg-dheet-black">Typography T-Shirts</option>
+                      <option value="Oversized T-Shirts">Oversized T-Shirts</option>
+                      <option value="Regular Fit T-Shirts">Regular Fit T-Shirts</option>
+                      <option value="Typography T-Shirts">Typography T-Shirts</option>
                     </select>
                     <div className="text-xs text-ash-grey">
                       Product automatically appears in "All T-Shirts"
                     </div>
                   </div>
 
-                  <h4 className="text-sm font-bold uppercase tracking-widest mb-4">Price</h4>
+                  <h4 className="text-sm font-bold uppercase tracking-widest mb-4 text-dheet-black">Price</h4>
                   <div className="flex items-center gap-2 mb-6">
-                    <span className="text-sm">₹</span>
+                    <span className="text-sm text-dheet-black">₹</span>
                     <input
                       type="number"
                       defaultValue={product.price}
                       onBlur={(e) => handleUpdatePrice(product.id, e.target.value)}
-                      className="flex-1 bg-transparent border-b border-ash-grey/30 px-2 py-2 text-sm focus:border-bone-white focus:outline-none"
+                      className="flex-1 bg-transparent border-b border-ash-grey/30 px-2 py-2 text-sm text-dheet-black focus:border-dheet-black focus:outline-none"
                     />
                   </div>
 
-                  <h4 className="text-sm font-bold uppercase tracking-widest mb-4">Product Images</h4>
+                  <h4 className="text-sm font-bold uppercase tracking-widest mb-4 text-dheet-black">Product Images</h4>
                   {editingProduct === product.id ? (
                     <div>
                       <textarea
                         defaultValue={product.images.join(', ')}
                         rows={4}
-                        className="w-full bg-transparent border border-ash-grey/30 p-3 text-sm focus:border-bone-white focus:outline-none mb-3"
+                        className="w-full bg-transparent border border-ash-grey/30 p-3 text-sm text-dheet-black focus:border-dheet-black focus:outline-none mb-3"
                         placeholder="Image URL 1, Image URL 2"
                         id={`images-${product.id}`}
                       />
@@ -189,14 +189,14 @@ const AdminPanel = () => {
                             const textarea = document.getElementById(`images-${product.id}`);
                             handleUpdateImages(product.id, textarea.value);
                           }}
-                          className="flex-1 bg-bone-white text-dheet-black px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-sand-beige transition-all"
+                          className="flex-1 bg-dheet-black text-bone-white px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-ink-black transition-all"
                         >
                           <Save className="w-4 h-4 inline mr-2" />
                           Save
                         </button>
                         <button
                           onClick={() => setEditingProduct(null)}
-                          className="px-4 py-2 border border-ash-grey/30 text-xs font-bold uppercase tracking-widest hover:border-bone-white transition-all"
+                          className="px-4 py-2 border border-ash-grey/30 text-ash-grey text-xs font-bold uppercase tracking-widest hover:border-dheet-black hover:text-dheet-black transition-all"
                         >
                           <X className="w-4 h-4 inline" />
                         </button>
@@ -211,7 +211,7 @@ const AdminPanel = () => {
                       </div>
                       <button
                         onClick={() => setEditingProduct(product.id)}
-                        className="text-sm uppercase tracking-widest text-sand-beige hover:text-bone-white transition-colors"
+                        className="text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors"
                       >
                         Edit Images
                       </button>

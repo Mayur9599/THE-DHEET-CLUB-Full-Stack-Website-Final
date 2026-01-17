@@ -1127,24 +1127,169 @@ async def update_return_status(return_id: str, update: ReturnStatusUpdate, admin
 # ============= Admin Coupon Management =============
 @api_router.get("/admin/coupons")
 async def get_coupons(admin: dict = Depends(get_admin_user)):
-    coupons = await db.coupons.find({}, {"_id": 0}).to_list(100)
+    coupons = await db.coupons.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
     if not coupons:
-        # Create default coupons
+        # Create default coupons with full schema
         defaults = [
-            {"id": "coup_dheet10", "code": "DHEET10", "discount_type": "percentage", "discount_value": 10, "min_cart_value": 500, "is_active": True, "used_count": 0},
-            {"id": "coup_flat100", "code": "FLAT100", "discount_type": "flat", "discount_value": 100, "min_cart_value": 1000, "is_active": True, "used_count": 0}
+            {
+                "id": "coup_dheet10", 
+                "code": "DHEET10", 
+                "discount_type": "percentage", 
+                "discount_value": 10, 
+                "min_cart_value": 500, 
+                "max_discount_cap": None,
+                "max_uses": None,
+                "max_uses_per_user": 3,
+                "is_active": True, 
+                "used_count": 0,
+                "valid_from": None,
+                "valid_until": None,
+                "first_order_only": False,
+                "one_per_order": True,
+                "apply_before_tax": True,
+                "description": "10% off on orders above ₹500",
+                "created_at": datetime.now(timezone.utc).isoformat()
+            },
+            {
+                "id": "coup_flat100", 
+                "code": "FLAT100", 
+                "discount_type": "flat", 
+                "discount_value": 100, 
+                "min_cart_value": 1000, 
+                "max_discount_cap": None,
+                "max_uses": None,
+                "max_uses_per_user": 2,
+                "is_active": True, 
+                "used_count": 0,
+                "valid_from": None,
+                "valid_until": None,
+                "first_order_only": False,
+                "one_per_order": True,
+                "apply_before_tax": True,
+                "description": "₹100 off on orders above ₹1000",
+                "created_at": datetime.now(timezone.utc).isoformat()
+            },
+            {
+                "id": "coup_welcome20", 
+                "code": "WELCOME20", 
+                "discount_type": "percentage", 
+                "discount_value": 20, 
+                "min_cart_value": 0, 
+                "max_discount_cap": 500,
+                "max_uses": None,
+                "max_uses_per_user": 1,
+                "is_active": True, 
+                "used_count": 0,
+                "valid_from": None,
+                "valid_until": None,
+                "first_order_only": True,
+                "one_per_order": True,
+                "apply_before_tax": True,
+                "description": "20% off for first-time customers (max ₹500)",
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
         ]
         for c in defaults:
             await db.coupons.insert_one(c)
         coupons = defaults
+    
+    # Add computed status for each coupon
+    now = datetime.now(timezone.utc)
+    for coupon in coupons:
+        coupon['status'] = get_coupon_status(coupon, now)
+        # Get total discount given
+        coupon['total_discount_given'] = await get_coupon_total_discount(coupon['code'])
+    
     return coupons
+
+def get_coupon_status(coupon: dict, now: datetime) -> str:
+    """Calculate coupon status based on dates and active flag"""
+    if not coupon.get('is_active'):
+        return 'disabled'
+    
+    valid_from = coupon.get('valid_from')
+    valid_until = coupon.get('valid_until')
+    
+    if valid_from:
+        try:
+            start = datetime.fromisoformat(valid_from.replace('Z', '+00:00'))
+            if now < start:
+                return 'scheduled'
+        except:
+            pass
+    
+    if valid_until:
+        try:
+            end = datetime.fromisoformat(valid_until.replace('Z', '+00:00'))
+            if now > end:
+                return 'expired'
+        except:
+            pass
+    
+    max_uses = coupon.get('max_uses')
+    if max_uses and coupon.get('used_count', 0) >= max_uses:
+        return 'exhausted'
+    
+    return 'active'
+
+async def get_coupon_total_discount(code: str) -> int:
+    """Get total discount amount given by a coupon"""
+    orders = await db.orders.find({"coupon_code": code}, {"_id": 0, "discount_amount": 1}).to_list(1000)
+    return sum(o.get('discount_amount', 0) for o in orders)
+
+@api_router.get("/admin/coupons/{coupon_id}/analytics")
+async def get_coupon_analytics(coupon_id: str, admin: dict = Depends(get_admin_user)):
+    """Get detailed analytics for a specific coupon"""
+    coupon = await db.coupons.find_one({"id": coupon_id}, {"_id": 0})
+    if not coupon:
+        raise HTTPException(status_code=404, detail="Coupon not found")
+    
+    # Get all orders using this coupon
+    orders = await db.orders.find(
+        {"coupon_code": coupon['code']}, 
+        {"_id": 0, "id": 1, "total_amount": 1, "discount_amount": 1, "created_at": 1, "user_id": 1}
+    ).to_list(1000)
+    
+    total_discount = sum(o.get('discount_amount', 0) for o in orders)
+    total_orders = len(orders)
+    unique_users = len(set(o.get('user_id') for o in orders if o.get('user_id')))
+    
+    return {
+        "coupon": coupon,
+        "analytics": {
+            "total_uses": total_orders,
+            "unique_users": unique_users,
+            "total_discount_given": total_discount,
+            "average_discount": total_discount // total_orders if total_orders > 0 else 0,
+            "orders": orders[:20]  # Last 20 orders
+        }
+    }
 
 @api_router.post("/admin/coupons")
 async def create_coupon(coupon: CouponCreate, admin: dict = Depends(get_admin_user)):
+    # Check if code already exists
+    existing = await db.coupons.find_one({"code": coupon.code.upper()})
+    if existing:
+        raise HTTPException(status_code=400, detail="Coupon code already exists")
+    
     coup_id = f"coup_{str(uuid.uuid4())[:8]}"
-    coup_doc = {"id": coup_id, **coupon.dict(), "created_at": datetime.now(timezone.utc).isoformat()}
+    coup_doc = {
+        "id": coup_id, 
+        **coupon.dict(),
+        "code": coupon.code.upper(),
+        "used_count": 0,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
     await db.coupons.insert_one(coup_doc)
     return {"message": "Coupon created", "coupon": {k: v for k, v in coup_doc.items() if k != '_id'}}
+
+@api_router.post("/admin/coupons/generate")
+async def generate_random_coupon(admin: dict = Depends(get_admin_user)):
+    """Generate a random coupon code"""
+    import random
+    import string
+    code = 'DHEET' + ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
+    return {"code": code}
 
 @api_router.put("/admin/coupons/{coupon_id}")
 async def update_coupon(coupon_id: str, updates: CouponUpdate, admin: dict = Depends(get_admin_user)):

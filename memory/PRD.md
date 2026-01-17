@@ -59,13 +59,46 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
 - Online payment via Razorpay
 - Address management
 
-#### 6. Admin Panel ✅
-- **Password-protected** (password: `dheet2024admin`)
-- Add/Edit/Delete products
-- Direct image upload
-- Stock management per size
+#### 6. Admin Panel V2 ✅ NEW (Dark Theme)
+- **Password-protected** (password: `Mayuronkarstore@9`)
+- **Dark theme** (bg-dheet-black, text-bone-white)
+- **No header/footer from main site**
+- **4 Tabs:** Dashboard, Products, Orders, Returns
+- **Mobile bottom navigation**
 
-#### 7. Mobile-First Responsiveness ✅ NEW
+##### Dashboard Tab
+- Stats overview: Products, Stock, Orders, Revenue
+- Out-of-stock and pending order alerts
+- Recent orders list with status badges
+
+##### Products Tab
+- Full CRUD for products
+- Image upload (direct)
+- SKU, description, fabric, fit details
+- Category dropdown (synced with Categories)
+- Status: Live / Hidden / Out of Stock
+- Stock management per size (S, M, L, XL, XXL)
+- Featured / Bestseller / Limited flags
+- Duplicate product feature
+- Search and filter by category/status
+
+##### Orders Tab
+- View all orders with status badges
+- Search by order ID, customer name, phone
+- Filter by status (Pending, Confirmed, Shipped, Delivered, Cancelled)
+- Update order status with tracking info (courier, tracking number)
+
+##### Returns Tab
+- View return requests
+- Filter by status (Requested, Approved, Rejected, Refunded)
+- Approve / Reject / Mark as Refunded actions
+
+##### Category Management
+- Add, edit, delete categories
+- Category slug auto-generation
+- Description support
+
+#### 7. Mobile-First Responsiveness ✅
 - **All pages optimized for 390px+ screens**
 - Touch-friendly tap targets
 - Horizontal scroll collections
@@ -73,11 +106,18 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
 - Image carousels with navigation
 - Full-width CTAs on mobile
 
+#### 8. Footer ✅
+- Light theme with brand logo
+- **"Silent Power" tagline centered below logo** (both mobile & desktop)
+- Shop, About, Legal sections
+- Copyright notice
+
 ### 🗓️ Pending Tasks (P1-P2)
 
-1. **Full SEO Implementation** - Meta tags, structured data
-2. **Delivery Partner System** - Admin UI for courier management
-3. **Order Tracking** - Customer-facing tracking page
+1. **Full SEO Implementation** - Meta tags, structured data, Open Graph tags
+2. **Delivery Partner System** - Admin UI for courier management (backend ready)
+3. **Order Tracking Page** - Customer-facing tracking with courier link
+4. **Admin Social Media Links** - Frontend UI for managing social links
 
 ## Mobile Breakpoints
 - **Mobile:** < 640px (sm)
@@ -86,29 +126,53 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
 
 ## API Endpoints
 
-### Products
-- `GET /api/products` - All products
+### Public
+- `GET /api/products` - All products (excludes hidden)
 - `GET /api/products/{id}` - Single product
-
-### Admin (Password Protected)
-- `POST /api/admin/login` - Admin login
-- `GET /api/admin/products` - Get all products
-- `POST /api/admin/products` - Create product
-- `PUT /api/admin/products/{id}` - Update product
-- `DELETE /api/admin/products/{id}` - Delete product
-- `POST /api/admin/upload-image` - Upload image
+- `GET /api/categories` - Public active categories
+- `GET /api/track/{order_id}` - Track order status
 
 ### Authentication
 - `POST /api/auth/register` - Registration
 - `POST /api/auth/login` - Login
 - `POST /api/auth/google/session` - Google OAuth
+- `GET /api/auth/me` - Current user
 
-### Coupons
-- `POST /api/apply-coupon` - Validate coupon
+### Admin (Protected)
+- `POST /api/admin/login` - Admin login
+- `GET /api/admin/verify` - Verify admin token
+- `GET /api/admin/dashboard` - Dashboard stats
+- `GET /api/admin/products` - Get products (with search, category, status, stock filters)
+- `POST /api/admin/products` - Create product
+- `PUT /api/admin/products/{id}` - Update product
+- `DELETE /api/admin/products/{id}` - Delete product
+- `POST /api/admin/products/{id}/duplicate` - Duplicate product
+- `POST /api/admin/upload-image` - Upload image
+- `GET /api/admin/categories` - Get categories
+- `POST /api/admin/categories` - Create category
+- `PUT /api/admin/categories/{id}` - Update category
+- `DELETE /api/admin/categories/{id}` - Delete category
+- `GET /api/admin/orders` - Get orders (with search, status filters)
+- `PUT /api/admin/orders/{id}` - Update order status/tracking
+- `GET /api/admin/returns` - Get return requests (with status filter)
+- `PUT /api/admin/returns/{id}` - Update return status
+- `GET /api/admin/delivery-partners` - Get delivery partners
+- `POST /api/admin/delivery-partners` - Add delivery partner
+- `GET /api/admin/settings` - Get store settings
+- `PUT /api/admin/settings` - Update store settings
 
-### Orders
+### User Cart & Orders
+- `GET /api/cart` - Get cart
+- `POST /api/cart` - Add to cart
+- `DELETE /api/cart/{id}` - Remove from cart
+- `GET /api/wishlist` - Get wishlist
+- `POST /api/wishlist` - Add to wishlist
+- `DELETE /api/wishlist/{id}` - Remove from wishlist
 - `POST /api/orders/create-razorpay-order` - Create order
 - `POST /api/orders/verify-payment` - Verify payment
+- `GET /api/orders` - User orders
+- `POST /api/returns` - Create return request
+- `POST /api/apply-coupon` - Validate coupon
 
 ## Admin Credentials
 - **URL:** `/admin`
@@ -119,14 +183,27 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
 - **FLAT100** - ₹100 off (min ₹1000)
 
 ## Testing
-- **Test Reports:** `/app/test_reports/iteration_4.json`
-- **Results:** 17/17 backend tests passing
+- **Test Reports:** `/app/test_reports/iteration_5.json`
+- **Backend Results:** 30/30 tests passing
+- **Frontend Results:** All UI tests passing
 - **Mobile Testing:** Verified on 390px viewport
 
 ## Last Updated
-January 16, 2026
+January 17, 2026
 
 ## Change Log
+- **Jan 17, 2026 (Session 5):**
+  - Built comprehensive dark-themed Admin Panel V2
+  - Dashboard with stats (products, stock, orders, revenue)
+  - Products tab with full CRUD, SKU, descriptions, status
+  - Orders tab with status updates and tracking
+  - Returns tab with approve/reject functionality
+  - Category management modal
+  - Mobile bottom navigation for admin
+  - Excluded header/footer from admin route
+  - Fixed footer tagline "Silent Power" centered below logo
+  - 30 new backend tests added
+
 - **Jan 16, 2026 (Session 4):**
   - Completed mobile-first responsiveness pass
   - Updated Home, Shop, Product, Cart, Auth pages

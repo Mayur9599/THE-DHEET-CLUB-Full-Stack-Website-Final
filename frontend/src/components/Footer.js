@@ -46,7 +46,7 @@ const Footer = () => {
       data-testid="footer"
     >
       <div className="max-w-[1400px] mx-auto px-4 md:px-8">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-8 sm:gap-10 md:gap-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 sm:gap-10 md:gap-8">
           
           {/* Brand Logo & Tagline + Social Links */}
           <div className="col-span-2 md:col-span-1 flex flex-col items-center md:items-start">
@@ -137,46 +137,6 @@ const Footer = () => {
               <Link to="/returns" className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors">
                 Returns
               </Link>
-            </div>
-          </div>
-
-          {/* Contact Info */}
-          <div className="col-span-2 md:col-span-1 text-center md:text-left">
-            <h3 className="text-xs sm:text-sm font-bold uppercase tracking-widest mb-4 text-dheet-black">Contact</h3>
-            <div className="space-y-3">
-              {/* Dynamic contacts from backend */}
-              {visibleContacts.length > 0 ? (
-                visibleContacts.slice(0, 3).map((contact, idx) => (
-                  <div key={idx} className="flex items-center justify-center md:justify-start gap-2 text-xs sm:text-sm text-ash-grey">
-                    {contact.type === 'phone' && <Phone className="w-4 h-4" />}
-                    {contact.type === 'whatsapp' && <Phone className="w-4 h-4" />}
-                    {contact.type === 'email' && <Mail className="w-4 h-4" />}
-                    <span>{contact.value}</span>
-                  </div>
-                ))
-              ) : (
-                <>
-                  {brandInfo?.support_email && (
-                    <div className="flex items-center justify-center md:justify-start gap-2 text-xs sm:text-sm text-ash-grey">
-                      <Mail className="w-4 h-4" />
-                      <span>{brandInfo.support_email}</span>
-                    </div>
-                  )}
-                  {brandInfo?.support_phone && (
-                    <div className="flex items-center justify-center md:justify-start gap-2 text-xs sm:text-sm text-ash-grey">
-                      <Phone className="w-4 h-4" />
-                      <span>{brandInfo.support_phone}</span>
-                    </div>
-                  )}
-                </>
-              )}
-              
-              {/* Business hours */}
-              {brandInfo?.business_hours && (
-                <p className="text-xs text-ash-grey/80 mt-4">
-                  {brandInfo.business_hours}
-                </p>
-              )}
             </div>
           </div>
         </div>

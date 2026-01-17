@@ -620,23 +620,13 @@ const AdminPanel = () => {
           />
         )}
 
-        {/* Inventory Tab */}
-        {activeTab === 'inventory' && (
-          <InventoryTab
-            categories={categories}
-            collections={collections}
-            sizes={sizes}
+        {/* Coupons Tab */}
+        {activeTab === 'coupons' && (
+          <CouponsTab
             coupons={coupons}
-            deliveryPartners={deliveryPartners}
-            onEditCategory={(cat) => { setEditingItem(cat); setShowCategoryModal(true); }}
-            onDeleteCategory={handleDeleteCategory}
-            onAddCategory={() => { setEditingItem(null); setShowCategoryModal(true); }}
-            onEditCollection={(col) => { setEditingItem(col); setShowCollectionModal(true); }}
-            onAddCollection={() => { setEditingItem(null); setShowCollectionModal(true); }}
-            onEditSize={(size) => { setEditingItem(size); setShowSizeModal(true); }}
-            onAddSize={() => { setEditingItem(null); setShowSizeModal(true); }}
-            onEditCoupon={(coupon) => { setEditingItem(coupon); setShowCouponModal(true); }}
-            onAddCoupon={() => { setEditingItem(null); setShowCouponModal(true); }}
+            fetchCoupons={fetchCoupons}
+            onEdit={(coupon) => { setEditingItem(coupon); setShowCouponModal(true); }}
+            onAdd={() => { setEditingItem(null); setShowCouponModal(true); }}
           />
         )}
 

@@ -13,18 +13,21 @@ const Footer = () => {
       <div className="max-w-[1400px] mx-auto px-4 md:px-8">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 sm:gap-10 md:gap-12">
           
-          {/* Brand Logo & Tagline */}
-          <div className="col-span-2 md:col-span-1 space-y-4 text-center md:text-left">
+          {/* Brand Logo & Tagline - Centered */}
+          <div className="col-span-2 md:col-span-1 flex flex-col items-center md:items-start">
             <Link to="/" className="inline-block">
               <img 
                 src={BRAND_LOGO}
                 alt="THE DHEET CLUB" 
-                className="h-12 sm:h-16 w-auto object-contain mx-auto md:mx-0"
+                className="h-12 sm:h-16 w-auto object-contain"
                 style={{ filter: 'none' }} /* Original logo colors - NO INVERSION */
                 data-testid="footer-logo"
               />
             </Link>
-            <p className="text-xs sm:text-sm text-ash-grey uppercase tracking-[0.2em]">Silent Power</p>
+            {/* Tagline - Centered exactly below the logo */}
+            <p className="text-xs sm:text-sm text-ash-grey uppercase tracking-[0.2em] mt-4 text-center">
+              Silent Power
+            </p>
           </div>
 
           {/* Shop Links */}

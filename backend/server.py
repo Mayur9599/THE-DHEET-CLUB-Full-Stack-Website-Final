@@ -631,6 +631,53 @@ async def create_product(product: ProductCreate, admin: dict = Depends(get_admin
     
     return {"message": "Product created successfully", "product": {k: v for k, v in product_doc.items() if k != '_id'}}
 
+@api_router.post("/admin/products/bulk")
+async def bulk_create_products(products: List[ProductCreate], admin: dict = Depends(get_admin_user)):
+    """Bulk create multiple products at once"""
+    global PRODUCTS_DATA
+    created = []
+    errors = []
+    
+    for idx, product in enumerate(products):
+        try:
+            product_id = product.sku or f"prod_{str(uuid.uuid4())[:8]}"
+            slug = product.slug or product.name.lower().replace(' ', '-').replace('/', '-')
+            total_stock = sum(product.stock.values()) if product.stock else 0
+            auto_status = product.status if product.status != "active" else ("out_of_stock" if total_stock == 0 else "active")
+            
+            product_doc = {
+                "id": product_id,
+                **product.dict(),
+                "slug": slug,
+                "status": auto_status,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }
+            
+            if not product_doc["stock"]:
+                product_doc["stock"] = {size: 0 for size in product_doc["sizes"]}
+            
+            if not product_doc.get("collection"):
+                product_doc["collection"] = product_doc.get("category", "")
+            
+            await db.products.insert_one(product_doc)
+            
+            json_product = {k: v for k, v in product_doc.items() if k not in ['created_at', 'updated_at', '_id']}
+            PRODUCTS_DATA.append(json_product)
+            created.append({"id": product_id, "name": product.name})
+        except Exception as e:
+            errors.append({"index": idx, "name": product.name, "error": str(e)})
+    
+    # Save to JSON file
+    with open(PRODUCTS_FILE, 'w') as f:
+        json.dump(PRODUCTS_DATA, f, indent=2)
+    
+    return {
+        "message": f"Created {len(created)} products",
+        "created": created,
+        "errors": errors
+    }
+
 @api_router.put("/admin/products/{product_id}")
 async def update_product(product_id: str, updates: ProductUpdate, admin: dict = Depends(get_admin_user)):
     global PRODUCTS_DATA

@@ -33,7 +33,7 @@ JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 24 * 30
 
 # Admin Config
-ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'dheet2024admin')
+ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'Mayuronkarstore@9')
 
 # Resend Config
 resend.api_key = os.environ.get('RESEND_API_KEY', '')
@@ -45,7 +45,7 @@ RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', '')
 razorpay_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
 
 # Create the main app
-app = FastAPI()
+app = FastAPI(title="THE DHEET CLUB API", version="2.0")
 api_router = APIRouter(prefix="/api")
 security = HTTPBearer()
 
@@ -53,6 +53,145 @@ security = HTTPBearer()
 PRODUCTS_FILE = ROOT_DIR / 'data' / 'products.json'
 with open(PRODUCTS_FILE, 'r') as f:
     PRODUCTS_DATA = json.load(f)
+
+# ============= Pydantic Models =============
+class UserRegister(BaseModel):
+    name: str
+    email: EmailStr
+    password: str
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+class CartItem(BaseModel):
+    product_id: str
+    size: str
+    quantity: int
+
+class WishlistItem(BaseModel):
+    product_id: str
+
+class Address(BaseModel):
+    full_name: str
+    phone: str
+    address_line1: str
+    address_line2: Optional[str] = ""
+    city: str
+    state: str
+    pincode: str
+    is_default: bool = False
+
+class CouponApply(BaseModel):
+    coupon_code: Optional[str] = None
+    code: Optional[str] = None
+    cart_total: int
+
+class OrderCreate(BaseModel):
+    items: List[Dict[str, Any]]
+    address: Dict[str, Any]
+    total_amount: int
+    discount_amount: int = 0
+    coupon_code: Optional[str] = None
+    payment_method: str = "prepaid"
+
+class ContactMessage(BaseModel):
+    name: str
+    email: EmailStr
+    message: str
+
+# Admin Models
+class AdminLogin(BaseModel):
+    password: str
+
+class ProductCreate(BaseModel):
+    name: str
+    collection: str = ""
+    category: str = "Oversized T-Shirts"
+    fit_type: str = "Oversized"
+    price: int
+    sale_price: Optional[int] = None
+    description: str = ""
+    fabric: str = ""
+    fit: str = ""
+    philosophy: str = ""
+    care: str = ""
+    sizes: List[str] = ["S", "M", "L", "XL", "XXL"]
+    stock: Dict[str, int] = {}
+    images: List[str] = []
+    featured: bool = False
+    bestseller: bool = False
+    limited: bool = False
+    status: str = "active"  # active, out_of_stock, hidden
+    sku: Optional[str] = None
+    type: str = ""
+
+class ProductUpdate(BaseModel):
+    name: Optional[str] = None
+    collection: Optional[str] = None
+    category: Optional[str] = None
+    fit_type: Optional[str] = None
+    price: Optional[int] = None
+    sale_price: Optional[int] = None
+    description: Optional[str] = None
+    fabric: Optional[str] = None
+    fit: Optional[str] = None
+    philosophy: Optional[str] = None
+    care: Optional[str] = None
+    sizes: Optional[List[str]] = None
+    stock: Optional[Dict[str, int]] = None
+    images: Optional[List[str]] = None
+    featured: Optional[bool] = None
+    bestseller: Optional[bool] = None
+    limited: Optional[bool] = None
+    status: Optional[str] = None
+    sku: Optional[str] = None
+    type: Optional[str] = None
+
+class CategoryCreate(BaseModel):
+    name: str
+    slug: str
+    description: str = ""
+    image: str = ""
+    is_active: bool = True
+    display_order: int = 0
+
+class CategoryUpdate(BaseModel):
+    name: Optional[str] = None
+    slug: Optional[str] = None
+    description: Optional[str] = None
+    image: Optional[str] = None
+    is_active: Optional[bool] = None
+    display_order: Optional[int] = None
+
+class OrderStatusUpdate(BaseModel):
+    status: str
+    tracking_number: Optional[str] = None
+    courier: Optional[str] = None
+    notes: Optional[str] = None
+
+class ReturnRequest(BaseModel):
+    order_id: str
+    reason: str
+    images: List[str] = []
+
+class ReturnStatusUpdate(BaseModel):
+    status: str
+    admin_notes: Optional[str] = None
+    refund_amount: Optional[int] = None
+
+class DeliveryPartnerCreate(BaseModel):
+    name: str
+    code: str
+    tracking_url: str = ""
+    is_active: bool = True
+
+class StoreSettings(BaseModel):
+    store_name: str = "THE DHEET CLUB"
+    cod_enabled: bool = True
+    cod_fee: int = 150
+    store_paused: bool = False
+    min_order_amount: int = 0
 
 # ============= Auth Helper Functions =============
 def hash_password(password: str) -> str:
@@ -78,295 +217,13 @@ def decode_jwt_token(token: str) -> dict:
         raise HTTPException(status_code=401, detail="Invalid token")
 
 async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> dict:
-    token = credentials.credentials
-    payload = decode_jwt_token(token)
-    user = await db.users.find_one({"id": payload['user_id']}, {"_id": 0})
+    payload = decode_jwt_token(credentials.credentials)
+    user = await db.users.find_one({"id": payload['user_id']}, {"_id": 0, "password_hash": 0})
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
     return user
 
-async def get_optional_user(authorization: str = Header(None)) -> Optional[dict]:
-    if not authorization or not authorization.startswith('Bearer '):
-        return None
-    try:
-        token = authorization.split(' ')[1]
-        payload = decode_jwt_token(token)
-        user = await db.users.find_one({"id": payload['user_id']}, {"_id": 0})
-        return user
-    except:
-        return None
-
-# ============= Email Helper =============
-async def send_email(recipient_email: str, subject: str, html_content: str):
-    try:
-        params = {
-            "from": SENDER_EMAIL,
-            "to": [recipient_email],
-            "subject": subject,
-            "html": html_content
-        }
-        email = await asyncio.to_thread(resend.Emails.send, params)
-        return email
-    except Exception as e:
-        logging.error(f"Failed to send email: {str(e)}")
-
-# ============= Models =============
-class UserRegister(BaseModel):
-    name: str
-    email: EmailStr
-    password: str
-
-class UserLogin(BaseModel):
-    email: EmailStr
-    password: str
-
-class UserResponse(BaseModel):
-    id: str
-    name: str
-    email: str
-    created_at: str
-
-class AddressCreate(BaseModel):
-    full_name: str
-    phone: str
-    address_line1: str
-    address_line2: Optional[str] = ""
-    city: str
-    state: str
-    pincode: str
-    is_default: bool = False
-
-class CartItem(BaseModel):
-    product_id: str
-    size: str
-    quantity: int
-
-class WishlistAdd(BaseModel):
-    product_id: str
-
-class CouponCreate(BaseModel):
-    code: str
-    discount_type: str  # "percentage" or "flat"
-    discount_value: int
-    min_cart_value: Optional[int] = 0
-    max_uses: Optional[int] = None
-    expiry_date: Optional[str] = None
-    is_active: bool = True
-
-class CouponApply(BaseModel):
-    coupon_code: Optional[str] = None
-    code: Optional[str] = None  # Alias for frontend compatibility
-    cart_total: int
-    
-    @property
-    def get_code(self) -> str:
-        return self.coupon_code or self.code or ""
-
-class OrderCreate(BaseModel):
-    items: List[Dict[str, Any]]
-    address: Dict[str, Any]
-    total_amount: int
-    payment_method: str = "prepaid"  # "prepaid" or "cod"
-    coupon_code: Optional[str] = None
-    discount_amount: Optional[int] = 0
-
-class PaymentVerify(BaseModel):
-    order_id: str
-    razorpay_order_id: str
-    razorpay_payment_id: str
-    razorpay_signature: str
-
-class SocialMediaSettings(BaseModel):
-    instagram_url: Optional[str] = ""
-    facebook_url: Optional[str] = ""
-
-# ============= Auth Endpoints =============
-@api_router.post("/auth/register")
-async def register(user: UserRegister):
-    existing_user = await db.users.find_one({"email": user.email}, {"_id": 0})
-    if existing_user:
-        raise HTTPException(status_code=400, detail="Email already registered")
-    
-    user_id = str(uuid.uuid4())
-    user_doc = {
-        "id": user_id,
-        "name": user.name,
-        "email": user.email,
-        "password_hash": hash_password(user.password),
-        "created_at": datetime.now(timezone.utc).isoformat()
-    }
-    
-    await db.users.insert_one(user_doc)
-    token = create_jwt_token(user_id, user.email)
-    
-    return {
-        "token": token,
-        "user": {
-            "id": user_id,
-            "name": user.name,
-            "email": user.email
-        }
-    }
-
-@api_router.post("/auth/login")
-async def login(user: UserLogin):
-    db_user = await db.users.find_one({"email": user.email}, {"_id": 0})
-    if not db_user or not verify_password(user.password, db_user['password_hash']):
-        raise HTTPException(status_code=401, detail="Invalid credentials")
-    
-    token = create_jwt_token(db_user['id'], db_user['email'])
-    
-    return {
-        "token": token,
-        "user": {
-            "id": db_user['id'],
-            "name": db_user['name'],
-            "email": db_user['email']
-        }
-    }
-
-@api_router.get("/auth/me")
-async def get_me(current_user: dict = Depends(get_current_user)):
-    return {
-        "id": current_user['id'],
-        "name": current_user['name'],
-        "email": current_user['email']
-    }
-
-# ============= Google Auth Endpoints (Emergent Auth) =============
-class GoogleSessionRequest(BaseModel):
-    session_id: str
-
-@api_router.post("/auth/google/session")
-async def google_session_exchange(request: GoogleSessionRequest):
-    """Exchange Emergent Auth session_id for user data and JWT token"""
-    import httpx
-    
-    try:
-        # Call Emergent Auth API to get user data
-        async with httpx.AsyncClient() as client:
-            response = await client.get(
-                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
-                headers={"X-Session-ID": request.session_id},
-                timeout=10.0
-            )
-            
-            if response.status_code != 200:
-                raise HTTPException(status_code=401, detail="Invalid session")
-            
-            user_data = response.json()
-        
-        # Check if user exists
-        existing_user = await db.users.find_one({"email": user_data['email']}, {"_id": 0})
-        
-        if existing_user:
-            # Update existing user's name/picture if changed
-            await db.users.update_one(
-                {"email": user_data['email']},
-                {"$set": {
-                    "name": user_data.get('name', existing_user['name']),
-                    "picture": user_data.get('picture', ''),
-                    "last_login": datetime.now(timezone.utc).isoformat()
-                }}
-            )
-            
-            token = create_jwt_token(existing_user['id'], existing_user['email'])
-            return {
-                "token": token,
-                "user": {
-                    "id": existing_user['id'],
-                    "name": user_data.get('name', existing_user['name']),
-                    "email": existing_user['email']
-                }
-            }
-        else:
-            # Create new user
-            user_id = str(uuid.uuid4())
-            user_doc = {
-                "id": user_id,
-                "name": user_data.get('name', user_data['email'].split('@')[0]),
-                "email": user_data['email'],
-                "picture": user_data.get('picture', ''),
-                "password_hash": "",  # No password for Google users
-                "auth_provider": "google",
-                "created_at": datetime.now(timezone.utc).isoformat()
-            }
-            
-            await db.users.insert_one(user_doc)
-            token = create_jwt_token(user_id, user_data['email'])
-            
-            return {
-                "token": token,
-                "user": {
-                    "id": user_id,
-                    "name": user_doc['name'],
-                    "email": user_data['email']
-                }
-            }
-    
-    except httpx.HTTPError as e:
-        logging.error(f"Emergent Auth error: {str(e)}")
-        raise HTTPException(status_code=503, detail="Authentication service unavailable")
-    except Exception as e:
-        logging.error(f"Google auth error: {str(e)}")
-        raise HTTPException(status_code=400, detail=str(e))
-
-# ============= Product Endpoints =============
-@api_router.get("/products")
-async def get_products(
-    collection: Optional[str] = None,
-    featured: Optional[bool] = None,
-    bestseller: Optional[bool] = None,
-    new_drop: Optional[bool] = None,
-    limited: Optional[bool] = None
-):
-    # Try to get from MongoDB first
-    db_products = await db.products.find({}, {"_id": 0}).to_list(1000)
-    products = db_products if db_products else PRODUCTS_DATA.copy()
-    
-    if collection:
-        products = [p for p in products if p.get('collection') == collection]
-    if featured is not None:
-        products = [p for p in products if p.get('featured') == featured]
-    if bestseller is not None:
-        products = [p for p in products if p.get('bestseller') == bestseller]
-    if new_drop is not None:
-        products = [p for p in products if p.get('newDrop') == new_drop]
-    if limited is not None:
-        products = [p for p in products if p.get('limited') == limited]
-    
-    return products
-
-@api_router.get("/products/{product_id}")
-async def get_product(product_id: str):
-    # Try MongoDB first
-    product = await db.products.find_one({"id": product_id}, {"_id": 0})
-    if not product:
-        # Fallback to JSON
-        product = next((p for p in PRODUCTS_DATA if p['id'] == product_id), None)
-    if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
-    return product
-
-@api_router.get("/collections")
-async def get_collections():
-    # Get collections from database first, fallback to JSON
-    db_products = await db.products.find({}, {"_id": 0, "collection": 1}).to_list(1000)
-    if db_products:
-        collections = list(set(p.get('collection', '') for p in db_products if p.get('collection')))
-    else:
-        collections = list(set(p['collection'] for p in PRODUCTS_DATA))
-    return collections
-
-# ============= Admin Authentication =============
-class AdminLogin(BaseModel):
-    password: str
-
-class AdminToken(BaseModel):
-    token: str
-
 def create_admin_token():
-    """Create JWT token for admin"""
     payload = {
         "role": "admin",
         "exp": datetime.now(timezone.utc) + timedelta(hours=24)
@@ -374,107 +231,239 @@ def create_admin_token():
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 def verify_admin_token(token: str):
-    """Verify admin JWT token"""
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        if payload.get("role") != "admin":
-            return False
-        return True
-    except jwt.ExpiredSignatureError:
-        return False
-    except jwt.InvalidTokenError:
+        return payload.get("role") == "admin"
+    except:
         return False
 
 async def get_admin_user(authorization: str = Header(None)):
-    """Dependency to verify admin authentication"""
     if not authorization:
         raise HTTPException(status_code=401, detail="Admin authentication required")
-    
     token = authorization.replace("Bearer ", "")
     if not verify_admin_token(token):
         raise HTTPException(status_code=401, detail="Invalid or expired admin token")
-    
     return {"role": "admin"}
 
+# ============= User Auth Endpoints =============
+@api_router.post("/auth/register")
+async def register(user_data: UserRegister):
+    existing = await db.users.find_one({"email": user_data.email})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    user_id = str(uuid.uuid4())
+    user_doc = {
+        "id": user_id,
+        "name": user_data.name,
+        "email": user_data.email,
+        "password_hash": hash_password(user_data.password),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.users.insert_one(user_doc)
+    token = create_jwt_token(user_id, user_data.email)
+    return {"token": token, "user": {"id": user_id, "name": user_data.name, "email": user_data.email}}
+
+@api_router.post("/auth/login")
+async def login(credentials: UserLogin):
+    user = await db.users.find_one({"email": credentials.email})
+    if not user or not user.get('password_hash'):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    if not verify_password(credentials.password, user['password_hash']):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    token = create_jwt_token(user['id'], user['email'])
+    return {"token": token, "user": {"id": user['id'], "name": user['name'], "email": user['email']}}
+
+@api_router.get("/auth/me")
+async def get_me(current_user: dict = Depends(get_current_user)):
+    return current_user
+
+# ============= Google Auth =============
+class GoogleSessionRequest(BaseModel):
+    session_id: str
+
+@api_router.post("/auth/google/session")
+async def google_session_exchange(request: GoogleSessionRequest):
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+                headers={"X-Session-ID": request.session_id},
+                timeout=10.0
+            )
+            if response.status_code != 200:
+                raise HTTPException(status_code=401, detail="Invalid session")
+            user_data = response.json()
+        
+        existing_user = await db.users.find_one({"email": user_data['email']}, {"_id": 0})
+        
+        if existing_user:
+            await db.users.update_one(
+                {"email": user_data['email']},
+                {"$set": {"name": user_data.get('name', existing_user['name']), "last_login": datetime.now(timezone.utc).isoformat()}}
+            )
+            token = create_jwt_token(existing_user['id'], existing_user['email'])
+            return {"token": token, "user": {"id": existing_user['id'], "name": user_data.get('name', existing_user['name']), "email": existing_user['email']}}
+        else:
+            user_id = str(uuid.uuid4())
+            user_doc = {
+                "id": user_id,
+                "name": user_data.get('name', user_data['email'].split('@')[0]),
+                "email": user_data['email'],
+                "password_hash": "",
+                "auth_provider": "google",
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            await db.users.insert_one(user_doc)
+            token = create_jwt_token(user_id, user_data['email'])
+            return {"token": token, "user": {"id": user_id, "name": user_doc['name'], "email": user_data['email']}}
+    except httpx.HTTPError as e:
+        raise HTTPException(status_code=503, detail="Authentication service unavailable")
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+# ============= Product Endpoints =============
+@api_router.get("/products")
+async def get_products(
+    collection: Optional[str] = None,
+    category: Optional[str] = None,
+    featured: Optional[bool] = None,
+    bestseller: Optional[bool] = None,
+    limited: Optional[bool] = None
+):
+    db_products = await db.products.find({}, {"_id": 0}).to_list(1000)
+    products = db_products if db_products else PRODUCTS_DATA.copy()
+    
+    # Filter out hidden products for public API
+    products = [p for p in products if p.get('status', 'active') != 'hidden']
+    
+    if collection:
+        products = [p for p in products if p.get('collection') == collection]
+    if category:
+        products = [p for p in products if p.get('category') == category or p.get('collection') == category]
+    if featured is not None:
+        products = [p for p in products if p.get('featured') == featured]
+    if bestseller is not None:
+        products = [p for p in products if p.get('bestseller') == bestseller]
+    if limited is not None:
+        products = [p for p in products if p.get('limited') == limited]
+    
+    return products
+
+@api_router.get("/products/{product_id}")
+async def get_product(product_id: str):
+    product = await db.products.find_one({"id": product_id}, {"_id": 0})
+    if not product:
+        product = next((p for p in PRODUCTS_DATA if p['id'] == product_id), None)
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return product
+
+@api_router.get("/collections")
+async def get_collections():
+    db_products = await db.products.find({"status": {"$ne": "hidden"}}, {"_id": 0, "collection": 1}).to_list(1000)
+    if db_products:
+        collections = list(set(p.get('collection', '') for p in db_products if p.get('collection')))
+    else:
+        collections = list(set(p['collection'] for p in PRODUCTS_DATA))
+    return collections
+
+# ============= Admin Authentication =============
 @api_router.post("/admin/login")
 async def admin_login(credentials: AdminLogin):
-    """Admin login endpoint"""
     if credentials.password != ADMIN_PASSWORD:
         raise HTTPException(status_code=401, detail="Invalid admin password")
-    
     token = create_admin_token()
     return {"token": token, "message": "Admin login successful"}
 
 @api_router.get("/admin/verify")
 async def verify_admin(admin: dict = Depends(get_admin_user)):
-    """Verify admin token is valid"""
     return {"valid": True, "role": "admin"}
 
+# ============= Admin Dashboard Stats =============
+@api_router.get("/admin/dashboard")
+async def admin_dashboard(admin: dict = Depends(get_admin_user)):
+    products = await db.products.find({}, {"_id": 0}).to_list(1000)
+    if not products:
+        products = PRODUCTS_DATA
+    
+    orders = await db.orders.find({}, {"_id": 0}).to_list(1000)
+    returns = await db.returns.find({}, {"_id": 0}).to_list(1000)
+    
+    total_stock = sum(sum(p.get('stock', {}).values()) for p in products)
+    out_of_stock = len([p for p in products if sum(p.get('stock', {}).values()) == 0])
+    
+    pending_orders = len([o for o in orders if o.get('status') == 'pending'])
+    total_revenue = sum(o.get('total_amount', 0) for o in orders if o.get('status') in ['confirmed', 'shipped', 'delivered'])
+    
+    return {
+        "total_products": len(products),
+        "total_stock": total_stock,
+        "out_of_stock": out_of_stock,
+        "total_orders": len(orders),
+        "pending_orders": pending_orders,
+        "total_revenue": total_revenue,
+        "pending_returns": len([r for r in returns if r.get('status') == 'requested']),
+        "recent_orders": orders[:5] if orders else []
+    }
+
 # ============= Admin Product Management =============
-class ProductCreate(BaseModel):
-    name: str
-    collection: str
-    fit_type: str = "Oversized"
-    price: int
-    description: str = ""
-    fabric: str = ""
-    fit: str = ""
-    philosophy: str = ""
-    care: str = ""
-    sizes: List[str] = ["S", "M", "L", "XL", "XXL"]
-    stock: Dict[str, int] = {}
-    images: List[str] = []
-    featured: bool = False
-    bestseller: bool = False
-    limited: bool = False
-    type: str = ""
-
-class ProductUpdate(BaseModel):
-    name: Optional[str] = None
-    collection: Optional[str] = None
-    fit_type: Optional[str] = None
-    price: Optional[int] = None
-    description: Optional[str] = None
-    fabric: Optional[str] = None
-    fit: Optional[str] = None
-    philosophy: Optional[str] = None
-    care: Optional[str] = None
-    sizes: Optional[List[str]] = None
-    stock: Optional[Dict[str, int]] = None
-    images: Optional[List[str]] = None
-    featured: Optional[bool] = None
-    bestseller: Optional[bool] = None
-    limited: Optional[bool] = None
-    type: Optional[str] = None
-
 @api_router.get("/admin/products")
-async def admin_get_products(admin: dict = Depends(get_admin_user)):
-    """Get all products for admin - from DB first, then JSON fallback"""
+async def admin_get_products(
+    admin: dict = Depends(get_admin_user),
+    search: Optional[str] = None,
+    category: Optional[str] = None,
+    status: Optional[str] = None,
+    stock_filter: Optional[str] = None
+):
     db_products = await db.products.find({}, {"_id": 0}).to_list(1000)
-    if db_products:
-        return db_products
-    return PRODUCTS_DATA
+    products = db_products if db_products else PRODUCTS_DATA
+    
+    if search:
+        search_lower = search.lower()
+        products = [p for p in products if search_lower in p.get('name', '').lower() or search_lower in p.get('id', '').lower()]
+    
+    if category:
+        products = [p for p in products if p.get('category') == category or p.get('collection') == category]
+    
+    if status:
+        products = [p for p in products if p.get('status', 'active') == status]
+    
+    if stock_filter == 'out_of_stock':
+        products = [p for p in products if sum(p.get('stock', {}).values()) == 0]
+    elif stock_filter == 'low_stock':
+        products = [p for p in products if 0 < sum(p.get('stock', {}).values()) <= 10]
+    elif stock_filter == 'in_stock':
+        products = [p for p in products if sum(p.get('stock', {}).values()) > 0]
+    
+    return products
 
 @api_router.post("/admin/products")
 async def create_product(product: ProductCreate, admin: dict = Depends(get_admin_user)):
-    """Create new product - stores in MongoDB"""
-    product_id = f"prod_{str(uuid.uuid4())[:8]}"
+    global PRODUCTS_DATA
+    product_id = product.sku or f"prod_{str(uuid.uuid4())[:8]}"
+    
+    # Auto-set status based on stock
+    total_stock = sum(product.stock.values()) if product.stock else 0
+    auto_status = product.status if product.status != "active" else ("out_of_stock" if total_stock == 0 else "active")
     
     product_doc = {
         "id": product_id,
         **product.dict(),
+        "status": auto_status,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "updated_at": datetime.now(timezone.utc).isoformat()
     }
     
-    # Initialize stock for all sizes if not provided
     if not product_doc["stock"]:
         product_doc["stock"] = {size: 0 for size in product_doc["sizes"]}
     
+    # Set collection from category if not provided
+    if not product_doc.get("collection"):
+        product_doc["collection"] = product_doc.get("category", "")
+    
     await db.products.insert_one(product_doc)
     
-    # Also update the JSON file for compatibility - exclude MongoDB _id and timestamps
-    global PRODUCTS_DATA
     json_product = {k: v for k, v in product_doc.items() if k not in ['created_at', 'updated_at', '_id']}
     PRODUCTS_DATA.append(json_product)
     with open(PRODUCTS_FILE, 'w') as f:
@@ -484,166 +473,337 @@ async def create_product(product: ProductCreate, admin: dict = Depends(get_admin
 
 @api_router.put("/admin/products/{product_id}")
 async def update_product(product_id: str, updates: ProductUpdate, admin: dict = Depends(get_admin_user)):
-    """Update product details"""
     global PRODUCTS_DATA
     
-    # Get only non-None values
     update_data = {k: v for k, v in updates.dict().items() if v is not None}
+    
+    # Auto-update status based on stock
+    if 'stock' in update_data:
+        total_stock = sum(update_data['stock'].values())
+        if total_stock == 0 and update_data.get('status', 'active') == 'active':
+            update_data['status'] = 'out_of_stock'
+        elif total_stock > 0 and update_data.get('status') == 'out_of_stock':
+            update_data['status'] = 'active'
+    
     update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
     
-    # Update in MongoDB
-    result = await db.products.update_one(
-        {"id": product_id},
-        {"$set": update_data}
-    )
+    await db.products.update_one({"id": product_id}, {"$set": update_data})
     
-    # Also update JSON file
-    product_index = None
     for idx, p in enumerate(PRODUCTS_DATA):
         if p['id'] == product_id:
-            product_index = idx
+            PRODUCTS_DATA[idx].update({k: v for k, v in update_data.items() if k not in ['updated_at', '_id']})
+            if '_id' in PRODUCTS_DATA[idx]:
+                del PRODUCTS_DATA[idx]['_id']
             break
     
-    if product_index is not None:
-        PRODUCTS_DATA[product_index].update({k: v for k, v in update_data.items() if k not in ['updated_at', '_id']})
-        # Remove any _id that might have been added
-        if '_id' in PRODUCTS_DATA[product_index]:
-            del PRODUCTS_DATA[product_index]['_id']
-        with open(PRODUCTS_FILE, 'w') as f:
-            json.dump(PRODUCTS_DATA, f, indent=2)
+    with open(PRODUCTS_FILE, 'w') as f:
+        json.dump(PRODUCTS_DATA, f, indent=2)
     
-    # Get updated product
     updated_product = await db.products.find_one({"id": product_id}, {"_id": 0})
     if not updated_product:
-        # Fallback to JSON
         updated_product = next((p for p in PRODUCTS_DATA if p['id'] == product_id), None)
-    
-    if not updated_product:
-        raise HTTPException(status_code=404, detail="Product not found")
     
     return {"message": "Product updated successfully", "product": updated_product}
 
 @api_router.delete("/admin/products/{product_id}")
 async def delete_product(product_id: str, admin: dict = Depends(get_admin_user)):
-    """Delete a product"""
     global PRODUCTS_DATA
-    
-    # Delete from MongoDB
     await db.products.delete_one({"id": product_id})
-    
-    # Delete from JSON
     PRODUCTS_DATA = [p for p in PRODUCTS_DATA if p['id'] != product_id]
     with open(PRODUCTS_FILE, 'w') as f:
         json.dump(PRODUCTS_DATA, f, indent=2)
-    
     return {"message": "Product deleted successfully"}
+
+@api_router.post("/admin/products/{product_id}/duplicate")
+async def duplicate_product(product_id: str, admin: dict = Depends(get_admin_user)):
+    original = await db.products.find_one({"id": product_id}, {"_id": 0})
+    if not original:
+        original = next((p for p in PRODUCTS_DATA if p['id'] == product_id), None)
+    if not original:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    new_id = f"prod_{str(uuid.uuid4())[:8]}"
+    new_product = {**original, "id": new_id, "name": f"{original['name']} (Copy)", "created_at": datetime.now(timezone.utc).isoformat()}
+    
+    await db.products.insert_one(new_product)
+    PRODUCTS_DATA.append({k: v for k, v in new_product.items() if k not in ['_id']})
+    with open(PRODUCTS_FILE, 'w') as f:
+        json.dump(PRODUCTS_DATA, f, indent=2)
+    
+    return {"message": "Product duplicated", "product": {k: v for k, v in new_product.items() if k != '_id'}}
+
+@api_router.post("/admin/products/bulk-stock")
+async def bulk_update_stock(updates: List[Dict[str, Any]], admin: dict = Depends(get_admin_user)):
+    global PRODUCTS_DATA
+    updated_count = 0
+    
+    for update in updates:
+        product_id = update.get('id')
+        new_stock = update.get('stock', {})
+        
+        if product_id and new_stock:
+            # Auto-update status
+            total = sum(new_stock.values())
+            status_update = {"stock": new_stock, "updated_at": datetime.now(timezone.utc).isoformat()}
+            if total == 0:
+                status_update["status"] = "out_of_stock"
+            
+            await db.products.update_one({"id": product_id}, {"$set": status_update})
+            
+            for idx, p in enumerate(PRODUCTS_DATA):
+                if p['id'] == product_id:
+                    PRODUCTS_DATA[idx]['stock'] = new_stock
+                    if total == 0:
+                        PRODUCTS_DATA[idx]['status'] = 'out_of_stock'
+                    break
+            updated_count += 1
+    
+    with open(PRODUCTS_FILE, 'w') as f:
+        json.dump(PRODUCTS_DATA, f, indent=2)
+    
+    return {"message": f"Updated stock for {updated_count} products"}
 
 @api_router.post("/admin/upload-image")
 async def upload_image(file: UploadFile = File(...), admin: dict = Depends(get_admin_user)):
-    """Upload image and return URL - stores as base64 data URL"""
     if not file.content_type.startswith('image/'):
         raise HTTPException(status_code=400, detail="File must be an image")
     
-    # Read file content
     content = await file.read()
-    
-    # Check file size (max 5MB)
     if len(content) > 5 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="Image must be less than 5MB")
     
-    # Convert to base64 data URL
     base64_content = base64.b64encode(content).decode('utf-8')
     data_url = f"data:{file.content_type};base64,{base64_content}"
     
-    # Store in database with a unique ID
     image_id = f"img_{str(uuid.uuid4())[:8]}"
-    image_doc = {
+    await db.images.insert_one({
         "id": image_id,
         "filename": file.filename,
         "content_type": file.content_type,
         "data": data_url,
         "created_at": datetime.now(timezone.utc).isoformat()
-    }
-    
-    await db.images.insert_one(image_doc)
+    })
     
     return {"url": data_url, "image_id": image_id, "filename": file.filename}
 
-@api_router.post("/admin/sync-products")
-async def sync_products_to_db(admin: dict = Depends(get_admin_user)):
-    """Sync products from JSON file to MongoDB"""
-    global PRODUCTS_DATA
+# ============= Admin Category Management =============
+@api_router.get("/admin/categories")
+async def get_categories(admin: dict = Depends(get_admin_user)):
+    categories = await db.categories.find({}, {"_id": 0}).to_list(100)
+    if not categories:
+        # Create default categories
+        defaults = [
+            {"id": "cat_oversized", "name": "Oversized T-Shirts", "slug": "oversized", "description": "Oversized / relaxed fits", "is_active": True, "display_order": 1},
+            {"id": "cat_regular", "name": "Regular Fit T-Shirts", "slug": "regular", "description": "Standard everyday fit", "is_active": True, "display_order": 2},
+            {"id": "cat_typography", "name": "Typography T-Shirts", "slug": "typography", "description": "Word-based designs", "is_active": True, "display_order": 3}
+        ]
+        for cat in defaults:
+            await db.categories.insert_one(cat)
+        categories = defaults
+    return categories
+
+@api_router.get("/categories")
+async def get_public_categories():
+    categories = await db.categories.find({"is_active": True}, {"_id": 0}).to_list(100)
+    if not categories:
+        return [
+            {"id": "cat_oversized", "name": "Oversized T-Shirts", "slug": "oversized"},
+            {"id": "cat_regular", "name": "Regular Fit T-Shirts", "slug": "regular"},
+            {"id": "cat_typography", "name": "Typography T-Shirts", "slug": "typography"}
+        ]
+    return categories
+
+@api_router.post("/admin/categories")
+async def create_category(category: CategoryCreate, admin: dict = Depends(get_admin_user)):
+    cat_id = f"cat_{str(uuid.uuid4())[:8]}"
+    cat_doc = {"id": cat_id, **category.dict(), "created_at": datetime.now(timezone.utc).isoformat()}
+    await db.categories.insert_one(cat_doc)
+    return {"message": "Category created", "category": {k: v for k, v in cat_doc.items() if k != '_id'}}
+
+@api_router.put("/admin/categories/{category_id}")
+async def update_category(category_id: str, updates: CategoryUpdate, admin: dict = Depends(get_admin_user)):
+    update_data = {k: v for k, v in updates.dict().items() if v is not None}
+    await db.categories.update_one({"id": category_id}, {"$set": update_data})
+    updated = await db.categories.find_one({"id": category_id}, {"_id": 0})
+    return {"message": "Category updated", "category": updated}
+
+@api_router.delete("/admin/categories/{category_id}")
+async def delete_category(category_id: str, admin: dict = Depends(get_admin_user)):
+    await db.categories.delete_one({"id": category_id})
+    return {"message": "Category deleted"}
+
+# ============= Admin Order Management =============
+@api_router.get("/admin/orders")
+async def admin_get_orders(
+    admin: dict = Depends(get_admin_user),
+    status: Optional[str] = None,
+    search: Optional[str] = None
+):
+    query = {}
+    if status:
+        query["status"] = status
     
-    # Reload from file
-    with open(PRODUCTS_FILE, 'r') as f:
-        PRODUCTS_DATA = json.load(f)
+    orders = await db.orders.find(query, {"_id": 0}).sort("created_at", -1).to_list(1000)
     
-    # Clear existing products in DB
-    await db.products.delete_many({})
+    if search:
+        search_lower = search.lower()
+        orders = [o for o in orders if 
+            search_lower in o.get('id', '').lower() or 
+            search_lower in o.get('address', {}).get('full_name', '').lower() or
+            search_lower in o.get('address', {}).get('phone', '')]
     
-    # Insert all products
-    for product in PRODUCTS_DATA:
-        product_doc = {
-            **product,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-            "updated_at": datetime.now(timezone.utc).isoformat()
-        }
-        await db.products.insert_one(product_doc)
+    return orders
+
+@api_router.put("/admin/orders/{order_id}")
+async def update_order_status(order_id: str, update: OrderStatusUpdate, admin: dict = Depends(get_admin_user)):
+    update_data = {"status": update.status, "updated_at": datetime.now(timezone.utc).isoformat()}
     
-    return {"message": f"Synced {len(PRODUCTS_DATA)} products to database"}
+    if update.tracking_number:
+        update_data["tracking_number"] = update.tracking_number
+    if update.courier:
+        update_data["courier"] = update.courier
+    if update.notes:
+        update_data["admin_notes"] = update.notes
+    
+    await db.orders.update_one({"id": order_id}, {"$set": update_data})
+    updated = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    return {"message": "Order updated", "order": updated}
+
+# ============= Admin Returns Management =============
+@api_router.get("/admin/returns")
+async def admin_get_returns(admin: dict = Depends(get_admin_user), status: Optional[str] = None):
+    query = {}
+    if status:
+        query["status"] = status
+    returns = await db.returns.find(query, {"_id": 0}).sort("created_at", -1).to_list(1000)
+    return returns
+
+@api_router.post("/returns")
+async def create_return_request(return_req: ReturnRequest, current_user: dict = Depends(get_current_user)):
+    order = await db.orders.find_one({"id": return_req.order_id, "user_id": current_user['id']}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    return_id = f"ret_{str(uuid.uuid4())[:8]}"
+    return_doc = {
+        "id": return_id,
+        "order_id": return_req.order_id,
+        "user_id": current_user['id'],
+        "reason": return_req.reason,
+        "images": return_req.images,
+        "status": "requested",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.returns.insert_one(return_doc)
+    return {"message": "Return request submitted", "return": {k: v for k, v in return_doc.items() if k != '_id'}}
+
+@api_router.put("/admin/returns/{return_id}")
+async def update_return_status(return_id: str, update: ReturnStatusUpdate, admin: dict = Depends(get_admin_user)):
+    update_data = {"status": update.status, "updated_at": datetime.now(timezone.utc).isoformat()}
+    if update.admin_notes:
+        update_data["admin_notes"] = update.admin_notes
+    if update.refund_amount:
+        update_data["refund_amount"] = update.refund_amount
+    
+    await db.returns.update_one({"id": return_id}, {"$set": update_data})
+    updated = await db.returns.find_one({"id": return_id}, {"_id": 0})
+    return {"message": "Return updated", "return": updated}
+
+# ============= Admin Delivery Partners =============
+@api_router.get("/admin/delivery-partners")
+async def get_delivery_partners(admin: dict = Depends(get_admin_user)):
+    partners = await db.delivery_partners.find({}, {"_id": 0}).to_list(100)
+    if not partners:
+        defaults = [
+            {"id": "dp_delhivery", "name": "Delhivery", "code": "delhivery", "tracking_url": "https://www.delhivery.com/track/package/", "is_active": True},
+            {"id": "dp_bluedart", "name": "BlueDart", "code": "bluedart", "tracking_url": "https://www.bluedart.com/tracking/", "is_active": True},
+            {"id": "dp_dtdc", "name": "DTDC", "code": "dtdc", "tracking_url": "https://www.dtdc.in/trace.asp?", "is_active": True}
+        ]
+        for dp in defaults:
+            await db.delivery_partners.insert_one(dp)
+        partners = defaults
+    return partners
+
+@api_router.post("/admin/delivery-partners")
+async def create_delivery_partner(partner: DeliveryPartnerCreate, admin: dict = Depends(get_admin_user)):
+    dp_id = f"dp_{str(uuid.uuid4())[:8]}"
+    dp_doc = {"id": dp_id, **partner.dict()}
+    await db.delivery_partners.insert_one(dp_doc)
+    return {"message": "Delivery partner added", "partner": {k: v for k, v in dp_doc.items() if k != '_id'}}
+
+@api_router.delete("/admin/delivery-partners/{partner_id}")
+async def delete_delivery_partner(partner_id: str, admin: dict = Depends(get_admin_user)):
+    await db.delivery_partners.delete_one({"id": partner_id})
+    return {"message": "Delivery partner deleted"}
+
+# ============= Admin Store Settings =============
+@api_router.get("/admin/settings")
+async def get_store_settings(admin: dict = Depends(get_admin_user)):
+    settings = await db.settings.find_one({"type": "store"}, {"_id": 0})
+    if not settings:
+        settings = {"type": "store", "store_name": "THE DHEET CLUB", "cod_enabled": True, "cod_fee": 150, "store_paused": False, "min_order_amount": 0}
+        await db.settings.insert_one(settings)
+    return settings
+
+@api_router.put("/admin/settings")
+async def update_store_settings(settings: StoreSettings, admin: dict = Depends(get_admin_user)):
+    await db.settings.update_one({"type": "store"}, {"$set": settings.dict()}, upsert=True)
+    return {"message": "Settings updated"}
+
+# ============= Customer Order Tracking =============
+@api_router.get("/track/{order_id}")
+async def track_order(order_id: str):
+    order = await db.orders.find_one({"id": order_id}, {"_id": 0, "user_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    tracking_info = {
+        "order_id": order['id'],
+        "status": order.get('status', 'pending'),
+        "tracking_number": order.get('tracking_number'),
+        "courier": order.get('courier'),
+        "items": order.get('items', []),
+        "created_at": order.get('created_at'),
+        "updated_at": order.get('updated_at')
+    }
+    
+    if order.get('courier') and order.get('tracking_number'):
+        partners = await db.delivery_partners.find({"code": order['courier']}, {"_id": 0}).to_list(1)
+        if partners:
+            tracking_info["tracking_url"] = partners[0].get('tracking_url', '') + order['tracking_number']
+    
+    return tracking_info
 
 # ============= Cart Endpoints =============
 @api_router.get("/cart")
 async def get_cart(current_user: dict = Depends(get_current_user)):
     cart_items = await db.cart.find({"user_id": current_user['id']}, {"_id": 0}).to_list(100)
-    
-    # Enrich with product details
     for item in cart_items:
-        product = next((p for p in PRODUCTS_DATA if p['id'] == item['product_id']), None)
+        db_product = await db.products.find_one({"id": item['product_id']}, {"_id": 0})
+        product = db_product or next((p for p in PRODUCTS_DATA if p['id'] == item['product_id']), None)
         if product:
             item['product'] = product
-    
     return cart_items
 
 @api_router.post("/cart")
 async def add_to_cart(item: CartItem, current_user: dict = Depends(get_current_user)):
-    # Check if product exists
-    product = next((p for p in PRODUCTS_DATA if p['id'] == item.product_id), None)
+    db_product = await db.products.find_one({"id": item.product_id}, {"_id": 0})
+    product = db_product or next((p for p in PRODUCTS_DATA if p['id'] == item.product_id), None)
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
     
-    # Check if item already in cart
-    existing_item = await db.cart.find_one({
-        "user_id": current_user['id'],
-        "product_id": item.product_id,
-        "size": item.size
-    }, {"_id": 0})
+    existing_item = await db.cart.find_one({"user_id": current_user['id'], "product_id": item.product_id, "size": item.size}, {"_id": 0})
     
     if existing_item:
-        # Update quantity
-        await db.cart.update_one(
-            {"user_id": current_user['id'], "product_id": item.product_id, "size": item.size},
-            {"$set": {"quantity": item.quantity}}
-        )
+        await db.cart.update_one({"user_id": current_user['id'], "product_id": item.product_id, "size": item.size}, {"$set": {"quantity": item.quantity}})
     else:
-        # Add new item
-        cart_doc = {
-            "id": str(uuid.uuid4()),
-            "user_id": current_user['id'],
-            "product_id": item.product_id,
-            "size": item.size,
-            "quantity": item.quantity,
-            "added_at": datetime.now(timezone.utc).isoformat()
-        }
+        cart_doc = {"id": str(uuid.uuid4()), "user_id": current_user['id'], "product_id": item.product_id, "size": item.size, "quantity": item.quantity, "added_at": datetime.now(timezone.utc).isoformat()}
         await db.cart.insert_one(cart_doc)
-    
     return {"message": "Item added to cart"}
 
 @api_router.delete("/cart/{item_id}")
 async def remove_from_cart(item_id: str, current_user: dict = Depends(get_current_user)):
-    result = await db.cart.delete_one({"id": item_id, "user_id": current_user['id']})
-    if result.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Cart item not found")
+    await db.cart.delete_one({"id": item_id, "user_id": current_user['id']})
     return {"message": "Item removed from cart"}
 
 @api_router.delete("/cart")
@@ -655,284 +815,154 @@ async def clear_cart(current_user: dict = Depends(get_current_user)):
 @api_router.get("/wishlist")
 async def get_wishlist(current_user: dict = Depends(get_current_user)):
     wishlist_items = await db.wishlist.find({"user_id": current_user['id']}, {"_id": 0}).to_list(100)
-    
-    # Enrich with product details
     for item in wishlist_items:
-        product = next((p for p in PRODUCTS_DATA if p['id'] == item['product_id']), None)
+        db_product = await db.products.find_one({"id": item['product_id']}, {"_id": 0})
+        product = db_product or next((p for p in PRODUCTS_DATA if p['id'] == item['product_id']), None)
         if product:
             item['product'] = product
-    
     return wishlist_items
 
 @api_router.post("/wishlist")
-async def add_to_wishlist(item: WishlistAdd, current_user: dict = Depends(get_current_user)):
-    # Check if product exists
-    product = next((p for p in PRODUCTS_DATA if p['id'] == item.product_id), None)
-    if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
+async def add_to_wishlist(item: WishlistItem, current_user: dict = Depends(get_current_user)):
+    existing = await db.wishlist.find_one({"user_id": current_user['id'], "product_id": item.product_id})
+    if existing:
+        return {"message": "Already in wishlist"}
     
-    # Check if already in wishlist
-    existing_item = await db.wishlist.find_one({
-        "user_id": current_user['id'],
-        "product_id": item.product_id
-    }, {"_id": 0})
-    
-    if existing_item:
-        raise HTTPException(status_code=400, detail="Already in wishlist")
-    
-    wishlist_doc = {
-        "id": str(uuid.uuid4()),
-        "user_id": current_user['id'],
-        "product_id": item.product_id,
-        "added_at": datetime.now(timezone.utc).isoformat()
-    }
+    wishlist_doc = {"id": str(uuid.uuid4()), "user_id": current_user['id'], "product_id": item.product_id, "added_at": datetime.now(timezone.utc).isoformat()}
     await db.wishlist.insert_one(wishlist_doc)
-    
-    return {"message": "Item added to wishlist"}
+    return {"message": "Added to wishlist"}
 
 @api_router.delete("/wishlist/{product_id}")
 async def remove_from_wishlist(product_id: str, current_user: dict = Depends(get_current_user)):
-    result = await db.wishlist.delete_one({"product_id": product_id, "user_id": current_user['id']})
-    if result.deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Wishlist item not found")
-    return {"message": "Item removed from wishlist"}
+    await db.wishlist.delete_one({"user_id": current_user['id'], "product_id": product_id})
+    return {"message": "Removed from wishlist"}
 
 # ============= Address Endpoints =============
 @api_router.get("/addresses")
 async def get_addresses(current_user: dict = Depends(get_current_user)):
-    addresses = await db.addresses.find({"user_id": current_user['id']}, {"_id": 0}).to_list(100)
+    addresses = await db.addresses.find({"user_id": current_user['id']}, {"_id": 0}).to_list(10)
     return addresses
 
 @api_router.post("/addresses")
-async def add_address(address: AddressCreate, current_user: dict = Depends(get_current_user)):
-    # If this is default, unset other defaults
+async def add_address(address: Address, current_user: dict = Depends(get_current_user)):
     if address.is_default:
-        await db.addresses.update_many(
-            {"user_id": current_user['id']},
-            {"$set": {"is_default": False}}
-        )
+        await db.addresses.update_many({"user_id": current_user['id']}, {"$set": {"is_default": False}})
     
-    address_doc = {
-        "id": str(uuid.uuid4()),
-        "user_id": current_user['id'],
-        **address.model_dump(),
-        "created_at": datetime.now(timezone.utc).isoformat()
-    }
+    address_doc = {"id": str(uuid.uuid4()), "user_id": current_user['id'], **address.dict()}
     await db.addresses.insert_one(address_doc)
-    
-    return {"message": "Address added", "id": address_doc['id']}
+    return {"message": "Address added", "address": {k: v for k, v in address_doc.items() if k != '_id'}}
 
 # ============= Coupon Endpoints =============
-@api_router.post("/admin/coupons")
-async def create_coupon(coupon: CouponCreate):
-    """Create a new coupon - admin only"""
-    coupon_doc = {
-        "id": str(uuid.uuid4()),
-        "code": coupon.code.upper(),
-        "discount_type": coupon.discount_type,
-        "discount_value": coupon.discount_value,
-        "min_cart_value": coupon.min_cart_value,
-        "max_uses": coupon.max_uses,
-        "current_uses": 0,
-        "expiry_date": coupon.expiry_date,
-        "is_active": coupon.is_active,
-        "created_at": datetime.now(timezone.utc).isoformat()
-    }
-    await db.coupons.insert_one(coupon_doc)
-    return {"message": "Coupon created", "coupon": coupon_doc}
-
-@api_router.get("/admin/coupons")
-async def get_all_coupons():
-    """Get all coupons - admin only"""
-    coupons = await db.coupons.find({}, {"_id": 0}).to_list(100)
-    return coupons
-
 @api_router.post("/coupons/validate")
-@api_router.post("/apply-coupon")  # Alias for frontend compatibility
+@api_router.post("/apply-coupon")
 async def validate_coupon(coupon_data: CouponApply):
-    """Validate and apply coupon"""
     coupon_code = coupon_data.coupon_code or coupon_data.code
     if not coupon_code:
         raise HTTPException(status_code=400, detail="Coupon code is required")
     
     coupon = await db.coupons.find_one({"code": coupon_code.upper()}, {"_id": 0})
-    
     if not coupon:
-        raise HTTPException(status_code=404, detail="Invalid coupon code")
+        raise HTTPException(status_code=400, detail="Invalid coupon code")
     
-    if not coupon.get('is_active', False):
-        raise HTTPException(status_code=400, detail="This coupon is no longer active")
+    if not coupon.get('is_active', True):
+        raise HTTPException(status_code=400, detail="Coupon is no longer active")
     
-    # Check expiry
-    if coupon.get('expiry_date'):
-        expiry = datetime.fromisoformat(coupon['expiry_date'])
-        if datetime.now(timezone.utc) > expiry:
-            raise HTTPException(status_code=400, detail="This coupon has expired")
+    if coupon_data.cart_total < coupon.get('min_cart_value', 0):
+        raise HTTPException(status_code=400, detail=f"Minimum order of ₹{coupon['min_cart_value']} required")
     
-    # Check usage limit
-    if coupon.get('max_uses') and coupon.get('current_uses', 0) >= coupon['max_uses']:
-        raise HTTPException(status_code=400, detail="This coupon has reached its usage limit")
-    
-    # Check minimum cart value
-    if coupon.get('min_cart_value', 0) > coupon_data.cart_total:
-        raise HTTPException(status_code=400, detail=f"Minimum cart value of ₹{coupon['min_cart_value']} required")
-    
-    # Calculate discount
-    discount_amount = 0
     if coupon['discount_type'] == 'percentage':
-        discount_amount = int((coupon_data.cart_total * coupon['discount_value']) / 100)
-    elif coupon['discount_type'] == 'flat':
-        discount_amount = coupon['discount_value']
+        discount = int(coupon_data.cart_total * coupon['discount_value'] / 100)
+    else:
+        discount = coupon['discount_value']
     
-    # Ensure discount doesn't exceed cart total
-    discount_amount = min(discount_amount, coupon_data.cart_total)
-    
-    return {
-        "valid": True,
-        "discount_amount": discount_amount,
-        "coupon_code": coupon['code'],
-        "final_amount": coupon_data.cart_total - discount_amount
-    }
+    return {"valid": True, "discount_amount": discount, "coupon_code": coupon_code.upper(), "final_amount": coupon_data.cart_total - discount}
 
-# ============= Social Media Settings =============
-@api_router.get("/settings/social-media")
-async def get_social_media():
-    """Get social media links"""
-    settings = await db.settings.find_one({"type": "social_media"}, {"_id": 0})
-    if not settings:
-        return {"instagram_url": "", "facebook_url": ""}
-    return settings
-
-@api_router.post("/admin/settings/social-media")
-async def update_social_media(social: SocialMediaSettings):
-    """Update social media links - admin only"""
-    await db.settings.update_one(
-        {"type": "social_media"},
-        {"$set": {
-            "instagram_url": social.instagram_url,
-            "facebook_url": social.facebook_url,
-            "updated_at": datetime.now(timezone.utc).isoformat()
-        }},
-        upsert=True
-    )
-    return {"message": "Social media links updated"}
-
-# ============= Order & Payment Endpoints =============
+# ============= Order Endpoints =============
 @api_router.post("/orders/create-razorpay-order")
 async def create_razorpay_order(order_data: OrderCreate, current_user: dict = Depends(get_current_user)):
-    # Create order in DB first
-    order_id = str(uuid.uuid4())
+    global PRODUCTS_DATA
     
-    # Calculate final amount
-    final_amount = order_data.total_amount
-    discount_amount = order_data.discount_amount or 0
+    # Determine payment amount
+    COD_FEE = 150
+    payment_amount = COD_FEE if order_data.payment_method == "cod" else (order_data.total_amount - order_data.discount_amount)
     
-    # For COD, payment amount is ₹150, rest on delivery
-    payment_amount = final_amount - discount_amount
-    cod_advance = 150 if order_data.payment_method == "cod" else 0
+    try:
+        razorpay_order = razorpay_client.order.create({
+            "amount": payment_amount * 100,
+            "currency": "INR",
+            "payment_capture": 1
+        })
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Payment gateway error: {str(e)}")
     
-    if order_data.payment_method == "cod":
-        payment_amount = cod_advance
-    
+    order_id = f"ORD_{str(uuid.uuid4())[:8].upper()}"
     order_doc = {
         "id": order_id,
         "user_id": current_user['id'],
         "items": order_data.items,
         "address": order_data.address,
-        "total_amount": order_data.total_amount,
-        "discount_amount": discount_amount,
+        "total_amount": order_data.total_amount - order_data.discount_amount,
+        "discount_amount": order_data.discount_amount,
         "coupon_code": order_data.coupon_code,
         "payment_method": order_data.payment_method,
-        "cod_advance_paid": cod_advance if order_data.payment_method == "cod" else 0,
-        "amount_payable_on_delivery": (final_amount - discount_amount - cod_advance) if order_data.payment_method == "cod" else 0,
+        "payment_amount": payment_amount,
+        "cod_balance": (order_data.total_amount - order_data.discount_amount - COD_FEE) if order_data.payment_method == "cod" else 0,
+        "razorpay_order_id": razorpay_order['id'],
         "status": "pending",
         "payment_status": "pending",
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.orders.insert_one(order_doc)
     
-    # Update coupon usage if coupon was applied
-    if order_data.coupon_code:
-        await db.coupons.update_one(
-            {"code": order_data.coupon_code.upper()},
-            {"$inc": {"current_uses": 1}}
-        )
-    
-    # Create Razorpay order
-    razorpay_order = razorpay_client.order.create({
-        "amount": payment_amount * 100,  # Amount in paise
-        "currency": "INR",
-        "receipt": order_id,
-        "payment_capture": 1
-    })
-    
-    # Update order with Razorpay order ID
-    await db.orders.update_one(
-        {"id": order_id},
-        {"$set": {"razorpay_order_id": razorpay_order['id']}}
-    )
-    
-    return {
-        "order_id": order_id,
-        "razorpay_order_id": razorpay_order['id'],
-        "amount": payment_amount,
-        "key_id": RAZORPAY_KEY_ID,
-        "payment_method": order_data.payment_method,
-        "cod_advance": cod_advance,
-        "amount_on_delivery": order_doc['amount_payable_on_delivery']
-    }
+    return {"order_id": order_id, "razorpay_order_id": razorpay_order['id'], "amount": payment_amount, "key_id": RAZORPAY_KEY_ID}
 
 @api_router.post("/orders/verify-payment")
-async def verify_payment(payment: PaymentVerify, current_user: dict = Depends(get_current_user)):
-    # Verify signature
-    try:
-        razorpay_client.utility.verify_payment_signature({
-            'razorpay_order_id': payment.razorpay_order_id,
-            'razorpay_payment_id': payment.razorpay_payment_id,
-            'razorpay_signature': payment.razorpay_signature
-        })
-    except:
-        raise HTTPException(status_code=400, detail="Payment verification failed")
+async def verify_payment(payment_data: Dict[str, str], current_user: dict = Depends(get_current_user)):
+    global PRODUCTS_DATA
     
-    # Update order status
-    order = await db.orders.find_one({"id": payment.order_id}, {"_id": 0})
+    order = await db.orders.find_one({"id": payment_data['order_id']}, {"_id": 0})
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
     
+    # Verify signature
+    try:
+        razorpay_client.utility.verify_payment_signature({
+            'razorpay_order_id': payment_data['razorpay_order_id'],
+            'razorpay_payment_id': payment_data['razorpay_payment_id'],
+            'razorpay_signature': payment_data['razorpay_signature']
+        })
+    except Exception:
+        raise HTTPException(status_code=400, detail="Payment verification failed")
+    
+    # Update order
     await db.orders.update_one(
-        {"id": payment.order_id},
-        {"$set": {
-            "status": "confirmed",
-            "payment_status": "paid",
-            "razorpay_payment_id": payment.razorpay_payment_id,
-            "paid_at": datetime.now(timezone.utc).isoformat()
-        }}
+        {"id": payment_data['order_id']},
+        {"$set": {"status": "confirmed", "payment_status": "paid", "razorpay_payment_id": payment_data['razorpay_payment_id'], "updated_at": datetime.now(timezone.utc).isoformat()}}
     )
     
-    # Clear user's cart
+    # Reduce stock
+    for item in order['items']:
+        product_id = item['product_id']
+        size = item['size']
+        quantity = item['quantity']
+        
+        await db.products.update_one({"id": product_id}, {"$inc": {f"stock.{size}": -quantity}})
+        
+        for idx, p in enumerate(PRODUCTS_DATA):
+            if p['id'] == product_id:
+                PRODUCTS_DATA[idx]['stock'][size] = max(0, PRODUCTS_DATA[idx]['stock'].get(size, 0) - quantity)
+                break
+    
+    with open(PRODUCTS_FILE, 'w') as f:
+        json.dump(PRODUCTS_DATA, f, indent=2)
+    
+    # Clear cart
     await db.cart.delete_many({"user_id": current_user['id']})
     
-    # Send order confirmation email
-    user = await db.users.find_one({"id": current_user['id']}, {"_id": 0})
-    email_html = f"""
-    <html>
-    <body style="font-family: Arial, sans-serif; background: #0E0E0E; color: #EDE9E2; padding: 40px;">
-        <div style="max-width: 600px; margin: 0 auto;">
-            <h1 style="color: #EDE9E2; text-transform: uppercase; letter-spacing: 4px;">THE DHEET CLUB</h1>
-            <h2 style="color: #CFC6B8;">Order Confirmed</h2>
-            <p>Your order #{payment.order_id[:8]} has been confirmed.</p>
-            <p>Total Amount: ₹{order['total_amount']}</p>
-            <p style="margin-top: 40px; color: #7A7A7A;">Silent Power.</p>
-        </div>
-    </body>
-    </html>
-    """
-    await send_email(user['email'], "Order Confirmed - THE DHEET CLUB", email_html)
-    
-    return {"message": "Payment verified", "order_id": payment.order_id}
+    return {"message": "Payment verified", "order_id": payment_data['order_id']}
 
 @api_router.get("/orders")
-async def get_orders(current_user: dict = Depends(get_current_user)):
+async def get_user_orders(current_user: dict = Depends(get_current_user)):
     orders = await db.orders.find({"user_id": current_user['id']}, {"_id": 0}).sort("created_at", -1).to_list(100)
     return orders
 
@@ -943,43 +973,27 @@ async def get_order(order_id: str, current_user: dict = Depends(get_current_user
         raise HTTPException(status_code=404, detail="Order not found")
     return order
 
-# ============= Contact Endpoint =============
-class ContactForm(BaseModel):
-    name: str
-    email: EmailStr
-    message: str
-
+# ============= Contact =============
 @api_router.post("/contact")
-async def submit_contact(form: ContactForm):
-    contact_id = str(uuid.uuid4())
-    contact_doc = {
-        "id": contact_id,
-        "name": form.name,
-        "email": form.email,
-        "message": form.message,
-        "created_at": datetime.now(timezone.utc).isoformat()
-    }
+async def submit_contact(message: ContactMessage):
+    contact_doc = {"id": str(uuid.uuid4()), **message.dict(), "created_at": datetime.now(timezone.utc).isoformat()}
     await db.contacts.insert_one(contact_doc)
-    
     return {"message": "Message sent successfully"}
 
-# Include the router in the main app
-app.include_router(api_router)
-
+# ============= CORS & App Setup =============
 app.add_middleware(
     CORSMiddleware,
+    allow_origins=["*"],
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
+app.include_router(api_router)
+
+@app.on_event("startup")
+async def startup_db_client():
+    logging.info("Connected to MongoDB")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():

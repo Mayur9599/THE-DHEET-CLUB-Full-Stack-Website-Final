@@ -1681,6 +1681,13 @@ async def verify_payment(payment_data: Dict[str, str], current_user: dict = Depe
     # Clear cart
     await db.cart.delete_many({"user_id": current_user['id']})
     
+    # Increment coupon usage if coupon was used
+    if order.get('coupon_code'):
+        await db.coupons.update_one(
+            {"code": order['coupon_code']},
+            {"$inc": {"used_count": 1}}
+        )
+    
     return {"message": "Payment verified", "order_id": payment_data['order_id']}
 
 @api_router.get("/orders")

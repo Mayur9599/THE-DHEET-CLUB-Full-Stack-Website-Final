@@ -13,8 +13,8 @@ const Footer = () => {
       <div className="max-w-[1400px] mx-auto px-4 md:px-8">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 sm:gap-10 md:gap-12">
           
-          {/* Brand Logo & Tagline - Centered */}
-          <div className="col-span-2 md:col-span-1 flex flex-col items-center md:items-start">
+          {/* Brand Logo & Tagline - Always Centered Below Logo */}
+          <div className="col-span-2 md:col-span-1 flex flex-col items-center">
             <Link to="/" className="inline-block">
               <img 
                 src={BRAND_LOGO}
@@ -24,8 +24,8 @@ const Footer = () => {
                 data-testid="footer-logo"
               />
             </Link>
-            {/* Tagline - Centered exactly below the logo */}
-            <p className="text-xs sm:text-sm text-ash-grey uppercase tracking-[0.2em] mt-4 text-center">
+            {/* Tagline - Centered exactly below the logo (both mobile & desktop) */}
+            <p className="text-xs sm:text-sm text-ash-grey uppercase tracking-[0.2em] mt-3 text-center" data-testid="footer-tagline">
               Silent Power
             </p>
           </div>

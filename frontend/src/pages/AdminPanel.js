@@ -1025,7 +1025,7 @@ const AdminPanel = () => {
           <div className="bg-dheet-black border border-ash-grey/20 w-full max-w-4xl my-8" data-testid="add-product-modal">
             <div className="flex items-center justify-between p-4 border-b border-ash-grey/20">
               <h2 className="font-syne font-bold text-xl uppercase">Add New Product</h2>
-              <button onClick={() => setShowAddForm(false)} className="text-ash-grey hover:text-bone-white">
+              <button onClick={() => setShowAddForm(false)} className="text-ash-grey hover:text-bone-white" data-testid="close-add-modal">
                 <X className="w-6 h-6" />
               </button>
             </div>

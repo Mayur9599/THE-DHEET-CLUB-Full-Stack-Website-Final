@@ -10,7 +10,7 @@ import requests
 import os
 import uuid
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://streetwear-club.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://dheet-club-admin.preview.emergentagent.com').rstrip('/')
 ADMIN_PASSWORD = "dheet2024admin"
 
 

@@ -1157,6 +1157,16 @@ async def track_order(order_id: str):
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
     
+    # Calculate expected delivery date (5-7 days from order)
+    expected_delivery = None
+    if order.get('created_at'):
+        try:
+            created = datetime.fromisoformat(order['created_at'].replace('Z', '+00:00'))
+            expected = created + timedelta(days=7)
+            expected_delivery = expected.isoformat()
+        except:
+            pass
+    
     tracking_info = {
         "order_id": order['id'],
         "status": order.get('status', 'pending'),
@@ -1164,7 +1174,13 @@ async def track_order(order_id: str):
         "courier": order.get('courier'),
         "items": order.get('items', []),
         "created_at": order.get('created_at'),
-        "updated_at": order.get('updated_at')
+        "updated_at": order.get('updated_at'),
+        "expected_delivery": order.get('expected_delivery') or expected_delivery,
+        "address": {
+            "city": order.get('address', {}).get('city'),
+            "state": order.get('address', {}).get('state'),
+            "pincode": order.get('address', {}).get('pincode')
+        }
     }
     
     if order.get('courier') and order.get('tracking_number'):

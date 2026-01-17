@@ -24,11 +24,21 @@ import { PrivacyPolicy, TermsAndConditions, ShippingPolicy, ReturnsPolicy, Cance
 // Component to detect session_id in URL hash for Google OAuth callback
 function AppRouter() {
   const location = useLocation();
+  const isAdminRoute = location.pathname === '/admin';
   
   // Check URL hash for session_id (from Emergent Auth)
   // This must be done synchronously during render to prevent race conditions
   if (location.hash?.includes('session_id=')) {
     return <AuthCallback />;
+  }
+
+  // Admin panel - no header/footer
+  if (isAdminRoute) {
+    return (
+      <Routes>
+        <Route path="/admin" element={<AdminPanel />} />
+      </Routes>
+    );
   }
 
   return (
@@ -47,7 +57,6 @@ function AppRouter() {
         <Route path="/order-confirmation/:orderId" element={<OrderConfirmation />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
-        <Route path="/admin" element={<AdminPanel />} />
         <Route path="/privacy" element={<PrivacyPolicy />} />
         <Route path="/terms" element={<TermsAndConditions />} />
         <Route path="/shipping" element={<ShippingPolicy />} />

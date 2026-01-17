@@ -1479,9 +1479,15 @@ async def add_address(address: Address, current_user: dict = Depends(get_current
     return {"message": "Address added", "address": {k: v for k, v in address_doc.items() if k != '_id'}}
 
 # ============= Coupon Endpoints =============
+class CouponValidateRequest(BaseModel):
+    code: Optional[str] = None
+    coupon_code: Optional[str] = None
+    cart_total: int
+    user_id: Optional[str] = None
+
 @api_router.post("/coupons/validate")
 @api_router.post("/apply-coupon")
-async def validate_coupon(coupon_data: CouponApply):
+async def validate_coupon(coupon_data: CouponApply, authorization: str = Header(None)):
     coupon_code = coupon_data.coupon_code or coupon_data.code
     if not coupon_code:
         raise HTTPException(status_code=400, detail="Coupon code is required")
@@ -1490,18 +1496,105 @@ async def validate_coupon(coupon_data: CouponApply):
     if not coupon:
         raise HTTPException(status_code=400, detail="Invalid coupon code")
     
+    # Check if coupon is active
     if not coupon.get('is_active', True):
-        raise HTTPException(status_code=400, detail="Coupon is no longer active")
+        raise HTTPException(status_code=400, detail="This coupon is no longer active")
     
-    if coupon_data.cart_total < coupon.get('min_cart_value', 0):
-        raise HTTPException(status_code=400, detail=f"Minimum order of ₹{coupon['min_cart_value']} required")
+    now = datetime.now(timezone.utc)
     
+    # Check start date
+    valid_from = coupon.get('valid_from')
+    if valid_from:
+        try:
+            start = datetime.fromisoformat(valid_from.replace('Z', '+00:00'))
+            if now < start:
+                start_str = start.strftime('%d %b %Y')
+                raise HTTPException(status_code=400, detail=f"This coupon is not yet active. Valid from {start_str}")
+        except HTTPException:
+            raise
+        except:
+            pass
+    
+    # Check expiry date
+    valid_until = coupon.get('valid_until')
+    if valid_until:
+        try:
+            end = datetime.fromisoformat(valid_until.replace('Z', '+00:00'))
+            if now > end:
+                raise HTTPException(status_code=400, detail="This coupon has expired")
+        except HTTPException:
+            raise
+        except:
+            pass
+    
+    # Check total usage limit
+    max_uses = coupon.get('max_uses')
+    if max_uses and coupon.get('used_count', 0) >= max_uses:
+        raise HTTPException(status_code=400, detail="This coupon has reached its usage limit")
+    
+    # Check minimum cart value
+    min_cart = coupon.get('min_cart_value', 0)
+    if coupon_data.cart_total < min_cart:
+        raise HTTPException(status_code=400, detail=f"Minimum order of ₹{min_cart} required for this coupon")
+    
+    # Get user ID from token if available
+    user_id = None
+    if authorization:
+        try:
+            token = authorization.replace("Bearer ", "")
+            payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+            user_id = payload.get('user_id')
+        except:
+            pass
+    
+    # Check per-user limit
+    if user_id and coupon.get('max_uses_per_user'):
+        user_usage = await db.orders.count_documents({
+            "user_id": user_id, 
+            "coupon_code": coupon_code.upper()
+        })
+        if user_usage >= coupon['max_uses_per_user']:
+            raise HTTPException(status_code=400, detail=f"You've already used this coupon {user_usage} time(s)")
+    
+    # Check first order only
+    if coupon.get('first_order_only') and user_id:
+        previous_orders = await db.orders.count_documents({"user_id": user_id})
+        if previous_orders > 0:
+            raise HTTPException(status_code=400, detail="This coupon is only valid for first-time customers")
+    
+    # Calculate discount
     if coupon['discount_type'] == 'percentage':
         discount = int(coupon_data.cart_total * coupon['discount_value'] / 100)
+        # Apply max discount cap if set
+        max_cap = coupon.get('max_discount_cap')
+        if max_cap and discount > max_cap:
+            discount = max_cap
     else:
         discount = coupon['discount_value']
     
-    return {"valid": True, "discount_amount": discount, "coupon_code": coupon_code.upper(), "final_amount": coupon_data.cart_total - discount}
+    # Ensure discount doesn't exceed cart total
+    if discount > coupon_data.cart_total:
+        discount = coupon_data.cart_total
+    
+    return {
+        "valid": True, 
+        "discount_amount": discount, 
+        "coupon_code": coupon_code.upper(), 
+        "final_amount": coupon_data.cart_total - discount,
+        "discount_type": coupon['discount_type'],
+        "discount_value": coupon['discount_value'],
+        "max_discount_cap": coupon.get('max_discount_cap'),
+        "description": coupon.get('description', '')
+    }
+
+@api_router.post("/coupons/increment-usage")
+async def increment_coupon_usage(code: str):
+    """Increment coupon usage count after successful order"""
+    await db.coupons.update_one(
+        {"code": code.upper()},
+        {"$inc": {"used_count": 1}}
+    )
+    return {"message": "Usage incremented"}
 
 # ============= Order Endpoints =============
 @api_router.post("/orders/create-razorpay-order")

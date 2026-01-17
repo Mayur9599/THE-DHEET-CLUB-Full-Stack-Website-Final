@@ -112,7 +112,7 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
 
 ## Admin Credentials
 - **URL:** `/admin`
-- **Password:** `dheet2024admin`
+- **Password:** `Mayuronkarstore@9`
 
 ## Available Coupons
 - **DHEET10** - 10% off (min ₹500)

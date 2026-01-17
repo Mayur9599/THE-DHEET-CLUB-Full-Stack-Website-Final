@@ -32,9 +32,9 @@ const Contact = () => {
       <div className="max-w-5xl mx-auto">
         <div className="mb-16 text-center">
           <img 
-            src="https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/g7hyzqnb_The%20Dheet%20Club%20Icon.png" 
+            src="https://customer-assets.emergentagent.com/job_cc598b66-495d-4d4d-81a3-45b7e2262168/artifacts/4qcqfndd_Untitled%20design_20260117_113456_0000.png" 
             alt="THE DHEET CLUB" 
-            className="h-20 w-20 object-contain mx-auto mb-8 opacity-60"
+            className="h-24 w-auto object-contain mx-auto mb-8"
           />
           <h1 className="font-syne font-bold text-5xl md:text-7xl uppercase tracking-tight mb-6 text-dheet-black" data-testid="contact-title">Contact Us</h1>
           <p className="text-ash-grey text-sm uppercase tracking-widest">We're here to help</p>

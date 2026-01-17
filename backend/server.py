@@ -305,21 +305,39 @@ class CouponCreate(BaseModel):
     discount_type: str = "percentage"  # percentage, flat
     discount_value: int
     min_cart_value: int = 0
-    max_uses: Optional[int] = None
+    max_discount_cap: Optional[int] = None  # Maximum discount amount for percentage coupons
+    max_uses: Optional[int] = None  # Total usage limit
+    max_uses_per_user: Optional[int] = None  # Per customer limit
     used_count: int = 0
     is_active: bool = True
-    valid_from: Optional[str] = None
-    valid_until: Optional[str] = None
+    valid_from: Optional[str] = None  # ISO datetime string
+    valid_until: Optional[str] = None  # ISO datetime string
+    first_order_only: bool = False  # Only for first-time customers
+    one_per_order: bool = True  # Cannot stack with other coupons
+    apply_before_tax: bool = True  # Apply discount before or after tax
+    description: str = ""  # Admin notes/description
+    auto_generated: bool = False  # Was this auto-generated
 
 class CouponUpdate(BaseModel):
     code: Optional[str] = None
     discount_type: Optional[str] = None
     discount_value: Optional[int] = None
     min_cart_value: Optional[int] = None
+    max_discount_cap: Optional[int] = None
     max_uses: Optional[int] = None
+    max_uses_per_user: Optional[int] = None
     is_active: Optional[bool] = None
     valid_from: Optional[str] = None
     valid_until: Optional[str] = None
+    first_order_only: Optional[bool] = None
+    one_per_order: Optional[bool] = None
+    apply_before_tax: Optional[bool] = None
+    description: Optional[str] = None
+
+class CouponValidateRequest(BaseModel):
+    code: str
+    cart_total: int
+    user_id: Optional[str] = None
 
 # ============= Auth Helper Functions =============
 def hash_password(password: str) -> str:

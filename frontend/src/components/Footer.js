@@ -112,10 +112,10 @@ const Footer = () => {
           </div>
         </div>
 
-        {/* Copyright */}
+        {/* Brand Name */}
         <div className="mt-12 sm:mt-16 pt-8 border-t border-ash-grey/20 text-center">
-          <p className="text-xs sm:text-sm text-ash-grey">
-            &copy; {new Date().getFullYear()} THE DHEET CLUB. All rights reserved.
+          <p className="text-xs sm:text-sm text-ash-grey uppercase tracking-widest">
+            The Dheet Club
           </p>
         </div>
       </div>

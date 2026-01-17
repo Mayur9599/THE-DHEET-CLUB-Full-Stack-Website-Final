@@ -4,225 +4,232 @@
 Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET CLUB". The brand identity is minimal, premium, and confident with a strict color palette.
 
 ## Brand Guidelines
-- **Color Palette:**
-  - DHEET BLACK: #0E0E0E
-  - BONE WHITE: #EDE9E2
-  - ASH GREY: #7A7A7A
-  - SAND BEIGE: #CFC6B8
+- **Color Palette:** DHEET BLACK (#0E0E0E), BONE WHITE (#EDE9E2), ASH GREY (#7A7A7A), SAND BEIGE (#CFC6B8)
 - **Typography:** Syne (headings), Manrope (body)
-- **Brand Philosophy:** "Silent Power" - for those who move in silence and stand their ground
-- **Logo:** Gorilla head icon (latest version)
+- **Brand Philosophy:** "Silent Power"
 
 ## Tech Stack
 - **Frontend:** React, Tailwind CSS, React Router
 - **Backend:** FastAPI, MongoDB (motor)
 - **Payments:** Razorpay (test mode)
-- **Email:** Resend API
 - **Authentication:** JWT + Google OAuth (Emergent Auth)
 
-## Core Features
+---
 
-### ✅ Implemented Features
+## COMPREHENSIVE FEATURE AUDIT (January 2026)
 
-#### 1. Homepage (Mobile-Optimized)
-- Hero section with dark theme
-- Featured products (3 products)
-- Bestsellers (3 products)
-- Brand philosophy section
-- SEO content
-- **Responsive:** Full-width buttons, scaled typography
+### 1️⃣ DELIVERY PARTNER INTEGRATION ✅
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Multiple delivery partners | ✅ | Delhivery, BlueDart, DTDC pre-configured |
+| Add/remove partners in Admin | ✅ | Settings → Delivery Partners |
+| Select partner per order | ✅ | Order update modal |
+| Tracking URL generation | ✅ | Auto-generates from partner URL + tracking # |
+| API: GET /admin/delivery-partners | ✅ | Returns all partners |
+| API: POST /admin/delivery-partners | ✅ | Add new partner |
 
-#### 2. Shop Page (Mobile-Optimized)
-- Collection-based structure
-- **2-column grid on mobile**
-- **Horizontal scrolling collection tabs**
-- **Full-width filter button with slide-out panel**
-- Wishlist heart icons on cards
-- Image hover effects
+### 2️⃣ ORDER TRACKING & DELIVERY DATE ✅
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Public track order page | ✅ | /track and /track/:orderId |
+| Tracking number visible | ✅ | Order confirmation, Dashboard, Track page |
+| Courier name visible | ✅ | All order views |
+| Expected delivery date | ✅ | Auto-calculated (7 days from order) |
+| Track Order CTA | ✅ | Links to courier tracking page |
+| Status timeline UI | ✅ | Placed → Confirmed → Shipped → Delivered |
+| API: GET /track/:orderId | ✅ | Public tracking endpoint |
 
-#### 3. Product Detail (Mobile-Optimized)
-- **Image carousel with arrows and dots**
-- Size selection grid
-- Quantity selector
-- Add to Cart / Wishlist
-- **Collapsible product info**
+### 3️⃣ PRODUCT MANAGEMENT ✅
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Unlimited products | ✅ | MongoDB-backed |
+| Add single product | ✅ | Admin → Products → Add Product |
+| Bulk add products | ✅ | API: POST /admin/products/bulk |
+| Multiple image upload | ✅ | Up to 10MB per image |
+| Edit product details | ✅ | Inline editing in product list |
+| Stock per size | ✅ | S, M, L, XL, XXL + custom sizes |
+| Low stock warning | ✅ | Dashboard alerts, yellow indicators |
+| Product visibility toggle | ✅ | Live / Hidden / Out of Stock |
+| Duplicate product | ✅ | One-click duplicate |
+| API: Full CRUD | ✅ | GET/POST/PUT/DELETE |
 
-#### 4. User Authentication
-- Email/password registration and login
-- JWT-based authentication
-- **Google OAuth via Emergent Auth**
-- User dashboard
+### 4️⃣ CATEGORY MANAGEMENT ✅
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Dynamic categories | ✅ | Not hard-coded |
+| Add/edit/delete categories | ✅ | Admin → Inventory → Categories |
+| Default sizes per category | ✅ | Configurable |
+| Category display order | ✅ | Reorderable |
+| Enable/disable categories | ✅ | Active toggle |
+| Categories auto-update frontend | ✅ | Real-time from API |
+| Shop page categories | ✅ | Oversized, Regular, Typography |
 
-#### 5. Cart & Checkout (Mobile-Optimized)
-- **Coupon system** (DHEET10, FLAT100)
-- **COD with ₹150 confirmation fee**
-- Online payment via Razorpay
-- Address management
+### 5️⃣ COLLECTIONS MANAGEMENT ✅
+| Feature | Status | Notes |
+|---------|--------|-------|
+| New Drops collection | ✅ | Auto: new_arrival flag |
+| Best Sellers collection | ✅ | Auto: bestseller flag |
+| Limited Edition collection | ✅ | Auto: limited flag |
+| Manual collections | ✅ | Admin can create |
+| Collection enable/disable | ✅ | Active toggle |
 
-#### 6. Admin Panel V2 ✅ NEW (Dark Theme)
-- **Password-protected** (password: `Mayuronkarstore@9`)
-- **Dark theme** (bg-dheet-black, text-bone-white)
-- **No header/footer from main site**
-- **4 Tabs:** Dashboard, Products, Orders, Returns
-- **Mobile bottom navigation**
+### 6️⃣ SIZE MANAGEMENT ✅
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Add custom sizes | ✅ | XS, S, M, L, XL, XXL, 3XL, etc. |
+| Edit size labels | ✅ | "Small", "Extra Large", etc. |
+| Size display order | ✅ | Configurable |
+| Size measurements | ✅ | Chest, Length in inches |
+| Enable/disable sizes | ✅ | Active toggle |
 
-##### Dashboard Tab
-- Stats overview: Products, Stock, Orders, Revenue
-- Out-of-stock and pending order alerts
-- Recent orders list with status badges
+### 7️⃣ SOCIAL MEDIA INTEGRATION ✅
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Admin-editable social links | ✅ | Settings → Brand |
+| Instagram | ✅ | |
+| Facebook | ✅ | |
+| Twitter | ✅ | |
+| YouTube | ✅ | |
+| Dynamic footer icons | ✅ | Auto-renders from settings |
+| Contact page social links | ✅ | Shows WhatsApp button |
 
-##### Products Tab
-- Full CRUD for products
-- Image upload (direct)
-- SKU, description, fabric, fit details
-- Category dropdown (synced with Categories)
-- Status: Live / Hidden / Out of Stock
-- Stock management per size (S, M, L, XL, XXL)
-- Featured / Bestseller / Limited flags
-- Duplicate product feature
-- Search and filter by category/status
+### 8️⃣ CONTACT DETAILS MANAGEMENT ✅
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Multiple phone numbers | ✅ | With labels (Orders, Support) |
+| Multiple emails | ✅ | With labels |
+| WhatsApp numbers | ✅ | With chat button |
+| Visibility toggle per contact | ✅ | Show/hide on website |
+| Business hours | ✅ | Editable |
+| Footer contact display | ✅ | Dynamic from backend |
+| Contact page display | ✅ | Dynamic from backend |
 
-##### Orders Tab
-- View all orders with status badges
-- Search by order ID, customer name, phone
-- Filter by status (Pending, Confirmed, Shipped, Delivered, Cancelled)
-- Update order status with tracking info (courier, tracking number)
+### 9️⃣ ADDRESS MANAGEMENT ✅
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Brand address | ✅ | Registered office |
+| Warehouse address | ✅ | For internal use |
+| Return address | ✅ | Shown to customers |
+| Visibility toggle | ✅ | Per address |
+| Full address fields | ✅ | Line 1, 2, City, State, Pincode, Country |
 
-##### Returns Tab
-- View return requests
-- Filter by status (Requested, Approved, Rejected, Refunded)
-- Approve / Reject / Mark as Refunded actions
+### 🔟 COUPON MANAGEMENT ✅
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Percentage discounts | ✅ | e.g., DHEET10 = 10% off |
+| Flat discounts | ✅ | e.g., FLAT100 = ₹100 off |
+| Minimum cart value | ✅ | Configurable |
+| Enable/disable coupons | ✅ | Active toggle |
+| Admin CRUD | ✅ | Inventory → Coupons |
 
-##### Category Management
-- Add, edit, delete categories
-- Category slug auto-generation
-- Description support
+---
 
-#### 7. Mobile-First Responsiveness ✅
-- **All pages optimized for 390px+ screens**
-- Touch-friendly tap targets
-- Horizontal scroll collections
-- Slide-out filter panel
-- Image carousels with navigation
-- Full-width CTAs on mobile
+## Admin Panel Features Summary
 
-#### 8. Footer ✅
-- Light theme with brand logo
-- **"Silent Power" tagline centered below logo** (both mobile & desktop)
-- Shop, About, Legal sections
-- Copyright notice
+### Tabs Overview
+1. **Dashboard** - Stats, low stock alerts, recent orders
+2. **Products** - Full CRUD, images, stock, filters
+3. **Orders** - Order list, status updates, tracking
+4. **Returns** - Return requests, approve/reject, stock restore
+5. **Inventory** - Categories, Collections, Sizes, Coupons
+6. **Settings** - Brand, Store, Contact, Addresses
 
-### 🗓️ Pending Tasks (P1-P2)
+### Mobile-First
+- Bottom navigation on mobile
+- Responsive layouts
+- Touch-friendly controls
 
-1. **Full SEO Implementation** - Meta tags, structured data, Open Graph tags
-2. **Delivery Partner System** - Admin UI for courier management (backend ready)
-3. **Order Tracking Page** - Customer-facing tracking with courier link
-4. **Admin Social Media Links** - Frontend UI for managing social links
+---
 
-## Mobile Breakpoints
-- **Mobile:** < 640px (sm)
-- **Tablet:** 640px - 1024px (md/lg)
-- **Desktop:** > 1024px
+## Customer-Facing Features
+
+### Pages
+- **Home** - Hero, Featured, Bestsellers
+- **Shop** - Category filters, product grid
+- **Product Detail** - Images, sizes, add to cart
+- **Cart** - Coupon application, quantity controls
+- **Checkout** - Address, COD/Online payment
+- **Order Confirmation** - Tracking info, expected delivery
+- **Track Order** - Public tracking page
+- **Dashboard** - Order history with tracking
+- **Contact** - Dynamic contact details
+- **About, Policies** - Static pages
+
+---
 
 ## API Endpoints
 
 ### Public
-- `GET /api/products` - All products (excludes hidden)
+- `GET /api/products` - All products
 - `GET /api/products/{id}` - Single product
-- `GET /api/categories` - Public active categories
-- `GET /api/track/{order_id}` - Track order status
+- `GET /api/categories` - Active categories
+- `GET /api/track/{order_id}` - Public tracking
+- `GET /api/brand-info` - Visible contact details & social links
 
 ### Authentication
-- `POST /api/auth/register` - Registration
-- `POST /api/auth/login` - Login
-- `POST /api/auth/google/session` - Google OAuth
-- `GET /api/auth/me` - Current user
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+- `POST /api/auth/google/session`
+- `GET /api/auth/me`
 
 ### Admin (Protected)
-- `POST /api/admin/login` - Admin login
-- `GET /api/admin/verify` - Verify admin token
-- `GET /api/admin/dashboard` - Dashboard stats
-- `GET /api/admin/products` - Get products (with search, category, status, stock filters)
-- `POST /api/admin/products` - Create product
-- `PUT /api/admin/products/{id}` - Update product
-- `DELETE /api/admin/products/{id}` - Delete product
-- `POST /api/admin/products/{id}/duplicate` - Duplicate product
-- `POST /api/admin/upload-image` - Upload image
-- `GET /api/admin/categories` - Get categories
-- `POST /api/admin/categories` - Create category
-- `PUT /api/admin/categories/{id}` - Update category
-- `DELETE /api/admin/categories/{id}` - Delete category
-- `GET /api/admin/orders` - Get orders (with search, status filters)
-- `PUT /api/admin/orders/{id}` - Update order status/tracking
-- `GET /api/admin/returns` - Get return requests (with status filter)
-- `PUT /api/admin/returns/{id}` - Update return status
-- `GET /api/admin/delivery-partners` - Get delivery partners
-- `POST /api/admin/delivery-partners` - Add delivery partner
-- `GET /api/admin/settings` - Get store settings
-- `PUT /api/admin/settings` - Update store settings
+- Dashboard: `GET /admin/dashboard`
+- Products: Full CRUD + `POST /admin/products/bulk`
+- Categories: Full CRUD
+- Collections: Full CRUD
+- Sizes: Full CRUD
+- Orders: GET + PUT (status/tracking)
+- Returns: GET + PUT (approve/reject)
+- Coupons: Full CRUD
+- Delivery Partners: Full CRUD
+- Brand Settings: GET + PUT
+- Store Settings: GET + PUT
 
-### User Cart & Orders
-- `GET /api/cart` - Get cart
-- `POST /api/cart` - Add to cart
-- `DELETE /api/cart/{id}` - Remove from cart
-- `GET /api/wishlist` - Get wishlist
-- `POST /api/wishlist` - Add to wishlist
-- `DELETE /api/wishlist/{id}` - Remove from wishlist
-- `POST /api/orders/create-razorpay-order` - Create order
-- `POST /api/orders/verify-payment` - Verify payment
-- `GET /api/orders` - User orders
-- `POST /api/returns` - Create return request
-- `POST /api/apply-coupon` - Validate coupon
+---
 
 ## Admin Credentials
 - **URL:** `/admin`
 - **Password:** `Mayuronkarstore@9`
 
-## Available Coupons
-- **DHEET10** - 10% off (min ₹500)
-- **FLAT100** - ₹100 off (min ₹1000)
+---
 
 ## Testing
 - **Test Reports:** `/app/test_reports/iteration_5.json`
-- **Backend Results:** 30/30 tests passing
-- **Frontend Results:** All UI tests passing
-- **Mobile Testing:** Verified on 390px viewport
+- **Backend Tests:** 30+ passing
+- **UI Verified:** All tabs functional
+
+---
 
 ## Last Updated
 January 17, 2026
 
 ## Change Log
-- **Jan 17, 2026 (Session 5):**
-  - Built comprehensive dark-themed Admin Panel V2
-  - Dashboard with stats (products, stock, orders, revenue)
-  - Products tab with full CRUD, SKU, descriptions, status
-  - Orders tab with status updates and tracking
-  - Returns tab with approve/reject functionality
-  - Category management modal
-  - Mobile bottom navigation for admin
-  - Excluded header/footer from admin route
-  - Fixed footer tagline "Silent Power" centered below logo
-  - 30 new backend tests added
+- **Jan 17, 2026 (Audit & Enhancement):**
+  - Added public Track Order page (/track, /track/:orderId)
+  - Enhanced Order Confirmation with tracking info
+  - Enhanced Dashboard with tracking display
+  - Made Footer dynamic (fetches from backend)
+  - Made Contact page dynamic (fetches from backend)
+  - Added expected delivery date calculation
+  - Added bulk product upload API
+  - Comprehensive audit completed
+  - All 10 requirements verified ✅
 
-- **Jan 16, 2026 (Session 4):**
-  - Completed mobile-first responsiveness pass
-  - Updated Home, Shop, Product, Cart, Auth pages
-  - Added image carousel with navigation arrows
-  - Implemented slide-out filter panel on mobile
-  - 2-column product grid on mobile
-  - Horizontal scrolling collection tabs
-  - Touch-friendly tap targets
-  - CSS utilities for scrollbar hiding, line clamping
+- **Jan 17, 2026 (Admin Panel V3):**
+  - Built comprehensive dark-themed Admin Panel
+  - Dashboard, Products, Orders, Returns, Inventory, Settings tabs
+  - Size management system
+  - Collection management (auto + manual)
+  - Brand settings with social links
+  - Contact details with visibility toggle
+  - Multiple address management
+  - Coupon management
 
-- **Jan 16, 2026 (Session 3):**
-  - Updated website icon
-  - Built enhanced Admin Panel with CRUD
-  - Password protection for admin
+---
 
-- **Jan 16, 2026 (Session 2):**
-  - Coupon frontend, COD payment
-  - Wishlist hearts, Google OAuth
-
-- **Jan 16, 2026 (Session 1):**
-  - Light theme conversion
-  - Shop page fix
+## Scalability Notes
+- MongoDB-backed (supports 1000+ products)
+- No hard-coded data
+- All settings admin-editable
+- Automatic stock management
+- Generic courier API support

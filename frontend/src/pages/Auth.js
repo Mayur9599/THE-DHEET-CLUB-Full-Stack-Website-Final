@@ -3,6 +3,9 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
 
+// Main brand logo - DO NOT INVERT OR MODIFY
+const BRAND_LOGO = "https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png";
+
 const Auth = () => {
   const navigate = useNavigate();
   const { login, register } = useAuth();
@@ -45,9 +48,10 @@ const Auth = () => {
         <div className="mb-8 sm:mb-12 text-center">
           <Link to="/">
             <img 
-              src="https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/g7hyzqnb_The%20Dheet%20Club%20Icon.png" 
+              src={BRAND_LOGO}
               alt="THE DHEET CLUB" 
-              className="h-12 w-12 sm:h-16 sm:w-16 object-contain mx-auto mb-4 sm:mb-6"
+              className="h-16 sm:h-20 w-auto object-contain mx-auto mb-6"
+              style={{ filter: 'none' }}
             />
           </Link>
           <h1 className="font-syne font-bold text-2xl sm:text-3xl uppercase tracking-tight mb-2 text-dheet-black">

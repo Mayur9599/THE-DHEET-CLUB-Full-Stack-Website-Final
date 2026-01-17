@@ -4,6 +4,9 @@ import { ShoppingCart, Heart, User, Menu, X, ChevronDown } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 
+// Main brand logo - DO NOT INVERT OR MODIFY
+const BRAND_LOGO = "https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png";
+
 const Header = () => {
   const { user, logout } = useAuth();
   const { cartCount, wishlist } = useCart();
@@ -18,7 +21,6 @@ const Header = () => {
     setMobileMenuOpen(false);
   };
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -28,9 +30,7 @@ const Header = () => {
 
     if (shopDropdownOpen) {
       document.addEventListener('mousedown', handleClickOutside);
-      return () => {
-        document.removeEventListener('mousedown', handleClickOutside);
-      };
+      return () => document.removeEventListener('mousedown', handleClickOutside);
     }
   }, [shopDropdownOpen]);
 
@@ -47,29 +47,49 @@ const Header = () => {
   };
 
   return (
-    <header className="fixed top-0 left-0 w-full z-50 bg-bone-white/95 backdrop-blur-md border-b border-ash-grey/20" data-testid="header">
+    <header 
+      className="fixed top-0 left-0 w-full z-50 bg-bone-white border-b border-ash-grey/20" 
+      data-testid="header"
+      style={{ minHeight: 'auto' }}
+    >
       <div className="max-w-[1400px] mx-auto px-4 md:px-8">
-        <div className="flex items-center justify-between h-20">
-          {/* Logo */}
-          <Link to="/" className="flex items-center gap-3" data-testid="header-logo-link">
+        {/* Desktop Header - h-20 (80px) */}
+        {/* Mobile Header - h-16 (64px) */}
+        <div className="flex items-center justify-between h-16 md:h-20">
+          
+          {/* Logo - Primary Brand Element */}
+          <Link 
+            to="/" 
+            className="flex items-center flex-shrink-0" 
+            data-testid="header-logo-link"
+          >
             <img 
-              src="https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/g7hyzqnb_The%20Dheet%20Club%20Icon.png" 
+              src={BRAND_LOGO}
               alt="THE DHEET CLUB" 
-              className="h-14 w-14 object-contain"
+              className="h-10 md:h-14 w-auto object-contain"
+              style={{ 
+                filter: 'none', /* Prevent any color inversion */
+                imageRendering: 'auto'
+              }}
               data-testid="header-logo-image"
             />
-            <span className="text-sm font-syne font-bold uppercase tracking-[0.3em] hidden sm:block text-dheet-black">THE DHEET CLUB</span>
           </Link>
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-8">
-            <Link to="/" className="text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors" data-testid="nav-home">Home</Link>
+            <Link 
+              to="/" 
+              className="text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors font-medium" 
+              data-testid="nav-home"
+            >
+              Home
+            </Link>
             
             {/* Shop Dropdown */}
             <div className="relative" ref={dropdownRef}>
               <button 
                 onClick={() => setShopDropdownOpen(!shopDropdownOpen)}
-                className="flex items-center gap-1 text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors" 
+                className="flex items-center gap-1 text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors font-medium" 
                 data-testid="nav-shop"
               >
                 Shop
@@ -77,7 +97,10 @@ const Header = () => {
               </button>
               
               {shopDropdownOpen && (
-                <div className="absolute top-full left-0 mt-4 w-64 bg-bone-white border border-ash-grey/20 py-4 shadow-xl" data-testid="shop-dropdown">
+                <div 
+                  className="absolute top-full left-0 mt-4 w-64 bg-bone-white border border-ash-grey/20 py-4 shadow-xl z-50" 
+                  data-testid="shop-dropdown"
+                >
                   {shopCollections.map((collection) => (
                     <button
                       key={collection.path}
@@ -92,87 +115,167 @@ const Header = () => {
               )}
             </div>
 
-            <Link to="/about" className="text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors" data-testid="nav-about">About</Link>
-            <Link to="/contact" className="text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors" data-testid="nav-contact">Contact</Link>
+            <Link 
+              to="/about" 
+              className="text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors font-medium" 
+              data-testid="nav-about"
+            >
+              About
+            </Link>
+            <Link 
+              to="/contact" 
+              className="text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors font-medium" 
+              data-testid="nav-contact"
+            >
+              Contact
+            </Link>
           </nav>
 
           {/* Right Icons */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 md:gap-4">
             {user ? (
               <div className="hidden md:flex items-center gap-4 text-dheet-black">
-                <Link to="/wishlist" className="relative" data-testid="header-wishlist-link">
+                <Link to="/wishlist" className="relative p-1" data-testid="header-wishlist-link">
                   <Heart className="w-5 h-5" />
                   {wishlist.length > 0 && (
-                    <span className="absolute -top-2 -right-2 bg-dheet-black text-bone-white text-xs w-5 h-5 rounded-full flex items-center justify-center" data-testid="wishlist-count">
+                    <span className="absolute -top-1 -right-1 bg-dheet-black text-bone-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold" data-testid="wishlist-count">
                       {wishlist.length}
                     </span>
                   )}
                 </Link>
-                <Link to="/cart" className="relative" data-testid="header-cart-link">
+                <Link to="/cart" className="relative p-1" data-testid="header-cart-link">
                   <ShoppingCart className="w-5 h-5" />
                   {cartCount > 0 && (
-                    <span className="absolute -top-2 -right-2 bg-dheet-black text-bone-white text-xs w-5 h-5 rounded-full flex items-center justify-center" data-testid="cart-count">
+                    <span className="absolute -top-1 -right-1 bg-dheet-black text-bone-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold" data-testid="cart-count">
                       {cartCount}
                     </span>
                   )}
                 </Link>
-                <Link to="/dashboard" data-testid="header-dashboard-link">
+                <Link to="/dashboard" className="p-1" data-testid="header-dashboard-link">
                   <User className="w-5 h-5" />
                 </Link>
               </div>
             ) : (
               <Link 
                 to="/auth" 
-                className="hidden md:block text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors"
+                className="hidden md:block text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors font-medium"
                 data-testid="header-login-link"
               >
                 Login
               </Link>
             )}
 
+            {/* Mobile Icons */}
+            {user && (
+              <div className="flex md:hidden items-center gap-2 text-dheet-black">
+                <Link to="/cart" className="relative p-1" data-testid="mobile-cart-link">
+                  <ShoppingCart className="w-5 h-5" />
+                  {cartCount > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-dheet-black text-bone-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
+                      {cartCount}
+                    </span>
+                  )}
+                </Link>
+              </div>
+            )}
+
             {/* Mobile Menu Button */}
             <button 
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)} 
-              className="md:hidden text-dheet-black"
+              className="md:hidden text-dheet-black p-1"
               data-testid="mobile-menu-button"
+              aria-label="Toggle menu"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Menu */}
+        {/* Mobile Menu - Full Width Dropdown */}
         {mobileMenuOpen && (
-          <div className="md:hidden pb-6 space-y-4 bg-bone-white" data-testid="mobile-menu">
-            <Link to="/" onClick={() => setMobileMenuOpen(false)} className="block text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors">Home</Link>
+          <div 
+            className="md:hidden py-6 space-y-4 bg-bone-white border-t border-ash-grey/10" 
+            data-testid="mobile-menu"
+          >
+            <Link 
+              to="/" 
+              onClick={() => setMobileMenuOpen(false)} 
+              className="block py-2 text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors font-medium"
+            >
+              Home
+            </Link>
             
             {/* Mobile Shop Submenu */}
             <div className="space-y-2">
-              <p className="text-sm uppercase tracking-widest font-bold text-dheet-black">Shop</p>
+              <p className="py-2 text-sm uppercase tracking-widest font-bold text-dheet-black">Shop</p>
               {shopCollections.map((collection) => (
                 <Link
                   key={collection.path}
                   to={collection.path}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block pl-4 text-sm uppercase tracking-widest text-ash-grey hover:text-dheet-black transition-colors"
+                  className="block pl-4 py-2 text-sm uppercase tracking-widest text-ash-grey hover:text-dheet-black transition-colors"
                 >
                   {collection.name}
                 </Link>
               ))}
             </div>
 
-            <Link to="/about" onClick={() => setMobileMenuOpen(false)} className="block text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors">About</Link>
-            <Link to="/contact" onClick={() => setMobileMenuOpen(false)} className="block text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors">Contact</Link>
-            {user ? (
-              <>
-                <Link to="/wishlist" onClick={() => setMobileMenuOpen(false)} className="block text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors">Wishlist ({wishlist.length})</Link>
-                <Link to="/cart" onClick={() => setMobileMenuOpen(false)} className="block text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors">Cart ({cartCount})</Link>
-                <Link to="/dashboard" onClick={() => setMobileMenuOpen(false)} className="block text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors">Dashboard</Link>
-                <button onClick={handleLogout} className="block text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors text-left">Logout</button>
-              </>
-            ) : (
-              <Link to="/auth" onClick={() => setMobileMenuOpen(false)} className="block text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors">Login</Link>
-            )}
+            <Link 
+              to="/about" 
+              onClick={() => setMobileMenuOpen(false)} 
+              className="block py-2 text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors font-medium"
+            >
+              About
+            </Link>
+            <Link 
+              to="/contact" 
+              onClick={() => setMobileMenuOpen(false)} 
+              className="block py-2 text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors font-medium"
+            >
+              Contact
+            </Link>
+            
+            <div className="pt-4 border-t border-ash-grey/10 space-y-2">
+              {user ? (
+                <>
+                  <Link 
+                    to="/wishlist" 
+                    onClick={() => setMobileMenuOpen(false)} 
+                    className="block py-2 text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors"
+                  >
+                    Wishlist ({wishlist.length})
+                  </Link>
+                  <Link 
+                    to="/cart" 
+                    onClick={() => setMobileMenuOpen(false)} 
+                    className="block py-2 text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors"
+                  >
+                    Cart ({cartCount})
+                  </Link>
+                  <Link 
+                    to="/dashboard" 
+                    onClick={() => setMobileMenuOpen(false)} 
+                    className="block py-2 text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors"
+                  >
+                    My Account
+                  </Link>
+                  <button 
+                    onClick={handleLogout} 
+                    className="block py-2 text-sm uppercase tracking-widest text-ash-grey hover:text-dheet-black transition-colors text-left w-full"
+                  >
+                    Logout
+                  </button>
+                </>
+              ) : (
+                <Link 
+                  to="/auth" 
+                  onClick={() => setMobileMenuOpen(false)} 
+                  className="block py-2 text-sm uppercase tracking-widest text-dheet-black hover:text-ash-grey transition-colors font-medium"
+                >
+                  Login / Register
+                </Link>
+              )}
+            </div>
           </div>
         )}
       </div>

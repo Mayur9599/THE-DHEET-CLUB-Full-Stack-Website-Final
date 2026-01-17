@@ -58,6 +58,8 @@ function AppRouter() {
         <Route path="/order-confirmation/:orderId" element={<OrderConfirmation />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
+        <Route path="/track" element={<TrackOrder />} />
+        <Route path="/track/:orderId" element={<TrackOrder />} />
         <Route path="/privacy" element={<PrivacyPolicy />} />
         <Route path="/terms" element={<TermsAndConditions />} />
         <Route path="/shipping" element={<ShippingPolicy />} />

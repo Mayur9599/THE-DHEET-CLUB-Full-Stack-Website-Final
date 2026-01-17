@@ -45,7 +45,7 @@ RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', '')
 razorpay_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
 
 # Create the main app
-app = FastAPI(title="THE DHEET CLUB API", version="2.0")
+app = FastAPI(title="THE DHEET CLUB API", version="3.0")
 api_router = APIRouter(prefix="/api")
 security = HTTPBearer()
 
@@ -55,6 +55,8 @@ with open(PRODUCTS_FILE, 'r') as f:
     PRODUCTS_DATA = json.load(f)
 
 # ============= Pydantic Models =============
+
+# User Models
 class UserRegister(BaseModel):
     name: str
     email: EmailStr
@@ -104,50 +106,80 @@ class ContactMessage(BaseModel):
 class AdminLogin(BaseModel):
     password: str
 
+# Enhanced Product Model with all fields
 class ProductCreate(BaseModel):
     name: str
     collection: str = ""
     category: str = "Oversized T-Shirts"
+    collections: List[str] = []  # Multiple collections
     fit_type: str = "Oversized"
     price: int
+    mrp: Optional[int] = None
     sale_price: Optional[int] = None
     description: str = ""
     fabric: str = ""
+    gsm: Optional[int] = None  # GSM for fabric weight
     fit: str = ""
     philosophy: str = ""
     care: str = ""
     sizes: List[str] = ["S", "M", "L", "XL", "XXL"]
     stock: Dict[str, int] = {}
+    low_stock_threshold: int = 5  # Warning when stock falls below
     images: List[str] = []
+    color_variants: List[Dict[str, Any]] = []  # [{color: "Black", images: [...], stock: {...}}]
     featured: bool = False
     bestseller: bool = False
     limited: bool = False
+    new_arrival: bool = False
     status: str = "active"  # active, out_of_stock, hidden
     sku: Optional[str] = None
     type: str = ""
+    # SEO fields
+    meta_title: Optional[str] = None
+    meta_description: Optional[str] = None
+    slug: Optional[str] = None
+    # Tax & shipping
+    taxable: bool = True
+    tax_rate: float = 18.0  # GST percentage
+    free_shipping: bool = False
+    weight: Optional[float] = None  # in grams
 
 class ProductUpdate(BaseModel):
     name: Optional[str] = None
     collection: Optional[str] = None
     category: Optional[str] = None
+    collections: Optional[List[str]] = None
     fit_type: Optional[str] = None
     price: Optional[int] = None
+    mrp: Optional[int] = None
     sale_price: Optional[int] = None
     description: Optional[str] = None
     fabric: Optional[str] = None
+    gsm: Optional[int] = None
     fit: Optional[str] = None
     philosophy: Optional[str] = None
     care: Optional[str] = None
     sizes: Optional[List[str]] = None
     stock: Optional[Dict[str, int]] = None
+    low_stock_threshold: Optional[int] = None
     images: Optional[List[str]] = None
+    color_variants: Optional[List[Dict[str, Any]]] = None
     featured: Optional[bool] = None
     bestseller: Optional[bool] = None
     limited: Optional[bool] = None
+    new_arrival: Optional[bool] = None
     status: Optional[str] = None
     sku: Optional[str] = None
     type: Optional[str] = None
+    meta_title: Optional[str] = None
+    meta_description: Optional[str] = None
+    slug: Optional[str] = None
+    taxable: Optional[bool] = None
+    tax_rate: Optional[float] = None
+    free_shipping: Optional[bool] = None
+    weight: Optional[float] = None
 
+# Category Model
 class CategoryCreate(BaseModel):
     name: str
     slug: str
@@ -155,6 +187,7 @@ class CategoryCreate(BaseModel):
     image: str = ""
     is_active: bool = True
     display_order: int = 0
+    default_sizes: List[str] = ["S", "M", "L", "XL", "XXL"]
 
 class CategoryUpdate(BaseModel):
     name: Optional[str] = None
@@ -163,7 +196,76 @@ class CategoryUpdate(BaseModel):
     image: Optional[str] = None
     is_active: Optional[bool] = None
     display_order: Optional[int] = None
+    default_sizes: Optional[List[str]] = None
 
+# Collection Model (separate from categories)
+class CollectionCreate(BaseModel):
+    name: str
+    slug: str
+    description: str = ""
+    image: str = ""
+    is_active: bool = True
+    display_order: int = 0
+    type: str = "manual"  # manual, auto (bestsellers, new arrivals)
+    auto_rules: Dict[str, Any] = {}  # For auto collections
+
+class CollectionUpdate(BaseModel):
+    name: Optional[str] = None
+    slug: Optional[str] = None
+    description: Optional[str] = None
+    image: Optional[str] = None
+    is_active: Optional[bool] = None
+    display_order: Optional[int] = None
+    type: Optional[str] = None
+    auto_rules: Optional[Dict[str, Any]] = None
+
+# Size Management Model
+class SizeCreate(BaseModel):
+    name: str  # e.g., "S", "M", "L", "XL", "XXL", "3XL"
+    label: str  # Display label e.g., "Small", "Medium"
+    display_order: int = 0
+    is_active: bool = True
+    measurements: Dict[str, Any] = {}  # {chest: "38", length: "27", etc.}
+
+class SizeUpdate(BaseModel):
+    name: Optional[str] = None
+    label: Optional[str] = None
+    display_order: Optional[int] = None
+    is_active: Optional[bool] = None
+    measurements: Optional[Dict[str, Any]] = None
+
+# Brand/Contact Settings Model
+class ContactDetail(BaseModel):
+    type: str  # phone, whatsapp, email, instagram, facebook
+    value: str
+    label: str = ""  # e.g., "Customer Support", "Orders"
+    is_visible: bool = True
+    display_order: int = 0
+
+class BrandAddress(BaseModel):
+    type: str  # brand, warehouse, return
+    label: str
+    address_line1: str
+    address_line2: str = ""
+    city: str
+    state: str
+    pincode: str
+    country: str = "India"
+    is_visible: bool = True
+
+class BrandSettingsUpdate(BaseModel):
+    brand_name: Optional[str] = None
+    tagline: Optional[str] = None
+    logo_url: Optional[str] = None
+    favicon_url: Optional[str] = None
+    contact_details: Optional[List[Dict[str, Any]]] = None
+    addresses: Optional[List[Dict[str, Any]]] = None
+    social_links: Optional[Dict[str, str]] = None
+    business_hours: Optional[str] = None
+    support_email: Optional[str] = None
+    support_phone: Optional[str] = None
+
+# Order & Return Models
 class OrderStatusUpdate(BaseModel):
     status: str
     tracking_number: Optional[str] = None
@@ -179,6 +281,7 @@ class ReturnStatusUpdate(BaseModel):
     status: str
     admin_notes: Optional[str] = None
     refund_amount: Optional[int] = None
+    restore_stock: bool = True  # Auto-restore stock on approval
 
 class DeliveryPartnerCreate(BaseModel):
     name: str
@@ -192,6 +295,31 @@ class StoreSettings(BaseModel):
     cod_fee: int = 150
     store_paused: bool = False
     min_order_amount: int = 0
+    low_stock_threshold: int = 5  # Global default
+    enable_reviews: bool = True
+    enable_wishlist: bool = True
+
+# Coupon Model
+class CouponCreate(BaseModel):
+    code: str
+    discount_type: str = "percentage"  # percentage, flat
+    discount_value: int
+    min_cart_value: int = 0
+    max_uses: Optional[int] = None
+    used_count: int = 0
+    is_active: bool = True
+    valid_from: Optional[str] = None
+    valid_until: Optional[str] = None
+
+class CouponUpdate(BaseModel):
+    code: Optional[str] = None
+    discount_type: Optional[str] = None
+    discount_value: Optional[int] = None
+    min_cart_value: Optional[int] = None
+    max_uses: Optional[int] = None
+    is_active: Optional[bool] = None
+    valid_from: Optional[str] = None
+    valid_until: Optional[str] = None
 
 # ============= Auth Helper Functions =============
 def hash_password(password: str) -> str:
@@ -329,7 +457,8 @@ async def get_products(
     category: Optional[str] = None,
     featured: Optional[bool] = None,
     bestseller: Optional[bool] = None,
-    limited: Optional[bool] = None
+    limited: Optional[bool] = None,
+    new_arrival: Optional[bool] = None
 ):
     db_products = await db.products.find({}, {"_id": 0}).to_list(1000)
     products = db_products if db_products else PRODUCTS_DATA.copy()
@@ -338,7 +467,7 @@ async def get_products(
     products = [p for p in products if p.get('status', 'active') != 'hidden']
     
     if collection:
-        products = [p for p in products if p.get('collection') == collection]
+        products = [p for p in products if p.get('collection') == collection or collection in p.get('collections', [])]
     if category:
         products = [p for p in products if p.get('category') == category or p.get('collection') == category]
     if featured is not None:
@@ -347,6 +476,8 @@ async def get_products(
         products = [p for p in products if p.get('bestseller') == bestseller]
     if limited is not None:
         products = [p for p in products if p.get('limited') == limited]
+    if new_arrival is not None:
+        products = [p for p in products if p.get('new_arrival') == new_arrival]
     
     return products
 
@@ -390,16 +521,30 @@ async def admin_dashboard(admin: dict = Depends(get_admin_user)):
     orders = await db.orders.find({}, {"_id": 0}).to_list(1000)
     returns = await db.returns.find({}, {"_id": 0}).to_list(1000)
     
+    # Get store settings for low stock threshold
+    settings = await db.settings.find_one({"type": "store"}, {"_id": 0})
+    low_stock_threshold = settings.get('low_stock_threshold', 5) if settings else 5
+    
     total_stock = sum(sum(p.get('stock', {}).values()) for p in products)
     out_of_stock = len([p for p in products if sum(p.get('stock', {}).values()) == 0])
+    low_stock = len([p for p in products if 0 < sum(p.get('stock', {}).values()) <= p.get('low_stock_threshold', low_stock_threshold)])
     
     pending_orders = len([o for o in orders if o.get('status') == 'pending'])
     total_revenue = sum(o.get('total_amount', 0) for o in orders if o.get('status') in ['confirmed', 'shipped', 'delivered'])
+    
+    # Low stock products list
+    low_stock_products = [
+        {"id": p['id'], "name": p['name'], "stock": sum(p.get('stock', {}).values())}
+        for p in products 
+        if 0 < sum(p.get('stock', {}).values()) <= p.get('low_stock_threshold', low_stock_threshold)
+    ][:10]
     
     return {
         "total_products": len(products),
         "total_stock": total_stock,
         "out_of_stock": out_of_stock,
+        "low_stock": low_stock,
+        "low_stock_products": low_stock_products,
         "total_orders": len(orders),
         "pending_orders": pending_orders,
         "total_revenue": total_revenue,
@@ -419,9 +564,20 @@ async def admin_get_products(
     db_products = await db.products.find({}, {"_id": 0}).to_list(1000)
     products = db_products if db_products else PRODUCTS_DATA
     
+    # Get store settings for low stock threshold
+    settings = await db.settings.find_one({"type": "store"}, {"_id": 0})
+    low_stock_threshold = settings.get('low_stock_threshold', 5) if settings else 5
+    
+    # Add low_stock_warning flag to each product
+    for p in products:
+        total = sum(p.get('stock', {}).values())
+        threshold = p.get('low_stock_threshold', low_stock_threshold)
+        p['total_stock'] = total
+        p['low_stock_warning'] = 0 < total <= threshold
+    
     if search:
         search_lower = search.lower()
-        products = [p for p in products if search_lower in p.get('name', '').lower() or search_lower in p.get('id', '').lower()]
+        products = [p for p in products if search_lower in p.get('name', '').lower() or search_lower in p.get('id', '').lower() or search_lower in p.get('sku', '').lower()]
     
     if category:
         products = [p for p in products if p.get('category') == category or p.get('collection') == category]
@@ -430,11 +586,11 @@ async def admin_get_products(
         products = [p for p in products if p.get('status', 'active') == status]
     
     if stock_filter == 'out_of_stock':
-        products = [p for p in products if sum(p.get('stock', {}).values()) == 0]
+        products = [p for p in products if p['total_stock'] == 0]
     elif stock_filter == 'low_stock':
-        products = [p for p in products if 0 < sum(p.get('stock', {}).values()) <= 10]
+        products = [p for p in products if p.get('low_stock_warning')]
     elif stock_filter == 'in_stock':
-        products = [p for p in products if sum(p.get('stock', {}).values()) > 0]
+        products = [p for p in products if p['total_stock'] > 0]
     
     return products
 
@@ -443,6 +599,9 @@ async def create_product(product: ProductCreate, admin: dict = Depends(get_admin
     global PRODUCTS_DATA
     product_id = product.sku or f"prod_{str(uuid.uuid4())[:8]}"
     
+    # Auto-generate slug if not provided
+    slug = product.slug or product.name.lower().replace(' ', '-').replace('/', '-')
+    
     # Auto-set status based on stock
     total_stock = sum(product.stock.values()) if product.stock else 0
     auto_status = product.status if product.status != "active" else ("out_of_stock" if total_stock == 0 else "active")
@@ -450,6 +609,7 @@ async def create_product(product: ProductCreate, admin: dict = Depends(get_admin
     product_doc = {
         "id": product_id,
         **product.dict(),
+        "slug": slug,
         "status": auto_status,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "updated_at": datetime.now(timezone.utc).isoformat()
@@ -523,7 +683,7 @@ async def duplicate_product(product_id: str, admin: dict = Depends(get_admin_use
         raise HTTPException(status_code=404, detail="Product not found")
     
     new_id = f"prod_{str(uuid.uuid4())[:8]}"
-    new_product = {**original, "id": new_id, "name": f"{original['name']} (Copy)", "created_at": datetime.now(timezone.utc).isoformat()}
+    new_product = {**original, "id": new_id, "name": f"{original['name']} (Copy)", "slug": f"{original.get('slug', '')}-copy", "created_at": datetime.now(timezone.utc).isoformat()}
     
     await db.products.insert_one(new_product)
     PRODUCTS_DATA.append({k: v for k, v in new_product.items() if k not in ['_id']})
@@ -547,6 +707,11 @@ async def bulk_update_stock(updates: List[Dict[str, Any]], admin: dict = Depends
             status_update = {"stock": new_stock, "updated_at": datetime.now(timezone.utc).isoformat()}
             if total == 0:
                 status_update["status"] = "out_of_stock"
+            elif total > 0:
+                # Check if currently out_of_stock, then set to active
+                existing = await db.products.find_one({"id": product_id}, {"_id": 0, "status": 1})
+                if existing and existing.get('status') == 'out_of_stock':
+                    status_update["status"] = "active"
             
             await db.products.update_one({"id": product_id}, {"$set": status_update})
             
@@ -569,8 +734,8 @@ async def upload_image(file: UploadFile = File(...), admin: dict = Depends(get_a
         raise HTTPException(status_code=400, detail="File must be an image")
     
     content = await file.read()
-    if len(content) > 5 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Image must be less than 5MB")
+    if len(content) > 10 * 1024 * 1024:  # Increased to 10MB for high-res
+        raise HTTPException(status_code=400, detail="Image must be less than 10MB")
     
     base64_content = base64.b64encode(content).decode('utf-8')
     data_url = f"data:{file.content_type};base64,{base64_content}"
@@ -580,22 +745,68 @@ async def upload_image(file: UploadFile = File(...), admin: dict = Depends(get_a
         "id": image_id,
         "filename": file.filename,
         "content_type": file.content_type,
+        "size": len(content),
         "data": data_url,
         "created_at": datetime.now(timezone.utc).isoformat()
     })
     
     return {"url": data_url, "image_id": image_id, "filename": file.filename}
 
+# ============= Admin Size Management =============
+@api_router.get("/admin/sizes")
+async def get_sizes(admin: dict = Depends(get_admin_user)):
+    sizes = await db.sizes.find({}, {"_id": 0}).sort("display_order", 1).to_list(100)
+    if not sizes:
+        # Create default sizes
+        defaults = [
+            {"id": "size_xs", "name": "XS", "label": "Extra Small", "display_order": 0, "is_active": True, "measurements": {"chest": "34", "length": "25"}},
+            {"id": "size_s", "name": "S", "label": "Small", "display_order": 1, "is_active": True, "measurements": {"chest": "36", "length": "26"}},
+            {"id": "size_m", "name": "M", "label": "Medium", "display_order": 2, "is_active": True, "measurements": {"chest": "38", "length": "27"}},
+            {"id": "size_l", "name": "L", "label": "Large", "display_order": 3, "is_active": True, "measurements": {"chest": "40", "length": "28"}},
+            {"id": "size_xl", "name": "XL", "label": "Extra Large", "display_order": 4, "is_active": True, "measurements": {"chest": "42", "length": "29"}},
+            {"id": "size_xxl", "name": "XXL", "label": "Double XL", "display_order": 5, "is_active": True, "measurements": {"chest": "44", "length": "30"}},
+            {"id": "size_3xl", "name": "3XL", "label": "Triple XL", "display_order": 6, "is_active": False, "measurements": {"chest": "46", "length": "31"}}
+        ]
+        for s in defaults:
+            await db.sizes.insert_one(s)
+        sizes = defaults
+    return sizes
+
+@api_router.post("/admin/sizes")
+async def create_size(size: SizeCreate, admin: dict = Depends(get_admin_user)):
+    size_id = f"size_{size.name.lower().replace(' ', '_')}"
+    size_doc = {"id": size_id, **size.dict(), "created_at": datetime.now(timezone.utc).isoformat()}
+    await db.sizes.insert_one(size_doc)
+    return {"message": "Size created", "size": {k: v for k, v in size_doc.items() if k != '_id'}}
+
+@api_router.put("/admin/sizes/{size_id}")
+async def update_size(size_id: str, updates: SizeUpdate, admin: dict = Depends(get_admin_user)):
+    update_data = {k: v for k, v in updates.dict().items() if v is not None}
+    await db.sizes.update_one({"id": size_id}, {"$set": update_data})
+    updated = await db.sizes.find_one({"id": size_id}, {"_id": 0})
+    return {"message": "Size updated", "size": updated}
+
+@api_router.delete("/admin/sizes/{size_id}")
+async def delete_size(size_id: str, admin: dict = Depends(get_admin_user)):
+    await db.sizes.delete_one({"id": size_id})
+    return {"message": "Size deleted"}
+
+@api_router.put("/admin/sizes/reorder")
+async def reorder_sizes(order: List[Dict[str, Any]], admin: dict = Depends(get_admin_user)):
+    for item in order:
+        await db.sizes.update_one({"id": item['id']}, {"$set": {"display_order": item['display_order']}})
+    return {"message": "Sizes reordered"}
+
 # ============= Admin Category Management =============
 @api_router.get("/admin/categories")
 async def get_categories(admin: dict = Depends(get_admin_user)):
-    categories = await db.categories.find({}, {"_id": 0}).to_list(100)
+    categories = await db.categories.find({}, {"_id": 0}).sort("display_order", 1).to_list(100)
     if not categories:
         # Create default categories
         defaults = [
-            {"id": "cat_oversized", "name": "Oversized T-Shirts", "slug": "oversized", "description": "Oversized / relaxed fits", "is_active": True, "display_order": 1},
-            {"id": "cat_regular", "name": "Regular Fit T-Shirts", "slug": "regular", "description": "Standard everyday fit", "is_active": True, "display_order": 2},
-            {"id": "cat_typography", "name": "Typography T-Shirts", "slug": "typography", "description": "Word-based designs", "is_active": True, "display_order": 3}
+            {"id": "cat_oversized", "name": "Oversized T-Shirts", "slug": "oversized", "description": "Oversized / relaxed fits", "is_active": True, "display_order": 1, "default_sizes": ["S", "M", "L", "XL", "XXL"]},
+            {"id": "cat_regular", "name": "Regular Fit T-Shirts", "slug": "regular", "description": "Standard everyday fit", "is_active": True, "display_order": 2, "default_sizes": ["S", "M", "L", "XL", "XXL"]},
+            {"id": "cat_typography", "name": "Typography T-Shirts", "slug": "typography", "description": "Word-based designs", "is_active": True, "display_order": 3, "default_sizes": ["S", "M", "L", "XL", "XXL"]}
         ]
         for cat in defaults:
             await db.categories.insert_one(cat)
@@ -604,7 +815,7 @@ async def get_categories(admin: dict = Depends(get_admin_user)):
 
 @api_router.get("/categories")
 async def get_public_categories():
-    categories = await db.categories.find({"is_active": True}, {"_id": 0}).to_list(100)
+    categories = await db.categories.find({"is_active": True}, {"_id": 0}).sort("display_order", 1).to_list(100)
     if not categories:
         return [
             {"id": "cat_oversized", "name": "Oversized T-Shirts", "slug": "oversized"},
@@ -631,6 +842,112 @@ async def update_category(category_id: str, updates: CategoryUpdate, admin: dict
 async def delete_category(category_id: str, admin: dict = Depends(get_admin_user)):
     await db.categories.delete_one({"id": category_id})
     return {"message": "Category deleted"}
+
+@api_router.put("/admin/categories/reorder")
+async def reorder_categories(order: List[Dict[str, Any]], admin: dict = Depends(get_admin_user)):
+    for item in order:
+        await db.categories.update_one({"id": item['id']}, {"$set": {"display_order": item['display_order']}})
+    return {"message": "Categories reordered"}
+
+# ============= Admin Collection Management =============
+@api_router.get("/admin/collections")
+async def get_admin_collections(admin: dict = Depends(get_admin_user)):
+    collections = await db.collections.find({}, {"_id": 0}).sort("display_order", 1).to_list(100)
+    if not collections:
+        # Create default collections
+        defaults = [
+            {"id": "col_new", "name": "New Drops", "slug": "new-drops", "description": "Latest arrivals", "is_active": True, "display_order": 1, "type": "auto", "auto_rules": {"field": "new_arrival", "value": True}},
+            {"id": "col_best", "name": "Best Sellers", "slug": "best-sellers", "description": "Top selling products", "is_active": True, "display_order": 2, "type": "auto", "auto_rules": {"field": "bestseller", "value": True}},
+            {"id": "col_limited", "name": "Limited Edition", "slug": "limited-edition", "description": "Limited drops", "is_active": True, "display_order": 3, "type": "auto", "auto_rules": {"field": "limited", "value": True}}
+        ]
+        for col in defaults:
+            await db.collections.insert_one(col)
+        collections = defaults
+    return collections
+
+@api_router.post("/admin/collections")
+async def create_collection(collection: CollectionCreate, admin: dict = Depends(get_admin_user)):
+    col_id = f"col_{str(uuid.uuid4())[:8]}"
+    col_doc = {"id": col_id, **collection.dict(), "created_at": datetime.now(timezone.utc).isoformat()}
+    await db.collections.insert_one(col_doc)
+    return {"message": "Collection created", "collection": {k: v for k, v in col_doc.items() if k != '_id'}}
+
+@api_router.put("/admin/collections/{collection_id}")
+async def update_collection(collection_id: str, updates: CollectionUpdate, admin: dict = Depends(get_admin_user)):
+    update_data = {k: v for k, v in updates.dict().items() if v is not None}
+    await db.collections.update_one({"id": collection_id}, {"$set": update_data})
+    updated = await db.collections.find_one({"id": collection_id}, {"_id": 0})
+    return {"message": "Collection updated", "collection": updated}
+
+@api_router.delete("/admin/collections/{collection_id}")
+async def delete_collection(collection_id: str, admin: dict = Depends(get_admin_user)):
+    await db.collections.delete_one({"id": collection_id})
+    return {"message": "Collection deleted"}
+
+# ============= Admin Brand Settings =============
+@api_router.get("/admin/brand-settings")
+async def get_brand_settings(admin: dict = Depends(get_admin_user)):
+    settings = await db.settings.find_one({"type": "brand"}, {"_id": 0})
+    if not settings:
+        settings = {
+            "type": "brand",
+            "brand_name": "THE DHEET CLUB",
+            "tagline": "Silent Power",
+            "logo_url": "",
+            "favicon_url": "",
+            "contact_details": [
+                {"id": "contact_1", "type": "email", "value": "support@thedheelclub.com", "label": "Customer Support", "is_visible": True, "display_order": 1},
+                {"id": "contact_2", "type": "phone", "value": "+91 9876543210", "label": "Orders", "is_visible": True, "display_order": 2},
+                {"id": "contact_3", "type": "whatsapp", "value": "+91 9876543210", "label": "WhatsApp Support", "is_visible": True, "display_order": 3}
+            ],
+            "addresses": [
+                {"id": "addr_brand", "type": "brand", "label": "Registered Office", "address_line1": "", "address_line2": "", "city": "", "state": "", "pincode": "", "country": "India", "is_visible": True},
+                {"id": "addr_warehouse", "type": "warehouse", "label": "Warehouse", "address_line1": "", "address_line2": "", "city": "", "state": "", "pincode": "", "country": "India", "is_visible": False},
+                {"id": "addr_return", "type": "return", "label": "Return Address", "address_line1": "", "address_line2": "", "city": "", "state": "", "pincode": "", "country": "India", "is_visible": True}
+            ],
+            "social_links": {
+                "instagram": "",
+                "facebook": "",
+                "twitter": "",
+                "youtube": ""
+            },
+            "business_hours": "Monday - Saturday: 10:00 AM - 7:00 PM IST",
+            "support_email": "support@thedheelclub.com",
+            "support_phone": "+91 9876543210"
+        }
+        await db.settings.insert_one(settings)
+    return settings
+
+@api_router.put("/admin/brand-settings")
+async def update_brand_settings(updates: BrandSettingsUpdate, admin: dict = Depends(get_admin_user)):
+    update_data = {k: v for k, v in updates.dict().items() if v is not None}
+    update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    await db.settings.update_one({"type": "brand"}, {"$set": update_data}, upsert=True)
+    updated = await db.settings.find_one({"type": "brand"}, {"_id": 0})
+    return {"message": "Brand settings updated", "settings": updated}
+
+# Public endpoint for website
+@api_router.get("/brand-info")
+async def get_public_brand_info():
+    settings = await db.settings.find_one({"type": "brand"}, {"_id": 0})
+    if not settings:
+        return {"brand_name": "THE DHEET CLUB", "tagline": "Silent Power"}
+    
+    # Filter only visible contact details and addresses
+    visible_contacts = [c for c in settings.get('contact_details', []) if c.get('is_visible')]
+    visible_addresses = [a for a in settings.get('addresses', []) if a.get('is_visible')]
+    
+    return {
+        "brand_name": settings.get('brand_name'),
+        "tagline": settings.get('tagline'),
+        "logo_url": settings.get('logo_url'),
+        "contact_details": visible_contacts,
+        "addresses": visible_addresses,
+        "social_links": settings.get('social_links', {}),
+        "business_hours": settings.get('business_hours'),
+        "support_email": settings.get('support_email'),
+        "support_phone": settings.get('support_phone')
+    }
 
 # ============= Admin Order Management =============
 @api_router.get("/admin/orders")
@@ -691,6 +1008,7 @@ async def create_return_request(return_req: ReturnRequest, current_user: dict = 
         "user_id": current_user['id'],
         "reason": return_req.reason,
         "images": return_req.images,
+        "items": order.get('items', []),  # Store items for stock restore
         "status": "requested",
         "created_at": datetime.now(timezone.utc).isoformat()
     }
@@ -699,15 +1017,81 @@ async def create_return_request(return_req: ReturnRequest, current_user: dict = 
 
 @api_router.put("/admin/returns/{return_id}")
 async def update_return_status(return_id: str, update: ReturnStatusUpdate, admin: dict = Depends(get_admin_user)):
+    global PRODUCTS_DATA
+    
     update_data = {"status": update.status, "updated_at": datetime.now(timezone.utc).isoformat()}
     if update.admin_notes:
         update_data["admin_notes"] = update.admin_notes
     if update.refund_amount:
         update_data["refund_amount"] = update.refund_amount
     
+    # Auto-restore stock if approved and restore_stock is True
+    if update.status == "approved" and update.restore_stock:
+        return_doc = await db.returns.find_one({"id": return_id}, {"_id": 0})
+        if return_doc and return_doc.get('items'):
+            for item in return_doc['items']:
+                product_id = item.get('product_id')
+                size = item.get('size')
+                quantity = item.get('quantity', 1)
+                
+                if product_id and size:
+                    # Restore stock in DB
+                    await db.products.update_one(
+                        {"id": product_id}, 
+                        {"$inc": {f"stock.{size}": quantity}}
+                    )
+                    
+                    # Update JSON file
+                    for idx, p in enumerate(PRODUCTS_DATA):
+                        if p['id'] == product_id:
+                            PRODUCTS_DATA[idx]['stock'][size] = PRODUCTS_DATA[idx]['stock'].get(size, 0) + quantity
+                            # Update status if was out of stock
+                            if PRODUCTS_DATA[idx].get('status') == 'out_of_stock':
+                                PRODUCTS_DATA[idx]['status'] = 'active'
+                            break
+            
+            with open(PRODUCTS_FILE, 'w') as f:
+                json.dump(PRODUCTS_DATA, f, indent=2)
+            
+            update_data["stock_restored"] = True
+    
     await db.returns.update_one({"id": return_id}, {"$set": update_data})
     updated = await db.returns.find_one({"id": return_id}, {"_id": 0})
     return {"message": "Return updated", "return": updated}
+
+# ============= Admin Coupon Management =============
+@api_router.get("/admin/coupons")
+async def get_coupons(admin: dict = Depends(get_admin_user)):
+    coupons = await db.coupons.find({}, {"_id": 0}).to_list(100)
+    if not coupons:
+        # Create default coupons
+        defaults = [
+            {"id": "coup_dheet10", "code": "DHEET10", "discount_type": "percentage", "discount_value": 10, "min_cart_value": 500, "is_active": True, "used_count": 0},
+            {"id": "coup_flat100", "code": "FLAT100", "discount_type": "flat", "discount_value": 100, "min_cart_value": 1000, "is_active": True, "used_count": 0}
+        ]
+        for c in defaults:
+            await db.coupons.insert_one(c)
+        coupons = defaults
+    return coupons
+
+@api_router.post("/admin/coupons")
+async def create_coupon(coupon: CouponCreate, admin: dict = Depends(get_admin_user)):
+    coup_id = f"coup_{str(uuid.uuid4())[:8]}"
+    coup_doc = {"id": coup_id, **coupon.dict(), "created_at": datetime.now(timezone.utc).isoformat()}
+    await db.coupons.insert_one(coup_doc)
+    return {"message": "Coupon created", "coupon": {k: v for k, v in coup_doc.items() if k != '_id'}}
+
+@api_router.put("/admin/coupons/{coupon_id}")
+async def update_coupon(coupon_id: str, updates: CouponUpdate, admin: dict = Depends(get_admin_user)):
+    update_data = {k: v for k, v in updates.dict().items() if v is not None}
+    await db.coupons.update_one({"id": coupon_id}, {"$set": update_data})
+    updated = await db.coupons.find_one({"id": coupon_id}, {"_id": 0})
+    return {"message": "Coupon updated", "coupon": updated}
+
+@api_router.delete("/admin/coupons/{coupon_id}")
+async def delete_coupon(coupon_id: str, admin: dict = Depends(get_admin_user)):
+    await db.coupons.delete_one({"id": coupon_id})
+    return {"message": "Coupon deleted"}
 
 # ============= Admin Delivery Partners =============
 @api_router.get("/admin/delivery-partners")
@@ -731,6 +1115,12 @@ async def create_delivery_partner(partner: DeliveryPartnerCreate, admin: dict = 
     await db.delivery_partners.insert_one(dp_doc)
     return {"message": "Delivery partner added", "partner": {k: v for k, v in dp_doc.items() if k != '_id'}}
 
+@api_router.put("/admin/delivery-partners/{partner_id}")
+async def update_delivery_partner(partner_id: str, updates: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    await db.delivery_partners.update_one({"id": partner_id}, {"$set": updates})
+    updated = await db.delivery_partners.find_one({"id": partner_id}, {"_id": 0})
+    return {"message": "Delivery partner updated", "partner": updated}
+
 @api_router.delete("/admin/delivery-partners/{partner_id}")
 async def delete_delivery_partner(partner_id: str, admin: dict = Depends(get_admin_user)):
     await db.delivery_partners.delete_one({"id": partner_id})
@@ -741,7 +1131,17 @@ async def delete_delivery_partner(partner_id: str, admin: dict = Depends(get_adm
 async def get_store_settings(admin: dict = Depends(get_admin_user)):
     settings = await db.settings.find_one({"type": "store"}, {"_id": 0})
     if not settings:
-        settings = {"type": "store", "store_name": "THE DHEET CLUB", "cod_enabled": True, "cod_fee": 150, "store_paused": False, "min_order_amount": 0}
+        settings = {
+            "type": "store", 
+            "store_name": "THE DHEET CLUB", 
+            "cod_enabled": True, 
+            "cod_fee": 150, 
+            "store_paused": False, 
+            "min_order_amount": 0,
+            "low_stock_threshold": 5,
+            "enable_reviews": True,
+            "enable_wishlist": True
+        }
         await db.settings.insert_one(settings)
     return settings
 
@@ -951,6 +1351,9 @@ async def verify_payment(payment_data: Dict[str, str], current_user: dict = Depe
         for idx, p in enumerate(PRODUCTS_DATA):
             if p['id'] == product_id:
                 PRODUCTS_DATA[idx]['stock'][size] = max(0, PRODUCTS_DATA[idx]['stock'].get(size, 0) - quantity)
+                # Auto-update status
+                if sum(PRODUCTS_DATA[idx]['stock'].values()) == 0:
+                    PRODUCTS_DATA[idx]['status'] = 'out_of_stock'
                 break
     
     with open(PRODUCTS_FILE, 'w') as f:

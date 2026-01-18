@@ -94,26 +94,28 @@ function App() {
   }, []);
 
   return (
-    <AuthProvider>
-      <CartProvider>
-        <BrowserRouter>
-          <div className="App bg-bone-white text-dheet-black min-h-screen font-manrope">
-            <AppRouter />
-            <Toaster 
-              position="bottom-right" 
-              theme="light"
-              toastOptions={{
-                style: {
-                  background: '#EDE9E2',
-                  color: '#0E0E0E',
-                  border: '1px solid rgba(122, 122, 122, 0.2)',
-                },
-              }}
-            />
-          </div>
-        </BrowserRouter>
-      </CartProvider>
-    </AuthProvider>
+    <HelmetProvider>
+      <AuthProvider>
+        <CartProvider>
+          <BrowserRouter>
+            <div className="App bg-bone-white text-dheet-black min-h-screen font-manrope">
+              <AppRouter />
+              <Toaster 
+                position="bottom-right" 
+                theme="light"
+                toastOptions={{
+                  style: {
+                    background: '#EDE9E2',
+                    color: '#0E0E0E',
+                    border: '1px solid rgba(122, 122, 122, 0.2)',
+                  },
+                }}
+              />
+            </div>
+          </BrowserRouter>
+        </CartProvider>
+      </AuthProvider>
+    </HelmetProvider>
   );
 }
 

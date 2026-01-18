@@ -128,26 +128,28 @@ const Shop = () => {
   };
 
   return (
-    <div className="min-h-screen bg-bone-white pt-24 sm:pt-28 md:pt-32 px-4 md:px-8 pb-16 sm:pb-20 md:pb-24" data-testid="shop-page">
-      <div className="max-w-[1600px] mx-auto">
-        {/* Collection Header */}
-        <div className="mb-8 sm:mb-12 md:mb-16">
-          <h1 className="font-syne font-bold text-3xl sm:text-4xl md:text-5xl lg:text-7xl uppercase tracking-tight mb-2 sm:mb-4 text-dheet-black" data-testid="collection-title">
-            {collectionData.title}
-          </h1>
-          <p className="text-ash-grey text-sm sm:text-base md:text-lg mb-4 sm:mb-6">{collectionData.description}</p>
-          <p className="text-xs sm:text-sm text-ash-grey uppercase tracking-widest">{filteredProducts.length} Products</p>
-        </div>
+    <>
+      <ShopSEO category={currentCollection !== 'all' ? collectionData.title : null} />
+      <div className="min-h-screen bg-bone-white pt-24 sm:pt-28 md:pt-32 px-4 md:px-8 pb-16 sm:pb-20 md:pb-24" data-testid="shop-page">
+        <div className="max-w-[1600px] mx-auto">
+          {/* Collection Header */}
+          <div className="mb-8 sm:mb-12 md:mb-16">
+            <h1 className="font-syne font-bold text-3xl sm:text-4xl md:text-5xl lg:text-7xl uppercase tracking-tight mb-2 sm:mb-4 text-dheet-black" data-testid="collection-title">
+              {collectionData.title}
+            </h1>
+            <p className="text-ash-grey text-sm sm:text-base md:text-lg mb-4 sm:mb-6">{collectionData.description}</p>
+            <p className="text-xs sm:text-sm text-ash-grey uppercase tracking-widest">{filteredProducts.length} Products</p>
+          </div>
 
-        {/* Collection Navigation - Horizontal Scroll on Mobile */}
-        <div className="mb-8 sm:mb-12 pb-6 sm:pb-8 border-b border-ash-grey/20 -mx-4 px-4 sm:mx-0 sm:px-0">
-          <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-2 sm:pb-0 scrollbar-hide">
-            {Object.keys(COLLECTIONS).map((key) => (
-              <Link
-                key={key}
-                to={`/shop?collection=${key}`}
-                className={`whitespace-nowrap text-xs sm:text-sm uppercase tracking-widest transition-colors px-3 py-2 sm:px-0 sm:py-0 rounded sm:rounded-none ${
-                  currentCollection === key
+          {/* Collection Navigation - Horizontal Scroll on Mobile */}
+          <div className="mb-8 sm:mb-12 pb-6 sm:pb-8 border-b border-ash-grey/20 -mx-4 px-4 sm:mx-0 sm:px-0">
+            <div className="flex gap-3 sm:gap-4 overflow-x-auto pb-2 sm:pb-0 scrollbar-hide">
+              {Object.keys(COLLECTIONS).map((key) => (
+                <Link
+                  key={key}
+                  to={`/shop?collection=${key}`}
+                  className={`whitespace-nowrap text-xs sm:text-sm uppercase tracking-widest transition-colors px-3 py-2 sm:px-0 sm:py-0 rounded sm:rounded-none ${
+                    currentCollection === key
                     ? 'text-dheet-black font-bold bg-sand-beige/30 sm:bg-transparent'
                     : 'text-ash-grey hover:text-dheet-black'
                 }`}

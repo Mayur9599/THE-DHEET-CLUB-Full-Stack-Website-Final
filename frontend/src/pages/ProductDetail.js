@@ -96,23 +96,25 @@ const ProductDetail = () => {
   }
 
   return (
-    <div className="min-h-screen bg-bone-white pt-20 sm:pt-24 md:pt-32 px-4 md:px-8 pb-16 sm:pb-20 md:pb-24" data-testid="product-detail-page">
-      <div className="max-w-[1400px] mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 lg:gap-16">
-          {/* Images */}
-          <div>
-            {/* Main Image with Swipe on Mobile */}
-            <div className="relative overflow-hidden aspect-[3/4] bg-sand-beige/20 mb-3 sm:mb-4">
-              <img 
-                src={product.images[currentImage]} 
-                alt={product.name}
-                className="w-full h-full object-cover"
-                data-testid="product-main-image"
-              />
-              
-              {/* Image Navigation Arrows */}
-              {product.images.length > 1 && (
-                <>
+    <>
+      {product && <ProductSEO product={product} />}
+      <div className="min-h-screen bg-bone-white pt-20 sm:pt-24 md:pt-32 px-4 md:px-8 pb-16 sm:pb-20 md:pb-24" data-testid="product-detail-page">
+        <div className="max-w-[1400px] mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 lg:gap-16">
+            {/* Images */}
+            <div>
+              {/* Main Image with Swipe on Mobile */}
+              <div className="relative overflow-hidden aspect-[3/4] bg-sand-beige/20 mb-3 sm:mb-4">
+                <img 
+                  src={product.images[currentImage]} 
+                  alt={product.name}
+                  className="w-full h-full object-cover"
+                  data-testid="product-main-image"
+                />
+                
+                {/* Image Navigation Arrows */}
+                {product.images.length > 1 && (
+                  <>
                   <button
                     onClick={prevImage}
                     className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 bg-bone-white/80 backdrop-blur-sm flex items-center justify-center text-dheet-black hover:bg-bone-white transition-colors"

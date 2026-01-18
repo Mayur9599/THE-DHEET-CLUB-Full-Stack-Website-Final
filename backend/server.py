@@ -1681,12 +1681,24 @@ async def verify_payment(payment_data: Dict[str, str], current_user: dict = Depe
     # Clear cart
     await db.cart.delete_many({"user_id": current_user['id']})
     
+    # Mark cart as converted (for abandoned cart tracking)
+    await db.cart_tracking.update_one(
+        {"user_id": current_user['id']},
+        {"$set": {"converted": True, "converted_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
     # Increment coupon usage if coupon was used
     if order.get('coupon_code'):
         await db.coupons.update_one(
             {"code": order['coupon_code']},
             {"$inc": {"used_count": 1}}
         )
+    
+    # Send order confirmation email
+    email_settings = await db.settings.find_one({"type": "email_notifications"}, {"_id": 0})
+    if not email_settings or email_settings.get('order_confirmation', True):
+        updated_order = await db.orders.find_one({"id": payment_data['order_id']}, {"_id": 0})
+        await send_order_confirmation(updated_order, current_user['email'])
     
     return {"message": "Payment verified", "order_id": payment_data['order_id']}
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
+import { HomeSEO } from '../components/SEO';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -26,8 +27,10 @@ const Home = () => {
   };
 
   return (
-    <div className="min-h-screen bg-bone-white" data-testid="home-page">
-      {/* Hero Section */}
+    <>
+      <HomeSEO />
+      <div className="min-h-screen bg-bone-white" data-testid="home-page">
+        {/* Hero Section */}
       <section className="min-h-screen flex items-center justify-center px-4 sm:px-6 md:px-8 relative overflow-hidden bg-dheet-black text-bone-white" data-testid="hero-section">
         <div className="absolute inset-0 opacity-5" style={{
           backgroundImage: `url(https://images.pexels.com/photos/3451274/pexels-photo-3451274.jpeg)`,

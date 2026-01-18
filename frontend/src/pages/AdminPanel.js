@@ -631,6 +631,11 @@ const AdminPanel = () => {
           />
         )}
 
+        {/* Shiprocket Tab */}
+        {activeTab === 'shiprocket' && (
+          <ShiprocketTab />
+        )}
+
         {/* Settings Tab */}
         {activeTab === 'settings' && (
           <SettingsTab
@@ -644,7 +649,7 @@ const AdminPanel = () => {
 
       {/* Mobile Bottom Navigation */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 bg-dheet-black border-t border-ash-grey/20 flex justify-around py-2 z-50">
-        {tabs.slice(0, 5).map(tab => (
+        {tabs.slice(0, 6).map(tab => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}

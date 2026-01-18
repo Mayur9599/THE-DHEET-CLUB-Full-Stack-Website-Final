@@ -1038,6 +1038,11 @@ async def admin_get_orders(
 
 @api_router.put("/admin/orders/{order_id}")
 async def update_order_status(order_id: str, update: OrderStatusUpdate, admin: dict = Depends(get_admin_user)):
+    old_order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    if not old_order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    old_status = old_order.get('status')
     update_data = {"status": update.status, "updated_at": datetime.now(timezone.utc).isoformat()}
     
     if update.tracking_number:
@@ -1047,8 +1052,33 @@ async def update_order_status(order_id: str, update: OrderStatusUpdate, admin: d
     if update.notes:
         update_data["admin_notes"] = update.notes
     
+    # Add to tracking history
+    if update.status != old_status:
+        tracking_update = {
+            "id": str(uuid.uuid4()),
+            "status": update.status,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "added_by": "admin"
+        }
+        await db.orders.update_one(
+            {"id": order_id},
+            {"$push": {"tracking_history": tracking_update}}
+        )
+    
     await db.orders.update_one({"id": order_id}, {"$set": update_data})
     updated = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    
+    # Send email notification for status changes
+    if update.status != old_status:
+        email_settings = await db.settings.find_one({"type": "email_notifications"}, {"_id": 0})
+        if email_settings:
+            if update.status == 'shipped' and email_settings.get('order_shipped', True):
+                await send_order_status_email(updated, 'shipped', update.tracking_number, update.courier)
+            elif update.status == 'delivered' and email_settings.get('order_delivered', True):
+                await send_order_status_email(updated, 'delivered')
+            elif update.status == 'cancelled' and email_settings.get('order_cancelled', True):
+                await send_order_status_email(updated, 'cancelled')
+    
     return {"message": "Order updated", "order": updated}
 
 # ============= Admin Returns Management =============

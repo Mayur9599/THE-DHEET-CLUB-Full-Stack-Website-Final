@@ -1204,11 +1204,110 @@ const SettingsTab = ({ brandSettings, storeSettings, onSaveBrand, onSaveStore })
   const [brand, setBrand] = useState(brandSettings || {});
   const [store, setStore] = useState(storeSettings || {});
   const [activeSection, setActiveSection] = useState('brand');
+  const [emailSettings, setEmailSettings] = useState({
+    order_confirmation: true,
+    order_shipped: true,
+    order_delivered: true,
+    order_cancelled: true,
+    return_approved: true,
+    return_rejected: true
+  });
+  const [recoverySettings, setRecoverySettings] = useState({
+    enabled: true,
+    first_email_delay_hours: 1,
+    second_email_delay_hours: 24,
+    first_email_coupon_id: null,
+    second_email_coupon_id: null
+  });
+  const [coupons, setCoupons] = useState([]);
+  const [abandonedCarts, setAbandonedCarts] = useState([]);
+  const [loadingSettings, setLoadingSettings] = useState(false);
 
   useEffect(() => {
     if (brandSettings) setBrand(brandSettings);
     if (storeSettings) setStore(storeSettings);
   }, [brandSettings, storeSettings]);
+
+  useEffect(() => {
+    if (activeSection === 'email' || activeSection === 'recovery') {
+      fetchEmailSettings();
+      fetchRecoverySettings();
+      fetchCouponsForRecovery();
+    }
+    if (activeSection === 'recovery') {
+      fetchAbandonedCarts();
+    }
+  }, [activeSection]);
+
+  const fetchEmailSettings = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/email-settings`);
+      setEmailSettings(response.data);
+    } catch (error) {
+      console.error('Failed to fetch email settings:', error);
+    }
+  };
+
+  const fetchRecoverySettings = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/abandoned-cart/settings`);
+      setRecoverySettings(response.data);
+    } catch (error) {
+      console.error('Failed to fetch recovery settings:', error);
+    }
+  };
+
+  const fetchCouponsForRecovery = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/coupons`);
+      setCoupons(response.data.filter(c => c.is_active));
+    } catch (error) {
+      console.error('Failed to fetch coupons:', error);
+    }
+  };
+
+  const fetchAbandonedCarts = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/abandoned-carts`);
+      setAbandonedCarts(response.data);
+    } catch (error) {
+      console.error('Failed to fetch abandoned carts:', error);
+    }
+  };
+
+  const saveEmailSettings = async () => {
+    setLoadingSettings(true);
+    try {
+      await axios.put(`${API}/admin/email-settings`, emailSettings);
+      toast.success('Email settings saved');
+    } catch (error) {
+      toast.error('Failed to save email settings');
+    } finally {
+      setLoadingSettings(false);
+    }
+  };
+
+  const saveRecoverySettings = async () => {
+    setLoadingSettings(true);
+    try {
+      await axios.put(`${API}/admin/abandoned-cart/settings`, recoverySettings);
+      toast.success('Recovery settings saved');
+    } catch (error) {
+      toast.error('Failed to save recovery settings');
+    } finally {
+      setLoadingSettings(false);
+    }
+  };
+
+  const sendRecoveryEmail = async (cartId) => {
+    try {
+      await axios.post(`${API}/admin/abandoned-cart/${cartId}/send-recovery`);
+      toast.success('Recovery email sent');
+      fetchAbandonedCarts();
+    } catch (error) {
+      toast.error('Failed to send recovery email');
+    }
+  };
 
   const updateContact = (index, field, value) => {
     const contacts = [...(brand.contact_details || [])];

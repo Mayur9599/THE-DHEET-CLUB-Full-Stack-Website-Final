@@ -538,6 +538,7 @@ const AdminPanel = () => {
     { id: 'orders', label: 'Orders', icon: ClipboardList },
     { id: 'returns', label: 'Returns', icon: RotateCcw },
     { id: 'coupons', label: 'Coupons', icon: Percent },
+    { id: 'shiprocket', label: 'Shiprocket', icon: Truck },
     { id: 'settings', label: 'Settings', icon: Settings }
   ];
 

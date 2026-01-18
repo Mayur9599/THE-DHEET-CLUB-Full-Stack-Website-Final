@@ -18,6 +18,9 @@ import resend
 import razorpay
 import base64
 import httpx
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from apscheduler.triggers.interval import IntervalTrigger
+import requests
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -43,6 +46,16 @@ SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
 RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', '')
 RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', '')
 razorpay_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
+
+# Shiprocket Config
+SHIPROCKET_EMAIL = os.environ.get('SHIPROCKET_EMAIL', '')
+SHIPROCKET_PASSWORD = os.environ.get('SHIPROCKET_PASSWORD', '')
+SHIPROCKET_BASE_URL = "https://apiv2.shiprocket.in"
+shiprocket_token = None
+shiprocket_token_expiry = None
+
+# APScheduler for background tasks
+scheduler = AsyncIOScheduler()
 
 # Create the main app
 app = FastAPI(title="THE DHEET CLUB API", version="3.0")

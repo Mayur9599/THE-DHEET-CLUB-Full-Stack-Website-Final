@@ -1709,6 +1709,483 @@ async def submit_contact(message: ContactMessage):
     await db.contacts.insert_one(contact_doc)
     return {"message": "Message sent successfully"}
 
+# ============= Email Notification Service =============
+from email_templates import (
+    order_confirmation_email, order_shipped_email, order_delivered_email,
+    abandoned_cart_email, order_status_update_email
+)
+
+async def send_email(to_email: str, subject: str, html_content: str):
+    """Send email using Resend API"""
+    if not resend.api_key or resend.api_key == 'your_resend_api_key_here':
+        logging.warning(f"Resend API key not configured. Email not sent to {to_email}")
+        return False
+    try:
+        params = {
+            "from": SENDER_EMAIL,
+            "to": [to_email],
+            "subject": subject,
+            "html": html_content
+        }
+        resend.Emails.send(params)
+        logging.info(f"Email sent to {to_email}: {subject}")
+        return True
+    except Exception as e:
+        logging.error(f"Failed to send email to {to_email}: {str(e)}")
+        return False
+
+async def send_order_confirmation(order: dict, user_email: str):
+    """Send order confirmation email"""
+    items = []
+    for item in order.get('items', []):
+        product = await db.products.find_one({"id": item['product_id']}, {"_id": 0})
+        items.append({
+            "name": product['name'] if product else item.get('name', 'Product'),
+            "image": product['images'][0] if product and product.get('images') else '',
+            "size": item.get('size', '-'),
+            "quantity": item.get('quantity', 1),
+            "price": item.get('price', 0)
+        })
+    subject, html = order_confirmation_email(order, items)
+    await send_email(user_email, subject, html)
+
+async def send_order_status_email(order: dict, new_status: str, tracking_number: str = None, courier: str = None):
+    """Send order status update email"""
+    user = await db.users.find_one({"id": order['user_id']}, {"_id": 0, "email": 1})
+    if not user:
+        return
+    
+    if new_status == 'shipped' and tracking_number:
+        subject, html = order_shipped_email(order, tracking_number, courier)
+    elif new_status == 'delivered':
+        subject, html = order_delivered_email(order)
+    else:
+        subject, html = order_status_update_email(order, new_status)
+    
+    await send_email(user['email'], subject, html)
+
+# ============= Abandoned Cart Recovery System =============
+class AbandonedCartSettings(BaseModel):
+    enabled: bool = True
+    first_email_delay_hours: int = 1
+    second_email_delay_hours: int = 24
+    first_email_coupon_id: Optional[str] = None
+    second_email_coupon_id: Optional[str] = None
+    email_subject_1hr: str = "You left something behind..."
+    email_subject_24hr: str = "Still thinking about it? Your cart misses you"
+
+@api_router.get("/admin/abandoned-cart/settings")
+async def get_abandoned_cart_settings(admin: dict = Depends(get_admin_user)):
+    """Get abandoned cart recovery settings"""
+    settings = await db.settings.find_one({"type": "abandoned_cart"}, {"_id": 0})
+    if not settings:
+        settings = {
+            "type": "abandoned_cart",
+            "enabled": True,
+            "first_email_delay_hours": 1,
+            "second_email_delay_hours": 24,
+            "first_email_coupon_id": None,
+            "second_email_coupon_id": None,
+            "email_subject_1hr": "You left something behind...",
+            "email_subject_24hr": "Still thinking about it? Your cart misses you"
+        }
+        await db.settings.insert_one(settings)
+    return settings
+
+@api_router.put("/admin/abandoned-cart/settings")
+async def update_abandoned_cart_settings(settings: AbandonedCartSettings, admin: dict = Depends(get_admin_user)):
+    """Update abandoned cart recovery settings"""
+    await db.settings.update_one(
+        {"type": "abandoned_cart"},
+        {"$set": settings.dict()},
+        upsert=True
+    )
+    return {"message": "Settings updated"}
+
+@api_router.get("/admin/abandoned-carts")
+async def get_abandoned_carts(admin: dict = Depends(get_admin_user)):
+    """Get list of abandoned carts"""
+    # Get carts that haven't been updated in 1+ hours and have items
+    cutoff_time = datetime.now(timezone.utc) - timedelta(hours=1)
+    
+    abandoned = await db.cart_tracking.find({
+        "last_activity": {"$lt": cutoff_time.isoformat()},
+        "items_count": {"$gt": 0},
+        "converted": False
+    }, {"_id": 0}).sort("last_activity", -1).to_list(100)
+    
+    # Enrich with user info
+    for cart in abandoned:
+        user = await db.users.find_one({"id": cart.get('user_id')}, {"_id": 0, "name": 1, "email": 1})
+        cart['user'] = user
+    
+    return abandoned
+
+@api_router.post("/admin/abandoned-cart/{cart_id}/send-recovery")
+async def send_recovery_email_manual(cart_id: str, admin: dict = Depends(get_admin_user)):
+    """Manually trigger recovery email for a specific cart"""
+    cart = await db.cart_tracking.find_one({"id": cart_id}, {"_id": 0})
+    if not cart:
+        raise HTTPException(status_code=404, detail="Cart not found")
+    
+    user = await db.users.find_one({"id": cart['user_id']}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Get cart items with product details
+    cart_items = []
+    for item in cart.get('items', []):
+        product = await db.products.find_one({"id": item['product_id']}, {"_id": 0})
+        if product:
+            cart_items.append({
+                "name": product['name'],
+                "image": product['images'][0] if product.get('images') else '',
+                "size": item.get('size', '-'),
+                "quantity": item.get('quantity', 1),
+                "price": product['price']
+            })
+    
+    # Get recovery settings and coupon
+    settings = await db.settings.find_one({"type": "abandoned_cart"}, {"_id": 0})
+    coupon = None
+    if settings and settings.get('second_email_coupon_id'):
+        coupon = await db.coupons.find_one({"id": settings['second_email_coupon_id']}, {"_id": 0})
+    
+    subject, html = abandoned_cart_email(user, cart_items, {"is_24hr_email": True, "coupon": coupon})
+    success = await send_email(user['email'], subject, html)
+    
+    if success:
+        await db.cart_tracking.update_one(
+            {"id": cart_id},
+            {"$set": {"recovery_email_sent": datetime.now(timezone.utc).isoformat()}}
+        )
+        return {"message": "Recovery email sent"}
+    else:
+        raise HTTPException(status_code=500, detail="Failed to send email")
+
+# Track cart activity for abandonment detection
+@api_router.post("/cart/track-activity")
+async def track_cart_activity(authorization: str = Header(None)):
+    """Track cart activity for abandonment detection"""
+    if not authorization:
+        return {"status": "ok"}
+    
+    try:
+        token = authorization.replace("Bearer ", "")
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        user_id = payload.get('user_id')
+        if not user_id:
+            return {"status": "ok"}
+        
+        # Get user's cart
+        cart_items = await db.cart.find({"user_id": user_id}, {"_id": 0}).to_list(100)
+        
+        # Update or create cart tracking record
+        await db.cart_tracking.update_one(
+            {"user_id": user_id},
+            {
+                "$set": {
+                    "user_id": user_id,
+                    "last_activity": datetime.now(timezone.utc).isoformat(),
+                    "items_count": len(cart_items),
+                    "items": [{"product_id": i['product_id'], "size": i['size'], "quantity": i['quantity']} for i in cart_items],
+                    "converted": False
+                },
+                "$setOnInsert": {"id": str(uuid.uuid4()), "created_at": datetime.now(timezone.utc).isoformat()}
+            },
+            upsert=True
+        )
+        return {"status": "ok"}
+    except Exception as e:
+        logging.error(f"Cart tracking error: {str(e)}")
+        return {"status": "ok"}
+
+# Background task to process abandoned carts
+async def process_abandoned_carts():
+    """Background task to send abandoned cart emails"""
+    settings = await db.settings.find_one({"type": "abandoned_cart"}, {"_id": 0})
+    if not settings or not settings.get('enabled', True):
+        return
+    
+    now = datetime.now(timezone.utc)
+    first_delay = timedelta(hours=settings.get('first_email_delay_hours', 1))
+    second_delay = timedelta(hours=settings.get('second_email_delay_hours', 24))
+    
+    # Find carts for first email (1 hour abandoned, no email sent)
+    first_cutoff = (now - first_delay).isoformat()
+    first_email_carts = await db.cart_tracking.find({
+        "last_activity": {"$lt": first_cutoff},
+        "items_count": {"$gt": 0},
+        "converted": False,
+        "first_email_sent": {"$exists": False}
+    }, {"_id": 0}).to_list(50)
+    
+    for cart in first_email_carts:
+        user = await db.users.find_one({"id": cart['user_id']}, {"_id": 0})
+        if not user:
+            continue
+        
+        cart_items = []
+        for item in cart.get('items', []):
+            product = await db.products.find_one({"id": item['product_id']}, {"_id": 0})
+            if product:
+                cart_items.append({
+                    "name": product['name'],
+                    "image": product['images'][0] if product.get('images') else '',
+                    "size": item.get('size', '-'),
+                    "quantity": item.get('quantity', 1),
+                    "price": product['price']
+                })
+        
+        if cart_items:
+            coupon = None
+            if settings.get('first_email_coupon_id'):
+                coupon = await db.coupons.find_one({"id": settings['first_email_coupon_id']}, {"_id": 0})
+            
+            subject, html = abandoned_cart_email(user, cart_items, {"is_24hr_email": False, "coupon": coupon})
+            if await send_email(user['email'], subject, html):
+                await db.cart_tracking.update_one(
+                    {"id": cart['id']},
+                    {"$set": {"first_email_sent": now.isoformat()}}
+                )
+    
+    # Find carts for second email (24 hours abandoned, first email sent, no second)
+    second_cutoff = (now - second_delay).isoformat()
+    second_email_carts = await db.cart_tracking.find({
+        "last_activity": {"$lt": second_cutoff},
+        "items_count": {"$gt": 0},
+        "converted": False,
+        "first_email_sent": {"$exists": True},
+        "second_email_sent": {"$exists": False}
+    }, {"_id": 0}).to_list(50)
+    
+    for cart in second_email_carts:
+        user = await db.users.find_one({"id": cart['user_id']}, {"_id": 0})
+        if not user:
+            continue
+        
+        cart_items = []
+        for item in cart.get('items', []):
+            product = await db.products.find_one({"id": item['product_id']}, {"_id": 0})
+            if product:
+                cart_items.append({
+                    "name": product['name'],
+                    "image": product['images'][0] if product.get('images') else '',
+                    "size": item.get('size', '-'),
+                    "quantity": item.get('quantity', 1),
+                    "price": product['price']
+                })
+        
+        if cart_items:
+            coupon = None
+            if settings.get('second_email_coupon_id'):
+                coupon = await db.coupons.find_one({"id": settings['second_email_coupon_id']}, {"_id": 0})
+            
+            subject, html = abandoned_cart_email(user, cart_items, {"is_24hr_email": True, "coupon": coupon})
+            if await send_email(user['email'], subject, html):
+                await db.cart_tracking.update_one(
+                    {"id": cart['id']},
+                    {"$set": {"second_email_sent": now.isoformat()}}
+                )
+
+# ============= Email Notification Settings (Admin) =============
+class EmailNotificationSettings(BaseModel):
+    order_confirmation: bool = True
+    order_shipped: bool = True
+    order_delivered: bool = True
+    order_cancelled: bool = True
+    return_approved: bool = True
+    return_rejected: bool = True
+
+@api_router.get("/admin/email-settings")
+async def get_email_settings(admin: dict = Depends(get_admin_user)):
+    """Get email notification settings"""
+    settings = await db.settings.find_one({"type": "email_notifications"}, {"_id": 0})
+    if not settings:
+        settings = {
+            "type": "email_notifications",
+            "order_confirmation": True,
+            "order_shipped": True,
+            "order_delivered": True,
+            "order_cancelled": True,
+            "return_approved": True,
+            "return_rejected": True
+        }
+        await db.settings.insert_one(settings)
+    return settings
+
+@api_router.put("/admin/email-settings")
+async def update_email_settings(settings: EmailNotificationSettings, admin: dict = Depends(get_admin_user)):
+    """Update email notification settings"""
+    await db.settings.update_one(
+        {"type": "email_notifications"},
+        {"$set": settings.dict()},
+        upsert=True
+    )
+    return {"message": "Email settings updated"}
+
+# ============= Delivery Partner System (Enhanced) =============
+class DeliveryStatusUpdate(BaseModel):
+    status: str
+    location: Optional[str] = None
+    description: Optional[str] = None
+    timestamp: Optional[str] = None
+
+@api_router.get("/admin/tracking-statuses")
+async def get_tracking_statuses(admin: dict = Depends(get_admin_user)):
+    """Get customizable tracking status stages"""
+    statuses = await db.settings.find_one({"type": "tracking_statuses"}, {"_id": 0})
+    if not statuses:
+        statuses = {
+            "type": "tracking_statuses",
+            "stages": [
+                {"id": "order_placed", "label": "Order Placed", "description": "Your order has been placed", "order": 1},
+                {"id": "confirmed", "label": "Order Confirmed", "description": "Your order is confirmed", "order": 2},
+                {"id": "processing", "label": "Processing", "description": "Your order is being prepared", "order": 3},
+                {"id": "shipped", "label": "Shipped", "description": "Your order has been shipped", "order": 4},
+                {"id": "in_transit", "label": "In Transit", "description": "Your order is on the way", "order": 5},
+                {"id": "out_for_delivery", "label": "Out for Delivery", "description": "Your order is out for delivery", "order": 6},
+                {"id": "delivered", "label": "Delivered", "description": "Your order has been delivered", "order": 7}
+            ]
+        }
+        await db.settings.insert_one(statuses)
+    return statuses
+
+@api_router.put("/admin/tracking-statuses")
+async def update_tracking_statuses(stages: List[Dict], admin: dict = Depends(get_admin_user)):
+    """Update customizable tracking status stages"""
+    await db.settings.update_one(
+        {"type": "tracking_statuses"},
+        {"$set": {"stages": stages}},
+        upsert=True
+    )
+    return {"message": "Tracking statuses updated"}
+
+@api_router.post("/admin/orders/{order_id}/tracking-update")
+async def add_tracking_update(order_id: str, update: DeliveryStatusUpdate, admin: dict = Depends(get_admin_user)):
+    """Add a tracking update to an order"""
+    order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    tracking_update = {
+        "id": str(uuid.uuid4()),
+        "status": update.status,
+        "location": update.location,
+        "description": update.description,
+        "timestamp": update.timestamp or datetime.now(timezone.utc).isoformat(),
+        "added_by": "admin"
+    }
+    
+    # Add to tracking history
+    await db.orders.update_one(
+        {"id": order_id},
+        {
+            "$push": {"tracking_history": tracking_update},
+            "$set": {"last_tracking_update": tracking_update['timestamp']}
+        }
+    )
+    
+    # Send email notification if status is significant
+    email_settings = await db.settings.find_one({"type": "email_notifications"}, {"_id": 0})
+    if email_settings:
+        if update.status == 'shipped' and email_settings.get('order_shipped', True):
+            await send_order_status_email(order, 'shipped', order.get('tracking_number'), order.get('courier'))
+        elif update.status == 'delivered' and email_settings.get('order_delivered', True):
+            await send_order_status_email(order, 'delivered')
+    
+    return {"message": "Tracking update added", "update": tracking_update}
+
+@api_router.get("/admin/orders/{order_id}/tracking-history")
+async def get_tracking_history(order_id: str, admin: dict = Depends(get_admin_user)):
+    """Get full tracking history for an order"""
+    order = await db.orders.find_one({"id": order_id}, {"_id": 0, "tracking_history": 1, "tracking_number": 1, "courier": 1})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    return order
+
+# ============= SEO & Sitemap =============
+from fastapi.responses import Response
+
+@api_router.get("/sitemap.xml")
+async def generate_sitemap():
+    """Generate dynamic sitemap.xml"""
+    base_url = os.environ.get('FRONTEND_URL', 'https://dheet-club.preview.emergentagent.com')
+    
+    # Static pages
+    static_pages = [
+        {"loc": "/", "priority": "1.0", "changefreq": "daily"},
+        {"loc": "/shop", "priority": "0.9", "changefreq": "daily"},
+        {"loc": "/about", "priority": "0.7", "changefreq": "monthly"},
+        {"loc": "/contact", "priority": "0.6", "changefreq": "monthly"},
+        {"loc": "/track", "priority": "0.5", "changefreq": "weekly"},
+        {"loc": "/privacy", "priority": "0.3", "changefreq": "yearly"},
+        {"loc": "/terms", "priority": "0.3", "changefreq": "yearly"},
+        {"loc": "/shipping", "priority": "0.4", "changefreq": "monthly"},
+        {"loc": "/returns", "priority": "0.4", "changefreq": "monthly"},
+    ]
+    
+    # Get all active products
+    products = await db.products.find({"status": "active"}, {"_id": 0, "id": 1, "updated_at": 1}).to_list(1000)
+    
+    # Get all active categories
+    categories = await db.categories.find({"is_active": True}, {"_id": 0, "name": 1}).to_list(100)
+    
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    
+    xml_content = '<?xml version="1.0" encoding="UTF-8"?>\n'
+    xml_content += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    
+    # Add static pages
+    for page in static_pages:
+        xml_content += f'''  <url>
+    <loc>{base_url}{page["loc"]}</loc>
+    <lastmod>{now}</lastmod>
+    <changefreq>{page["changefreq"]}</changefreq>
+    <priority>{page["priority"]}</priority>
+  </url>\n'''
+    
+    # Add category pages
+    for cat in categories:
+        xml_content += f'''  <url>
+    <loc>{base_url}/shop?category={cat["name"].replace(" ", "%20")}</loc>
+    <lastmod>{now}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>\n'''
+    
+    # Add product pages
+    for product in products:
+        last_mod = product.get('updated_at', now)
+        if isinstance(last_mod, str) and 'T' in last_mod:
+            last_mod = last_mod.split('T')[0]
+        xml_content += f'''  <url>
+    <loc>{base_url}/product/{product["id"]}</loc>
+    <lastmod>{last_mod}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>\n'''
+    
+    xml_content += '</urlset>'
+    
+    return Response(content=xml_content, media_type="application/xml")
+
+@api_router.get("/robots.txt")
+async def robots_txt():
+    """Generate robots.txt"""
+    base_url = os.environ.get('FRONTEND_URL', 'https://dheet-club.preview.emergentagent.com')
+    content = f"""User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /checkout
+Disallow: /dashboard
+Disallow: /cart
+Disallow: /auth
+
+Sitemap: {base_url}/api/sitemap.xml
+"""
+    return Response(content=content, media_type="text/plain")
+
 # ============= CORS & App Setup =============
 app.add_middleware(
     CORSMiddleware,

@@ -206,10 +206,10 @@ class TestAdminCouponCRUD:
         assert delete_response.status_code == 200
         print(f"SUCCESS: Deleted coupon {unique_code}")
         
-        # Verify it's gone
+        # Verify it's gone by checking coupon codes
         list_response = requests.get(f"{BASE_URL}/api/admin/coupons", headers=self.headers)
-        coupon_ids = [c['id'] for c in list_response.json()]
-        assert coupon_id not in coupon_ids
+        coupon_codes = [c['code'] for c in list_response.json()]
+        assert unique_code not in coupon_codes
         print("SUCCESS: Coupon no longer in list")
 
 

@@ -1337,10 +1337,10 @@ const SettingsTab = ({ brandSettings, storeSettings, onSaveBrand, onSaveStore })
       <h2 className="font-syne font-bold text-xl md:text-2xl uppercase">Settings</h2>
       
       {/* Section Tabs */}
-      <div className="flex gap-4 border-b border-ash-grey/20">
-        {['brand', 'store', 'contact', 'addresses'].map(section => (
-          <button key={section} onClick={() => setActiveSection(section)} className={`pb-3 px-2 text-sm uppercase ${activeSection === section ? 'text-bone-white border-b-2 border-bone-white' : 'text-ash-grey'}`}>
-            {section}
+      <div className="flex gap-4 border-b border-ash-grey/20 overflow-x-auto">
+        {['brand', 'store', 'contact', 'addresses', 'email', 'recovery'].map(section => (
+          <button key={section} onClick={() => setActiveSection(section)} className={`pb-3 px-2 text-sm uppercase whitespace-nowrap ${activeSection === section ? 'text-bone-white border-b-2 border-bone-white' : 'text-ash-grey'}`}>
+            {section === 'recovery' ? 'Cart Recovery' : section}
           </button>
         ))}
       </div>

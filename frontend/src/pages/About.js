@@ -4,15 +4,15 @@ const About = () => {
   return (
     <div className="min-h-screen bg-bone-white pt-32 px-4 md:px-8 pb-24" data-testid="about-page">
       <div className="max-w-4xl mx-auto">
+        {/* Brand Logo - Original Colors, No Effects */}
         <div className="mb-24 text-center">
           <img 
-            src="https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/g7hyzqnb_The%20Dheet%20Club%20Icon.png" 
+            src="https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png" 
             alt="THE DHEET CLUB" 
-            className="h-24 w-24 object-contain mx-auto mb-12 opacity-60"
+            className="w-[120px] sm:w-[150px] md:w-[180px] lg:w-[200px] h-auto object-contain mx-auto mb-8"
+            style={{ filter: 'none' }}
+            data-testid="about-logo"
           />
-          <h1 className="font-syne font-extrabold text-6xl md:text-8xl uppercase tracking-tighter leading-[0.9] mb-8 text-dheet-black" data-testid="about-title">
-            THE DHEET<br/>CLUB
-          </h1>
           <p className="text-xl md:text-2xl text-ash-grey uppercase tracking-[0.3em] font-medium">
             Silent Power
           </p>

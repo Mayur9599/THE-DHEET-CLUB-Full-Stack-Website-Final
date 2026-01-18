@@ -16,7 +16,7 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
 
 ---
 
-## COMPREHENSIVE FEATURE AUDIT (January 2026)
+## COMPREHENSIVE FEATURE STATUS
 
 ### 1️⃣ DELIVERY PARTNER INTEGRATION ✅
 | Feature | Status | Notes |
@@ -113,14 +113,24 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
 | Visibility toggle | ✅ | Per address |
 | Full address fields | ✅ | Line 1, 2, City, State, Pincode, Country |
 
-### 🔟 COUPON MANAGEMENT ✅
+### 🔟 COUPON MANAGEMENT ✅ (FULLY IMPLEMENTED - Jan 18, 2026)
 | Feature | Status | Notes |
 |---------|--------|-------|
 | Percentage discounts | ✅ | e.g., DHEET10 = 10% off |
 | Flat discounts | ✅ | e.g., FLAT100 = ₹100 off |
+| Maximum discount cap | ✅ | For percentage coupons |
 | Minimum cart value | ✅ | Configurable |
+| Usage limits (total) | ✅ | Max total uses |
+| Usage limits (per user) | ✅ | Max uses per customer |
+| Validity period | ✅ | Start/end date & time |
+| First order only | ✅ | Toggle restriction |
 | Enable/disable coupons | ✅ | Active toggle |
-| Admin CRUD | ✅ | Inventory → Coupons |
+| Admin CRUD | ✅ | Full create/edit/delete |
+| Filter by status | ✅ | All, Active, Scheduled, Expired, Disabled, Exhausted |
+| Usage analytics | ✅ | Total uses, total discount given |
+| Cart coupon application | ✅ | Real-time discount calculation |
+| Case-insensitive codes | ✅ | AUTO-UPPERCASE |
+| Auto-generate codes | ✅ | Random code generation |
 
 ---
 
@@ -131,7 +141,7 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
 2. **Products** - Full CRUD, images, stock, filters
 3. **Orders** - Order list, status updates, tracking
 4. **Returns** - Return requests, approve/reject, stock restore
-5. **Inventory** - Categories, Collections, Sizes, Coupons
+5. **Coupons** - Full coupon management with analytics
 6. **Settings** - Brand, Store, Contact, Addresses
 
 ### Mobile-First
@@ -144,7 +154,7 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
 ## Customer-Facing Features
 
 ### Pages
-- **Home** - Hero, Featured, Bestsellers
+- **Home** - Hero, Featured, Bestsellers (Header overlap fixed Jan 18, 2026)
 - **Shop** - Category filters, product grid
 - **Product Detail** - Images, sizes, add to cart
 - **Cart** - Coupon application, quantity controls
@@ -153,7 +163,8 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
 - **Track Order** - Public tracking page
 - **Dashboard** - Order history with tracking
 - **Contact** - Dynamic contact details
-- **About, Policies** - Static pages
+- **About** - Brand logo and philosophy (Logo verified Jan 18, 2026)
+- **Policies** - Static pages
 
 ---
 
@@ -165,6 +176,7 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
 - `GET /api/categories` - Active categories
 - `GET /api/track/{order_id}` - Public tracking
 - `GET /api/brand-info` - Visible contact details & social links
+- `POST /api/apply-coupon` - Validate and apply coupon
 
 ### Authentication
 - `POST /api/auth/register`
@@ -180,7 +192,7 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
 - Sizes: Full CRUD
 - Orders: GET + PUT (status/tracking)
 - Returns: GET + PUT (approve/reject)
-- Coupons: Full CRUD
+- Coupons: Full CRUD + `GET /admin/coupons/{id}/analytics`
 - Delivery Partners: Full CRUD
 - Brand Settings: GET + PUT
 - Store Settings: GET + PUT
@@ -194,16 +206,27 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
 ---
 
 ## Testing
-- **Test Reports:** `/app/test_reports/iteration_5.json`
-- **Backend Tests:** 30+ passing
+- **Test Reports:** `/app/test_reports/iteration_6.json`
+- **Backend Tests:** 20/20 passing (Coupon system)
+- **Previous Tests:** 30/30 passing (Admin Panel V2)
 - **UI Verified:** All tabs functional
 
 ---
 
 ## Last Updated
-January 17, 2026
+January 18, 2026
 
 ## Change Log
+- **Jan 18, 2026 (UI Fixes & Coupon System Completion):**
+  - Fixed Home page header overlap on desktop (pt-16 md:pt-20 padding)
+  - Verified About page logo displays correctly (filter: none)
+  - Completed Coupon Management System:
+    - Admin CRUD with all fields (limits, dates, restrictions)
+    - Filter by status (All, Active, Scheduled, Expired, Disabled, Exhausted)
+    - Cart coupon application with real-time discount
+    - 20/20 backend tests passing
+  - Created comprehensive test suite `/app/tests/test_coupon_system.py`
+
 - **Jan 17, 2026 (Audit & Enhancement):**
   - Added public Track Order page (/track, /track/:orderId)
   - Enhanced Order Confirmation with tracking info
@@ -227,9 +250,23 @@ January 17, 2026
 
 ---
 
-## Scalability Notes
-- MongoDB-backed (supports 1000+ products)
-- No hard-coded data
-- All settings admin-editable
-- Automatic stock management
-- Generic courier API support
+## Upcoming Tasks (P1)
+- Full SEO Implementation across all pages
+- Delivery Partner API Integration (connect to actual courier APIs)
+- Order Tracking Notifications (Email/WhatsApp)
+
+## Future Tasks (P2)
+- Admin Dashboard low-stock notifications UI
+- Refactoring: Break down `server.py` (~1700 lines) into modular routers
+- Refactoring: Break down `AdminPanel.js` into smaller tab components
+
+---
+
+## Project Health
+- **Working:** All core e-commerce features functional
+- **Mocked:** Razorpay uses test credentials, Delivery partner tracking is generic (not connected to live APIs)
+
+## 3rd Party Integrations
+- **Razorpay:** Payment processing (test mode)
+- **Google Auth (Emergent-managed):** Social login
+- **Resend:** Email service (configured but not extensively used)

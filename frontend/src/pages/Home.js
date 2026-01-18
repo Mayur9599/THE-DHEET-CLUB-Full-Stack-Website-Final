@@ -35,7 +35,7 @@ const Home = () => {
           backgroundPosition: 'center'
         }} />
         
-        <div className="relative z-10 text-center max-w-5xl mx-auto w-full pt-20 md:pt-0">
+        <div className="relative z-10 text-center max-w-5xl mx-auto w-full pt-16 md:pt-20">
           <h1 className="font-syne font-extrabold text-3xl sm:text-4xl md:text-6xl lg:text-8xl uppercase tracking-tighter leading-[0.9] mb-4 sm:mb-6" data-testid="hero-title">
             Premium<br/>T-Shirts for Men
           </h1>

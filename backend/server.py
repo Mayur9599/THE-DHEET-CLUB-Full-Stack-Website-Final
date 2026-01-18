@@ -2053,7 +2053,8 @@ async def get_email_settings(admin: dict = Depends(get_admin_user)):
             "return_approved": True,
             "return_rejected": True
         }
-        await db.settings.insert_one(settings)
+        await db.settings.insert_one(dict(settings))
+        settings = await db.settings.find_one({"type": "email_notifications"}, {"_id": 0})
     return settings
 
 @api_router.put("/admin/email-settings")

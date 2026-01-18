@@ -178,7 +178,8 @@ const Home = () => {
           </Link>
         </div>
       </section>
-    </div>
+      </div>
+    </>
   );
 };
 

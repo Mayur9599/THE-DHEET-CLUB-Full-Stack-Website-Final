@@ -1487,6 +1487,130 @@ const SettingsTab = ({ brandSettings, storeSettings, onSaveBrand, onSaveStore })
           <button onClick={() => onSaveBrand(brand)} className="bg-bone-white text-dheet-black px-6 py-3 text-sm font-bold uppercase hover:bg-sand-beige">Save Addresses</button>
         </div>
       )}
+
+      {/* Email Notification Settings */}
+      {activeSection === 'email' && (
+        <div className="space-y-6">
+          <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+            <h3 className="font-bold text-lg mb-4">Order Email Notifications</h3>
+            <p className="text-sm text-ash-grey mb-4">Configure which emails are sent automatically when order status changes.</p>
+            <div className="space-y-3">
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" checked={emailSettings.order_confirmation} onChange={(e) => setEmailSettings({ ...emailSettings, order_confirmation: e.target.checked })} className="w-4 h-4 accent-bone-white" />
+                <span className="text-sm">Order Confirmation Email</span>
+                <span className="text-xs text-ash-grey ml-auto">Sent when order is placed</span>
+              </label>
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" checked={emailSettings.order_shipped} onChange={(e) => setEmailSettings({ ...emailSettings, order_shipped: e.target.checked })} className="w-4 h-4 accent-bone-white" />
+                <span className="text-sm">Order Shipped Email</span>
+                <span className="text-xs text-ash-grey ml-auto">Sent when order is shipped</span>
+              </label>
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" checked={emailSettings.order_delivered} onChange={(e) => setEmailSettings({ ...emailSettings, order_delivered: e.target.checked })} className="w-4 h-4 accent-bone-white" />
+                <span className="text-sm">Order Delivered Email</span>
+                <span className="text-xs text-ash-grey ml-auto">Sent when order is delivered</span>
+              </label>
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" checked={emailSettings.order_cancelled} onChange={(e) => setEmailSettings({ ...emailSettings, order_cancelled: e.target.checked })} className="w-4 h-4 accent-bone-white" />
+                <span className="text-sm">Order Cancelled Email</span>
+                <span className="text-xs text-ash-grey ml-auto">Sent when order is cancelled</span>
+              </label>
+            </div>
+          </div>
+          <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+            <h3 className="font-bold text-lg mb-4">Return Email Notifications</h3>
+            <div className="space-y-3">
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" checked={emailSettings.return_approved} onChange={(e) => setEmailSettings({ ...emailSettings, return_approved: e.target.checked })} className="w-4 h-4 accent-bone-white" />
+                <span className="text-sm">Return Approved Email</span>
+              </label>
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" checked={emailSettings.return_rejected} onChange={(e) => setEmailSettings({ ...emailSettings, return_rejected: e.target.checked })} className="w-4 h-4 accent-bone-white" />
+                <span className="text-sm">Return Rejected Email</span>
+              </label>
+            </div>
+          </div>
+          <button onClick={saveEmailSettings} disabled={loadingSettings} className="bg-bone-white text-dheet-black px-6 py-3 text-sm font-bold uppercase hover:bg-sand-beige disabled:opacity-50">
+            {loadingSettings ? 'Saving...' : 'Save Email Settings'}
+          </button>
+        </div>
+      )}
+
+      {/* Abandoned Cart Recovery */}
+      {activeSection === 'recovery' && (
+        <div className="space-y-6">
+          <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-bold text-lg">Abandoned Cart Recovery</h3>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={recoverySettings.enabled} onChange={(e) => setRecoverySettings({ ...recoverySettings, enabled: e.target.checked })} className="w-4 h-4 accent-bone-white" />
+                <span className="text-sm">Enabled</span>
+              </label>
+            </div>
+            <p className="text-sm text-ash-grey mb-4">Automatically send recovery emails to customers who abandon their cart.</p>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label className="block text-xs text-ash-grey uppercase mb-2">First Email Delay (Hours)</label>
+                <input type="number" value={recoverySettings.first_email_delay_hours} onChange={(e) => setRecoverySettings({ ...recoverySettings, first_email_delay_hours: parseInt(e.target.value) || 1 })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+              </div>
+              <div>
+                <label className="block text-xs text-ash-grey uppercase mb-2">Second Email Delay (Hours)</label>
+                <input type="number" value={recoverySettings.second_email_delay_hours} onChange={(e) => setRecoverySettings({ ...recoverySettings, second_email_delay_hours: parseInt(e.target.value) || 24 })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs text-ash-grey uppercase mb-2">Coupon for 1st Email (Optional)</label>
+                <select value={recoverySettings.first_email_coupon_id || ''} onChange={(e) => setRecoverySettings({ ...recoverySettings, first_email_coupon_id: e.target.value || null })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white">
+                  <option value="">No Coupon</option>
+                  {coupons.map(c => (
+                    <option key={c.id} value={c.id}>{c.code} - {c.discount_type === 'percentage' ? `${c.discount_value}%` : `₹${c.discount_value}`} off</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-ash-grey uppercase mb-2">Coupon for 2nd Email (Optional)</label>
+                <select value={recoverySettings.second_email_coupon_id || ''} onChange={(e) => setRecoverySettings({ ...recoverySettings, second_email_coupon_id: e.target.value || null })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white">
+                  <option value="">No Coupon</option>
+                  {coupons.map(c => (
+                    <option key={c.id} value={c.id}>{c.code} - {c.discount_type === 'percentage' ? `${c.discount_value}%` : `₹${c.discount_value}`} off</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+          
+          <button onClick={saveRecoverySettings} disabled={loadingSettings} className="bg-bone-white text-dheet-black px-6 py-3 text-sm font-bold uppercase hover:bg-sand-beige disabled:opacity-50">
+            {loadingSettings ? 'Saving...' : 'Save Recovery Settings'}
+          </button>
+
+          {/* Abandoned Carts List */}
+          <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+            <h3 className="font-bold text-lg mb-4">Abandoned Carts ({abandonedCarts.length})</h3>
+            {abandonedCarts.length === 0 ? (
+              <p className="text-sm text-ash-grey">No abandoned carts found.</p>
+            ) : (
+              <div className="space-y-3">
+                {abandonedCarts.slice(0, 10).map(cart => (
+                  <div key={cart.id} className="flex items-center justify-between bg-dheet-black/50 p-3 border border-ash-grey/20">
+                    <div>
+                      <p className="font-medium">{cart.user?.name || cart.user?.email || 'Unknown User'}</p>
+                      <p className="text-xs text-ash-grey">{cart.items_count} items • Last active: {new Date(cart.last_activity).toLocaleString()}</p>
+                      {cart.first_email_sent && <span className="text-xs text-yellow-400">1st email sent</span>}
+                      {cart.second_email_sent && <span className="text-xs text-green-400 ml-2">2nd email sent</span>}
+                    </div>
+                    <button onClick={() => sendRecoveryEmail(cart.id)} className="text-xs bg-bone-white text-dheet-black px-3 py-2 hover:bg-sand-beige">
+                      Send Recovery
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

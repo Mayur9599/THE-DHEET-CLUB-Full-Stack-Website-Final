@@ -2243,6 +2243,505 @@ Sitemap: {base_url}/api/sitemap.xml
 """
     return Response(content=content, media_type="text/plain")
 
+# ============= Shiprocket Integration =============
+class ShiprocketService:
+    """Service class for Shiprocket API integration"""
+    
+    def __init__(self):
+        self.base_url = SHIPROCKET_BASE_URL
+        self.email = SHIPROCKET_EMAIL
+        self.password = SHIPROCKET_PASSWORD
+        self.token = None
+        self.token_expiry = None
+    
+    def get_auth_token(self) -> str:
+        """Get or refresh Shiprocket auth token (valid for 240 hours)"""
+        if self.token and self.token_expiry and datetime.now(timezone.utc) < self.token_expiry:
+            return self.token
+        
+        if not self.email or not self.password:
+            raise HTTPException(status_code=500, detail="Shiprocket credentials not configured")
+        
+        try:
+            response = requests.post(
+                f"{self.base_url}/v1/external/auth/login",
+                json={"email": self.email, "password": self.password},
+                timeout=10
+            )
+            response.raise_for_status()
+            data = response.json()
+            self.token = data.get("token")
+            self.token_expiry = datetime.now(timezone.utc) + timedelta(hours=230)
+            return self.token
+        except Exception as e:
+            logging.error(f"Shiprocket auth failed: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Shiprocket auth failed: {str(e)}")
+    
+    def get_headers(self) -> Dict[str, str]:
+        """Get request headers with auth token"""
+        token = self.get_auth_token()
+        return {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json"
+        }
+    
+    def get_courier_serviceability(self, pickup_postcode: str, delivery_postcode: str, weight: float = 1.0, cod: int = 1) -> List[Dict]:
+        """Get available couriers and rates for a shipment"""
+        try:
+            response = requests.get(
+                f"{self.base_url}/v1/external/courier/serviceability/",
+                params={"pickup_postcode": pickup_postcode, "delivery_postcode": delivery_postcode, "weight": weight, "cod": cod},
+                headers=self.get_headers(),
+                timeout=10
+            )
+            response.raise_for_status()
+            return response.json().get("data", {}).get("available_courier_companies", [])
+        except Exception as e:
+            logging.error(f"Shiprocket courier check failed: {str(e)}")
+            return []
+    
+    def create_order(self, order_data: Dict) -> Dict:
+        """Create a new order in Shiprocket"""
+        payload = {
+            "order_id": order_data.get("order_id"),
+            "order_date": order_data.get("order_date", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")),
+            "pickup_location": order_data.get("pickup_location", "Primary"),
+            "billing_customer_name": order_data.get("customer_name"),
+            "billing_last_name": order_data.get("customer_last_name", ""),
+            "billing_address": order_data.get("address"),
+            "billing_city": order_data.get("city"),
+            "billing_pincode": order_data.get("postal_code"),
+            "billing_state": order_data.get("state"),
+            "billing_country": order_data.get("country", "India"),
+            "billing_email": order_data.get("email"),
+            "billing_phone": order_data.get("phone"),
+            "shipping_is_billing": True,
+            "order_items": order_data.get("items", []),
+            "payment_method": order_data.get("payment_method", "Prepaid"),
+            "sub_total": order_data.get("subtotal", 0),
+            "length": order_data.get("length", 20),
+            "breadth": order_data.get("breadth", 15),
+            "height": order_data.get("height", 5),
+            "weight": order_data.get("weight", 0.5)
+        }
+        
+        try:
+            response = requests.post(
+                f"{self.base_url}/v1/external/orders/create/adhoc",
+                json=payload,
+                headers=self.get_headers(),
+                timeout=15
+            )
+            response.raise_for_status()
+            data = response.json()
+            return {"success": True, "shiprocket_order_id": data.get("order_id"), "shipment_id": data.get("shipment_id")}
+        except Exception as e:
+            logging.error(f"Shiprocket order creation failed: {str(e)}")
+            return {"success": False, "error": str(e)}
+    
+    def assign_courier(self, shipment_id: int, courier_id: int) -> Dict:
+        """Assign a courier and get AWB number"""
+        try:
+            response = requests.post(
+                f"{self.base_url}/v1/external/courier/assign/awb",
+                json={"shipment_id": shipment_id, "courier_id": courier_id},
+                headers=self.get_headers(),
+                timeout=10
+            )
+            response.raise_for_status()
+            data = response.json()
+            return {"success": True, "awb_code": data.get("response", {}).get("data", {}).get("awb_code"), "courier_name": data.get("response", {}).get("data", {}).get("courier_name")}
+        except Exception as e:
+            logging.error(f"Shiprocket courier assignment failed: {str(e)}")
+            return {"success": False, "error": str(e)}
+    
+    def get_tracking(self, awb_code: str) -> Dict:
+        """Get tracking details for a shipment"""
+        try:
+            response = requests.get(
+                f"{self.base_url}/v1/external/courier/track/awb/{awb_code}",
+                headers=self.get_headers(),
+                timeout=10
+            )
+            response.raise_for_status()
+            return response.json()
+        except Exception as e:
+            logging.error(f"Shiprocket tracking failed: {str(e)}")
+            return {"error": str(e)}
+    
+    def cancel_order(self, order_ids: List[int]) -> Dict:
+        """Cancel one or more orders"""
+        try:
+            response = requests.post(
+                f"{self.base_url}/v1/external/orders/cancel/",
+                json={"ids": order_ids},
+                headers=self.get_headers(),
+                timeout=10
+            )
+            response.raise_for_status()
+            return response.json()
+        except Exception as e:
+            logging.error(f"Shiprocket cancel failed: {str(e)}")
+            return {"error": str(e)}
+    
+    def generate_label(self, shipment_id: int) -> Dict:
+        """Generate shipping label PDF"""
+        try:
+            response = requests.post(
+                f"{self.base_url}/v1/external/courier/generate/label",
+                json={"shipment_id": [shipment_id]},
+                headers=self.get_headers(),
+                timeout=10
+            )
+            response.raise_for_status()
+            return response.json()
+        except Exception as e:
+            logging.error(f"Shiprocket label generation failed: {str(e)}")
+            return {"error": str(e)}
+
+# Initialize Shiprocket service
+shiprocket_service = ShiprocketService()
+
+# ============= Shiprocket Admin Endpoints =============
+class ShiprocketSettings(BaseModel):
+    email: str
+    password: str
+    pickup_location: str = "Primary"
+    auto_ship: bool = False
+
+@api_router.get("/admin/shiprocket/settings")
+async def get_shiprocket_settings(admin: dict = Depends(get_admin_user)):
+    """Get Shiprocket integration settings"""
+    settings = await db.settings.find_one({"type": "shiprocket"}, {"_id": 0})
+    if not settings:
+        settings = {"type": "shiprocket", "email": "", "password": "", "pickup_location": "Primary", "auto_ship": False, "connected": False}
+    # Mask password
+    if settings.get("password"):
+        settings["password"] = "********"
+        settings["connected"] = True
+    return settings
+
+@api_router.put("/admin/shiprocket/settings")
+async def update_shiprocket_settings(settings: ShiprocketSettings, admin: dict = Depends(get_admin_user)):
+    """Update Shiprocket integration settings"""
+    # Only update password if it's not masked
+    update_data = settings.dict()
+    if update_data.get("password") == "********":
+        existing = await db.settings.find_one({"type": "shiprocket"}, {"_id": 0})
+        if existing:
+            update_data["password"] = existing.get("password", "")
+    
+    await db.settings.update_one({"type": "shiprocket"}, {"$set": update_data}, upsert=True)
+    
+    # Update service credentials
+    global SHIPROCKET_EMAIL, SHIPROCKET_PASSWORD
+    SHIPROCKET_EMAIL = update_data.get("email", "")
+    SHIPROCKET_PASSWORD = update_data.get("password", "")
+    shiprocket_service.email = SHIPROCKET_EMAIL
+    shiprocket_service.password = SHIPROCKET_PASSWORD
+    shiprocket_service.token = None
+    
+    return {"message": "Shiprocket settings updated"}
+
+@api_router.post("/admin/shiprocket/test-connection")
+async def test_shiprocket_connection(admin: dict = Depends(get_admin_user)):
+    """Test Shiprocket API connection"""
+    try:
+        shiprocket_service.token = None  # Force new auth
+        token = shiprocket_service.get_auth_token()
+        return {"success": True, "message": "Connected to Shiprocket successfully"}
+    except Exception as e:
+        return {"success": False, "message": str(e)}
+
+@api_router.get("/admin/shiprocket/couriers")
+async def get_shiprocket_couriers(pickup_pincode: str, delivery_pincode: str, weight: float = 0.5, admin: dict = Depends(get_admin_user)):
+    """Get available couriers for a shipment"""
+    couriers = shiprocket_service.get_courier_serviceability(pickup_pincode, delivery_pincode, weight)
+    return {"couriers": couriers}
+
+@api_router.post("/admin/orders/{order_id}/ship-with-shiprocket")
+async def ship_order_with_shiprocket(order_id: str, courier_id: Optional[int] = None, admin: dict = Depends(get_admin_user)):
+    """Create shipment in Shiprocket for an order"""
+    # Get order
+    order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    # Get user
+    user = await db.users.find_one({"id": order.get("user_id")}, {"_id": 0})
+    
+    # Get settings for pickup location
+    sr_settings = await db.settings.find_one({"type": "shiprocket"}, {"_id": 0})
+    
+    # Prepare items for Shiprocket
+    items = []
+    for item in order.get("items", []):
+        product = await db.products.find_one({"id": item.get("product_id")}, {"_id": 0})
+        items.append({
+            "name": product.get("name", "Product") if product else item.get("name", "Product"),
+            "sku": product.get("sku", item.get("product_id")) if product else item.get("product_id"),
+            "units": item.get("quantity", 1),
+            "selling_price": str(item.get("price", 0)),
+            "discount": "",
+            "tax": "",
+            "hsn": ""
+        })
+    
+    # Create order in Shiprocket
+    address = order.get("address", {})
+    order_data = {
+        "order_id": order_id,
+        "customer_name": address.get("full_name", user.get("name", "")),
+        "email": user.get("email", ""),
+        "phone": address.get("phone", ""),
+        "address": address.get("address_line1", "") + " " + address.get("address_line2", ""),
+        "city": address.get("city", ""),
+        "state": address.get("state", ""),
+        "postal_code": address.get("pincode", ""),
+        "pickup_location": sr_settings.get("pickup_location", "Primary") if sr_settings else "Primary",
+        "items": items,
+        "payment_method": "COD" if order.get("payment_method") == "cod" else "Prepaid",
+        "subtotal": order.get("total_amount", 0)
+    }
+    
+    result = shiprocket_service.create_order(order_data)
+    
+    if not result.get("success"):
+        raise HTTPException(status_code=400, detail=result.get("error", "Failed to create shipment"))
+    
+    # If courier_id provided, assign it
+    awb_code = None
+    courier_name = None
+    if courier_id and result.get("shipment_id"):
+        assign_result = shiprocket_service.assign_courier(result.get("shipment_id"), courier_id)
+        if assign_result.get("success"):
+            awb_code = assign_result.get("awb_code")
+            courier_name = assign_result.get("courier_name")
+    
+    # Update order with Shiprocket details
+    update_data = {
+        "shiprocket_order_id": result.get("shiprocket_order_id"),
+        "shiprocket_shipment_id": result.get("shipment_id"),
+        "status": "shipped" if awb_code else "processing",
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    if awb_code:
+        update_data["tracking_number"] = awb_code
+        update_data["courier"] = courier_name
+    
+    await db.orders.update_one({"id": order_id}, {"$set": update_data})
+    
+    return {
+        "success": True,
+        "shiprocket_order_id": result.get("shiprocket_order_id"),
+        "shipment_id": result.get("shipment_id"),
+        "awb_code": awb_code,
+        "courier_name": courier_name
+    }
+
+@api_router.get("/admin/shiprocket/track/{awb_code}")
+async def track_shiprocket_shipment(awb_code: str, admin: dict = Depends(get_admin_user)):
+    """Get tracking details from Shiprocket"""
+    tracking = shiprocket_service.get_tracking(awb_code)
+    return tracking
+
+# ============= Shiprocket Webhook =============
+@api_router.post("/webhooks/shiprocket")
+async def shiprocket_webhook(request_data: Dict[str, Any]):
+    """Receive tracking updates from Shiprocket"""
+    try:
+        awb = request_data.get("awb")
+        current_status = request_data.get("current_status")
+        current_status_id = request_data.get("current_status_id")
+        shipment_id = request_data.get("shipment_id")
+        
+        if not awb:
+            return {"status": "ok", "message": "No AWB provided"}
+        
+        # Map Shiprocket status to our status
+        status_map = {
+            "6": "shipped",      # Shipped
+            "7": "delivered",    # Delivered
+            "8": "cancelled",    # Cancelled
+            "9": "in_transit",   # RTO initiated
+            "17": "in_transit",  # Out for pickup
+            "18": "shipped",     # Picked up
+            "19": "in_transit",  # In Transit
+            "38": "out_for_delivery",  # Out for delivery
+        }
+        
+        new_status = status_map.get(str(current_status_id), "in_transit")
+        
+        # Find and update order
+        order = await db.orders.find_one({"tracking_number": awb}, {"_id": 0})
+        if order:
+            # Add tracking event
+            tracking_event = {
+                "id": str(uuid.uuid4()),
+                "status": new_status,
+                "description": current_status,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "added_by": "shiprocket_webhook"
+            }
+            
+            await db.orders.update_one(
+                {"tracking_number": awb},
+                {
+                    "$set": {"status": new_status, "updated_at": datetime.now(timezone.utc).isoformat()},
+                    "$push": {"tracking_history": tracking_event}
+                }
+            )
+            
+            # Send email notification if status changed significantly
+            email_settings = await db.settings.find_one({"type": "email_notifications"}, {"_id": 0})
+            if email_settings:
+                if new_status == "shipped" and email_settings.get("order_shipped", True):
+                    await send_order_status_email(order, "shipped", awb, order.get("courier"))
+                elif new_status == "delivered" and email_settings.get("order_delivered", True):
+                    await send_order_status_email(order, "delivered")
+        
+        return {"status": "ok", "message": "Webhook processed"}
+    except Exception as e:
+        logging.error(f"Shiprocket webhook error: {str(e)}")
+        return {"status": "error", "message": str(e)}
+
+# ============= APScheduler Background Tasks =============
+async def process_abandoned_carts_job():
+    """Background job to process abandoned carts and send recovery emails"""
+    try:
+        settings = await db.settings.find_one({"type": "abandoned_cart"}, {"_id": 0})
+        if not settings or not settings.get("enabled", True):
+            return
+        
+        now = datetime.now(timezone.utc)
+        first_delay = timedelta(hours=settings.get("first_email_delay_hours", 1))
+        second_delay = timedelta(hours=settings.get("second_email_delay_hours", 24))
+        
+        # Process first email (1 hour abandoned)
+        first_cutoff = (now - first_delay).isoformat()
+        first_email_carts = await db.cart_tracking.find({
+            "last_activity": {"$lt": first_cutoff},
+            "items_count": {"$gt": 0},
+            "converted": False,
+            "first_email_sent": {"$exists": False}
+        }, {"_id": 0}).to_list(50)
+        
+        for cart in first_email_carts:
+            user = await db.users.find_one({"id": cart["user_id"]}, {"_id": 0})
+            if not user or not user.get("email"):
+                continue
+            
+            cart_items = []
+            for item in cart.get("items", []):
+                product = await db.products.find_one({"id": item["product_id"]}, {"_id": 0})
+                if product:
+                    cart_items.append({
+                        "name": product["name"],
+                        "image": product.get("images", [""])[0],
+                        "size": item.get("size", "-"),
+                        "quantity": item.get("quantity", 1),
+                        "price": product["price"]
+                    })
+            
+            if cart_items:
+                coupon = None
+                if settings.get("first_email_coupon_id"):
+                    coupon = await db.coupons.find_one({"id": settings["first_email_coupon_id"]}, {"_id": 0})
+                
+                from email_templates import abandoned_cart_email
+                subject, html = abandoned_cart_email(user, cart_items, {"is_24hr_email": False, "coupon": coupon})
+                if await send_email(user["email"], subject, html):
+                    await db.cart_tracking.update_one(
+                        {"id": cart["id"]},
+                        {"$set": {"first_email_sent": now.isoformat()}}
+                    )
+                    logging.info(f"Sent 1hr recovery email to {user['email']}")
+        
+        # Process second email (24 hour abandoned)
+        second_cutoff = (now - second_delay).isoformat()
+        second_email_carts = await db.cart_tracking.find({
+            "last_activity": {"$lt": second_cutoff},
+            "items_count": {"$gt": 0},
+            "converted": False,
+            "first_email_sent": {"$exists": True},
+            "second_email_sent": {"$exists": False}
+        }, {"_id": 0}).to_list(50)
+        
+        for cart in second_email_carts:
+            user = await db.users.find_one({"id": cart["user_id"]}, {"_id": 0})
+            if not user or not user.get("email"):
+                continue
+            
+            cart_items = []
+            for item in cart.get("items", []):
+                product = await db.products.find_one({"id": item["product_id"]}, {"_id": 0})
+                if product:
+                    cart_items.append({
+                        "name": product["name"],
+                        "image": product.get("images", [""])[0],
+                        "size": item.get("size", "-"),
+                        "quantity": item.get("quantity", 1),
+                        "price": product["price"]
+                    })
+            
+            if cart_items:
+                coupon = None
+                if settings.get("second_email_coupon_id"):
+                    coupon = await db.coupons.find_one({"id": settings["second_email_coupon_id"]}, {"_id": 0})
+                
+                from email_templates import abandoned_cart_email
+                subject, html = abandoned_cart_email(user, cart_items, {"is_24hr_email": True, "coupon": coupon})
+                if await send_email(user["email"], subject, html):
+                    await db.cart_tracking.update_one(
+                        {"id": cart["id"]},
+                        {"$set": {"second_email_sent": now.isoformat()}}
+                    )
+                    logging.info(f"Sent 24hr recovery email to {user['email']}")
+        
+    except Exception as e:
+        logging.error(f"Abandoned cart job error: {str(e)}")
+
+async def sync_shiprocket_tracking_job():
+    """Background job to sync tracking updates from Shiprocket"""
+    try:
+        # Get orders with tracking numbers that are in transit
+        orders = await db.orders.find({
+            "tracking_number": {"$exists": True, "$ne": None},
+            "status": {"$in": ["shipped", "in_transit", "out_for_delivery", "processing"]}
+        }, {"_id": 0, "id": 1, "tracking_number": 1, "status": 1}).to_list(100)
+        
+        for order in orders:
+            try:
+                tracking = shiprocket_service.get_tracking(order["tracking_number"])
+                if tracking and not tracking.get("error"):
+                    tracking_data = tracking.get("tracking_data", {})
+                    current_status = tracking_data.get("track_status")
+                    
+                    # Map status and update if changed
+                    status_map = {
+                        "6": "shipped",
+                        "7": "delivered",
+                        "8": "cancelled",
+                        "17": "in_transit",
+                        "18": "shipped",
+                        "19": "in_transit",
+                        "38": "out_for_delivery",
+                    }
+                    
+                    if current_status and str(current_status) in status_map:
+                        new_status = status_map[str(current_status)]
+                        if new_status != order["status"]:
+                            await db.orders.update_one(
+                                {"id": order["id"]},
+                                {"$set": {"status": new_status, "updated_at": datetime.now(timezone.utc).isoformat()}}
+                            )
+            except Exception as e:
+                logging.error(f"Failed to sync tracking for order {order['id']}: {str(e)}")
+                continue
+                
+    except Exception as e:
+        logging.error(f"Shiprocket sync job error: {str(e)}")
+
 # ============= CORS & App Setup =============
 app.add_middleware(
     CORSMiddleware,
@@ -2257,7 +2756,32 @@ app.include_router(api_router)
 @app.on_event("startup")
 async def startup_db_client():
     logging.info("Connected to MongoDB")
+    
+    # Load Shiprocket credentials from database
+    sr_settings = await db.settings.find_one({"type": "shiprocket"}, {"_id": 0})
+    if sr_settings:
+        shiprocket_service.email = sr_settings.get("email", "")
+        shiprocket_service.password = sr_settings.get("password", "")
+    
+    # Start APScheduler
+    scheduler.add_job(
+        process_abandoned_carts_job,
+        IntervalTrigger(minutes=15),
+        id="abandoned_cart_recovery",
+        name="Process abandoned carts and send recovery emails",
+        replace_existing=True
+    )
+    scheduler.add_job(
+        sync_shiprocket_tracking_job,
+        IntervalTrigger(hours=1),
+        id="shiprocket_tracking_sync",
+        name="Sync tracking updates from Shiprocket",
+        replace_existing=True
+    )
+    scheduler.start()
+    logging.info("APScheduler started - Abandoned cart recovery runs every 15 minutes, Shiprocket sync runs every hour")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
+    scheduler.shutdown(wait=False)
     client.close()

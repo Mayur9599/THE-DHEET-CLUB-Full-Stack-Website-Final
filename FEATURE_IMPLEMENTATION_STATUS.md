@@ -275,7 +275,7 @@ Add to homepage:
   "@type": "ClothingStore",
   "name": "The Dheet Club",
   "description": "Premium oversized and minimal t-shirts for men",
-  "url": "https://dheet-club-admin.preview.emergentagent.com",
+  "url": "https://dheet-club.preview.emergentagent.com",
   "address": {
     "@type": "PostalAddress",
     "addressCountry": "IN"

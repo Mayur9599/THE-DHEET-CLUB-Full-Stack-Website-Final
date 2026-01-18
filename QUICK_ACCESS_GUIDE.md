@@ -2,7 +2,7 @@
 
 ## 🎯 Admin Panel
 
-**URL:** https://dheet-club-admin.preview.emergentagent.com/admin
+**URL:** https://dheet-club.preview.emergentagent.com/admin
 
 ### What You Can Do:
 1. **Update Stock** - Change quantity for each size directly
@@ -235,8 +235,8 @@ sudo supervisorctl restart backend
 
 ## 📱 Access Points
 
-- **Website:** https://dheet-club-admin.preview.emergentagent.com
-- **Admin Panel:** https://dheet-club-admin.preview.emergentagent.com/admin
+- **Website:** https://dheet-club.preview.emergentagent.com
+- **Admin Panel:** https://dheet-club.preview.emergentagent.com/admin
 - **Product File:** `/app/backend/data/products.json`
 - **Full Guide:** `/app/PRODUCT_MANAGEMENT_GUIDE.md`
 

@@ -1205,6 +1205,232 @@ const ItemRow = ({ item, onEdit, onDelete, badge, badgeColor }) => (
   </div>
 );
 
+// ============= Shiprocket Tab =============
+const ShiprocketTab = () => {
+  const [settings, setSettings] = useState({ email: '', password: '', pickup_location: 'Primary', auto_ship: false, connected: false });
+  const [loading, setLoading] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [orders, setOrders] = useState([]);
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [couriers, setCouriers] = useState([]);
+  const [loadingCouriers, setLoadingCouriers] = useState(false);
+
+  useEffect(() => {
+    fetchSettings();
+    fetchPendingOrders();
+  }, []);
+
+  const fetchSettings = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/shiprocket/settings`);
+      setSettings(response.data);
+    } catch (error) {
+      console.error('Failed to fetch Shiprocket settings:', error);
+    }
+  };
+
+  const fetchPendingOrders = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/orders`);
+      // Filter orders that haven't been shipped via Shiprocket
+      const pending = response.data.filter(o => !o.shiprocket_order_id && ['pending', 'confirmed', 'processing'].includes(o.status));
+      setOrders(pending);
+    } catch (error) {
+      console.error('Failed to fetch orders:', error);
+    }
+  };
+
+  const saveSettings = async () => {
+    setLoading(true);
+    try {
+      await axios.put(`${API}/admin/shiprocket/settings`, settings);
+      toast.success('Shiprocket settings saved');
+      fetchSettings();
+    } catch (error) {
+      toast.error('Failed to save settings');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const testConnection = async () => {
+    setTesting(true);
+    try {
+      const response = await axios.post(`${API}/admin/shiprocket/test-connection`);
+      if (response.data.success) {
+        toast.success('Connected to Shiprocket successfully!');
+        fetchSettings();
+      } else {
+        toast.error(response.data.message || 'Connection failed');
+      }
+    } catch (error) {
+      toast.error('Connection test failed');
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const fetchCouriers = async (order) => {
+    setSelectedOrder(order);
+    setLoadingCouriers(true);
+    setCouriers([]);
+    try {
+      const pickupPincode = '110001'; // Default pickup pincode - should come from settings
+      const deliveryPincode = order.address?.pincode || '110001';
+      const response = await axios.get(`${API}/admin/shiprocket/couriers`, {
+        params: { pickup_pincode: pickupPincode, delivery_pincode: deliveryPincode, weight: 0.5 }
+      });
+      setCouriers(response.data.couriers || []);
+    } catch (error) {
+      toast.error('Failed to fetch couriers');
+    } finally {
+      setLoadingCouriers(false);
+    }
+  };
+
+  const shipOrder = async (orderId, courierId) => {
+    try {
+      const response = await axios.post(`${API}/admin/orders/${orderId}/ship-with-shiprocket`, null, {
+        params: { courier_id: courierId }
+      });
+      if (response.data.success) {
+        toast.success(`Order shipped! AWB: ${response.data.awb_code || 'Pending'}`);
+        setSelectedOrder(null);
+        setCouriers([]);
+        fetchPendingOrders();
+      } else {
+        toast.error('Failed to ship order');
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to ship order');
+    }
+  };
+
+  return (
+    <div className="space-y-6" data-testid="shiprocket-tab">
+      <h2 className="font-syne font-bold text-xl md:text-2xl uppercase">Shiprocket Integration</h2>
+
+      {/* Connection Status */}
+      <div className={`p-4 border ${settings.connected ? 'border-green-500/30 bg-green-500/10' : 'border-yellow-500/30 bg-yellow-500/10'}`}>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className={`w-3 h-3 rounded-full ${settings.connected ? 'bg-green-500' : 'bg-yellow-500'}`} />
+            <span className="font-medium">{settings.connected ? 'Connected to Shiprocket' : 'Not Connected'}</span>
+          </div>
+          <button onClick={testConnection} disabled={testing} className="text-sm bg-bone-white text-dheet-black px-4 py-2 hover:bg-sand-beige disabled:opacity-50">
+            {testing ? 'Testing...' : 'Test Connection'}
+          </button>
+        </div>
+      </div>
+
+      {/* API Credentials */}
+      <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+        <h3 className="font-bold text-lg mb-4">API Credentials</h3>
+        <p className="text-sm text-ash-grey mb-4">Enter your Shiprocket API credentials. Create an API user at <a href="https://app.shiprocket.in/settings/api" target="_blank" rel="noopener noreferrer" className="text-bone-white underline">Shiprocket Dashboard → Settings → API</a></p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-2">API Email</label>
+            <input type="email" value={settings.email} onChange={(e) => setSettings({ ...settings, email: e.target.value })} placeholder="api-user@yourstore.com" className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+          </div>
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-2">API Password</label>
+            <input type="password" value={settings.password} onChange={(e) => setSettings({ ...settings, password: e.target.value })} placeholder="••••••••" className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+          </div>
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-2">Pickup Location Name</label>
+            <input type="text" value={settings.pickup_location} onChange={(e) => setSettings({ ...settings, pickup_location: e.target.value })} placeholder="Primary" className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+          </div>
+          <div className="flex items-end">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={settings.auto_ship} onChange={(e) => setSettings({ ...settings, auto_ship: e.target.checked })} className="w-4 h-4 accent-bone-white" />
+              <span className="text-sm">Auto-ship orders on confirmation</span>
+            </label>
+          </div>
+        </div>
+        <button onClick={saveSettings} disabled={loading} className="mt-4 bg-bone-white text-dheet-black px-6 py-3 text-sm font-bold uppercase hover:bg-sand-beige disabled:opacity-50">
+          {loading ? 'Saving...' : 'Save Credentials'}
+        </button>
+      </div>
+
+      {/* Pending Orders */}
+      <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-bold text-lg">Orders Ready to Ship ({orders.length})</h3>
+          <button onClick={fetchPendingOrders} className="text-sm text-ash-grey hover:text-bone-white flex items-center gap-1">
+            <RefreshCw className="w-4 h-4" /> Refresh
+          </button>
+        </div>
+        
+        {orders.length === 0 ? (
+          <p className="text-sm text-ash-grey">No pending orders to ship.</p>
+        ) : (
+          <div className="space-y-3">
+            {orders.slice(0, 10).map(order => (
+              <div key={order.id} className="flex items-center justify-between bg-dheet-black/50 p-3 border border-ash-grey/20">
+                <div>
+                  <p className="font-medium">#{order.id.slice(0, 8).toUpperCase()}</p>
+                  <p className="text-xs text-ash-grey">{order.address?.full_name} • {order.address?.city}, {order.address?.pincode}</p>
+                  <p className="text-xs text-ash-grey">₹{order.total_amount} • {order.payment_method?.toUpperCase()}</p>
+                </div>
+                <div className="flex gap-2">
+                  {selectedOrder?.id === order.id ? (
+                    <button onClick={() => { setSelectedOrder(null); setCouriers([]); }} className="text-xs text-ash-grey hover:text-bone-white">Cancel</button>
+                  ) : (
+                    <button onClick={() => fetchCouriers(order)} disabled={!settings.connected} className="text-xs bg-bone-white text-dheet-black px-3 py-2 hover:bg-sand-beige disabled:opacity-50">
+                      Select Courier
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Courier Selection Modal */}
+      {selectedOrder && (
+        <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+          <h3 className="font-bold text-lg mb-4">Select Courier for #{selectedOrder.id.slice(0, 8).toUpperCase()}</h3>
+          {loadingCouriers ? (
+            <p className="text-sm text-ash-grey">Loading available couriers...</p>
+          ) : couriers.length === 0 ? (
+            <p className="text-sm text-ash-grey">No couriers available for this route. Check pickup location and delivery pincode.</p>
+          ) : (
+            <div className="space-y-2">
+              {couriers.slice(0, 10).map(courier => (
+                <div key={courier.courier_company_id} className="flex items-center justify-between bg-dheet-black/50 p-3 border border-ash-grey/20">
+                  <div>
+                    <p className="font-medium">{courier.courier_name}</p>
+                    <p className="text-xs text-ash-grey">ETD: {courier.etd} • Rating: {courier.rating}/5</p>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <span className="font-bold">₹{courier.rate}</span>
+                    <button onClick={() => shipOrder(selectedOrder.id, courier.courier_company_id)} className="text-xs bg-green-600 text-white px-3 py-2 hover:bg-green-700">
+                      Ship Now
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Webhook Setup Info */}
+      <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+        <h3 className="font-bold text-lg mb-2">Webhook Setup (For Real-Time Tracking)</h3>
+        <p className="text-sm text-ash-grey mb-3">Add this webhook URL in your Shiprocket dashboard (Settings → Webhooks) to receive real-time tracking updates:</p>
+        <div className="flex items-center gap-2 bg-dheet-black/50 p-3 border border-ash-grey/20">
+          <code className="text-sm text-green-400 flex-1 break-all">{process.env.REACT_APP_BACKEND_URL}/api/webhooks/shiprocket</code>
+          <button onClick={() => { navigator.clipboard.writeText(`${process.env.REACT_APP_BACKEND_URL}/api/webhooks/shiprocket`); toast.success('Copied!'); }} className="text-ash-grey hover:text-bone-white">
+            <Copy className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // ============= Settings Tab =============
 const SettingsTab = ({ brandSettings, storeSettings, onSaveBrand, onSaveStore }) => {
   const [brand, setBrand] = useState(brandSettings || {});

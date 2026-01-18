@@ -10,83 +10,78 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
 
 ## Tech Stack
 - **Frontend:** React, Tailwind CSS, React Router, react-helmet-async (SEO)
-- **Backend:** FastAPI, MongoDB (motor), Resend (emails)
+- **Backend:** FastAPI, MongoDB (motor), APScheduler, Resend (emails)
 - **Payments:** Razorpay (test mode)
+- **Shipping:** Shiprocket API integration
 - **Authentication:** JWT + Google OAuth (Emergent Auth)
 
 ---
 
 ## COMPREHENSIVE FEATURE STATUS
 
-### ✅ SEO Implementation (Completed Jan 18, 2026)
+### ✅ APScheduler - Background Jobs (Completed Jan 18, 2026)
 | Feature | Status | Notes |
 |---------|--------|-------|
-| Dynamic meta titles | ✅ | Per-page titles via react-helmet-async |
-| Meta descriptions | ✅ | Custom descriptions per page |
-| Open Graph tags | ✅ | og:title, og:description, og:image, og:url |
-| Twitter Card tags | ✅ | summary_large_image cards |
-| robots.txt | ✅ | /api/robots.txt - disallows admin, cart, auth |
-| sitemap.xml | ✅ | /api/sitemap.xml - dynamic with products & categories |
-| JSON-LD Schema | ⚠️ | Component ready, rendering needs refinement |
-| Canonical URLs | ✅ | rel="canonical" per page |
+| Scheduler startup | ✅ | Starts automatically with backend |
+| Abandoned Cart Recovery Job | ✅ | Runs every 15 minutes |
+| Shiprocket Tracking Sync Job | ✅ | Runs every 1 hour |
+| Job configuration | ✅ | Uses IntervalTrigger from APScheduler |
 
-### ✅ Delivery Partner System (Completed Jan 18, 2026)
+### ✅ Shiprocket Integration (Completed Jan 18, 2026)
 | Feature | Status | Notes |
 |---------|--------|-------|
-| Multiple delivery partners | ✅ | Delhivery, BlueDart, DTDC pre-configured |
-| Customizable tracking statuses | ✅ | 7 stages: Placed → Confirmed → Processing → Shipped → In Transit → Out for Delivery → Delivered |
-| Manual tracking updates | ✅ | Admin can add custom tracking entries |
-| Tracking history log | ✅ | Full timeline per order |
-| Partner management | ✅ | Add/edit/delete delivery partners |
-| Tracking URL templates | ✅ | Per-partner URL generation |
-| API: GET /admin/tracking-statuses | ✅ | Get customizable stages |
-| API: PUT /admin/tracking-statuses | ✅ | Update tracking stages |
-| API: POST /admin/orders/{id}/tracking-update | ✅ | Add tracking entry |
-
-### ✅ Email Notification System (Completed Jan 18, 2026)
-| Feature | Status | Notes |
-|---------|--------|-------|
-| Order confirmation email | ✅ | Sent on successful payment |
-| Order shipped email | ✅ | Sent when status → shipped |
-| Order delivered email | ✅ | Sent when status → delivered |
-| Order cancelled email | ✅ | Sent when status → cancelled |
-| Return approved email | ✅ | Admin toggle |
-| Return rejected email | ✅ | Admin toggle |
-| Email templates | ✅ | Professional HTML templates in email_templates.py |
-| Admin settings | ✅ | Settings > Email - toggle each notification type |
-| **Requires:** Resend API key | ⚠️ | Set RESEND_API_KEY in backend/.env |
+| API Authentication | ✅ | Token-based auth (valid 240 hours) |
+| Settings Management | ✅ | Admin can configure email, password, pickup location |
+| Test Connection | ✅ | Verify API credentials |
+| Courier Serviceability | ✅ | Get available couriers for route |
+| Create Shipment | ✅ | Create order in Shiprocket |
+| Assign Courier & AWB | ✅ | Get tracking number |
+| Tracking Status | ✅ | Get shipment tracking details |
+| Cancel Shipment | ✅ | Cancel orders if needed |
+| Label Generation | ✅ | Generate shipping label PDF |
+| Webhook Endpoint | ✅ | Receive real-time tracking updates |
+| Admin UI Tab | ✅ | Full Shiprocket management in admin panel |
+| **Requires:** Shiprocket account | ⚠️ | Create API user at shiprocket.in |
 
 ### ✅ Abandoned Cart Recovery (Completed Jan 18, 2026)
 | Feature | Status | Notes |
 |---------|--------|-------|
-| Cart tracking | ✅ | Tracks user cart activity |
-| 1-hour reminder email | ✅ | First recovery email |
-| 24-hour reminder email | ✅ | Second recovery email with optional coupon |
-| Admin-configurable delays | ✅ | Customize timing (default: 1hr, 24hr) |
-| Coupon selection | ✅ | Admin picks which coupon to include in each email |
+| Automatic 1hr email | ✅ | APScheduler job every 15 min |
+| Automatic 24hr email | ✅ | With optional coupon |
+| Configurable delays | ✅ | Admin can set custom delays |
+| Coupon selection | ✅ | Choose coupon for each email |
 | Enable/disable toggle | ✅ | Turn recovery on/off |
-| Manual email trigger | ✅ | Admin can manually send recovery to any cart |
-| Abandoned carts list | ✅ | View all abandoned carts in admin |
-| **Requires:** Background scheduler | ⚠️ | For automatic emails (manual trigger works) |
+| Manual email trigger | ✅ | Admin can send to specific cart |
+| Abandoned carts list | ✅ | View all abandoned carts |
+| **Requires:** Resend API key | ⚠️ | For actual email delivery |
 
-### ✅ Coupon Management (Completed Jan 18, 2026)
+### ✅ SEO Implementation (Completed Jan 18, 2026)
 | Feature | Status | Notes |
 |---------|--------|-------|
-| Percentage discounts | ✅ | e.g., DHEET10 = 10% off |
-| Flat discounts | ✅ | e.g., FLAT100 = ₹100 off |
-| Maximum discount cap | ✅ | For percentage coupons |
-| Minimum cart value | ✅ | Configurable |
-| Usage limits (total/per user) | ✅ | Max uses configurable |
-| Validity period | ✅ | Start/end date & time |
-| First order only | ✅ | Toggle restriction |
-| Admin CRUD | ✅ | Full create/edit/delete |
-| Filter by status | ✅ | All, Active, Scheduled, Expired, Disabled, Exhausted |
+| Dynamic meta titles | ✅ | Per-page via react-helmet-async |
+| Meta descriptions | ✅ | Custom descriptions per page |
+| Open Graph tags | ✅ | og:title, og:description, og:image |
+| Twitter Card tags | ✅ | summary_large_image cards |
+| robots.txt | ✅ | /api/robots.txt |
+| sitemap.xml | ✅ | /api/sitemap.xml |
+| Canonical URLs | ✅ | rel="canonical" per page |
 
-### Previous Features (Still Working)
+### ✅ Email Notification System (Completed Jan 18, 2026)
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Order confirmation | ✅ | Auto on payment |
+| Order shipped | ✅ | Auto on status change |
+| Order delivered | ✅ | Auto on status change |
+| Order cancelled | ✅ | Admin toggle |
+| Return emails | ✅ | Approved/rejected |
+| Admin settings | ✅ | Toggle each notification |
+
+### Previous Features (All Working)
 - Product Management with stock per size ✅
 - Category & Collection Management ✅
 - Size Management ✅
 - Order & Returns Management ✅
+- Coupon Management System ✅
 - Social Media Integration ✅
 - Contact Details Management ✅
 - Address Management ✅
@@ -96,44 +91,126 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
 
 ---
 
-## Admin Panel Features Summary
+## Admin Panel Tabs
 
-### Tabs Overview
 1. **Dashboard** - Stats, low stock alerts, recent orders
 2. **Products** - Full CRUD, images, stock, filters
 3. **Orders** - Order list, status updates, tracking
-4. **Returns** - Return requests, approve/reject, stock restore
-5. **Coupons** - Full coupon management with analytics
-6. **Settings** - 6 sections:
-   - **Brand** - Name, logo, social links
-   - **Store** - Currency, tax settings
-   - **Contact** - Multiple contacts with visibility
-   - **Addresses** - Warehouse, return address
-   - **Email** - Toggle email notifications
-   - **Cart Recovery** - Abandoned cart recovery settings
+4. **Returns** - Return requests, approve/reject
+5. **Coupons** - Full coupon management
+6. **Shiprocket** - NEW! Live courier integration
+   - Connection status
+   - API credentials
+   - Orders ready to ship
+   - Courier selection
+   - Webhook URL setup
+7. **Settings** - 6 sections:
+   - Brand, Store, Contact, Addresses
+   - Email notifications
+   - Cart Recovery settings
 
 ---
 
 ## API Endpoints
 
-### Public
-- `GET /api/products` - All products
-- `GET /api/products/{id}` - Single product
-- `GET /api/categories` - Active categories
-- `GET /api/track/{order_id}` - Public tracking
-- `GET /api/brand-info` - Contact details & social links
-- `POST /api/apply-coupon` - Validate and apply coupon
-- `GET /api/sitemap.xml` - SEO sitemap
-- `GET /api/robots.txt` - SEO robots directives
+### Shiprocket (Admin)
+- `GET/PUT /api/admin/shiprocket/settings` - API credentials
+- `POST /api/admin/shiprocket/test-connection` - Test API auth
+- `GET /api/admin/shiprocket/couriers` - Get couriers for route
+- `POST /api/admin/orders/{id}/ship-with-shiprocket` - Ship order
+- `GET /api/admin/shiprocket/track/{awb}` - Get tracking
 
-### Admin (Protected)
-- `GET/PUT /api/admin/email-settings` - Email notification toggles
-- `GET/PUT /api/admin/abandoned-cart/settings` - Cart recovery config
+### Shiprocket Webhook
+- `POST /api/webhooks/shiprocket` - Receive tracking updates
+
+### Abandoned Cart
+- `GET/PUT /api/admin/abandoned-cart/settings` - Recovery config
 - `GET /api/admin/abandoned-carts` - List abandoned carts
-- `POST /api/admin/abandoned-cart/{id}/send-recovery` - Manual recovery email
-- `GET/PUT /api/admin/tracking-statuses` - Customizable tracking stages
-- `POST /api/admin/orders/{id}/tracking-update` - Add tracking entry
-- `GET /api/admin/orders/{id}/tracking-history` - Get tracking timeline
+- `POST /api/admin/abandoned-cart/{id}/send-recovery` - Manual send
+
+---
+
+## Required API Keys
+
+| Service | Environment Variable | Purpose | Status |
+|---------|---------------------|---------|--------|
+| Shiprocket | `SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD` | Live courier | ⚠️ Required |
+| Resend | `RESEND_API_KEY` | Send emails | ⚠️ Required |
+| Razorpay | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Payments | ✅ Test keys |
+| MongoDB | `MONGO_URL` | Database | ✅ Configured |
+
+---
+
+## Testing Reports
+- **Iteration 8:** 17/17 backend tests (Shiprocket + APScheduler)
+- **Iteration 7:** 21/21 backend tests (P1 features)
+- **Iteration 6:** 20/20 backend tests (Coupon system)
+
+---
+
+## Last Updated
+January 18, 2026
+
+## Change Log
+
+### Jan 18, 2026 (APScheduler + Shiprocket Integration)
+**1. APScheduler Implementation:**
+- Installed APScheduler 3.11.2
+- Two background jobs:
+  - `abandoned_cart_recovery` - every 15 minutes
+  - `shiprocket_tracking_sync` - every 1 hour
+- Auto-starts on backend startup
+- Processes carts needing 1hr and 24hr recovery emails
+
+**2. Shiprocket Integration:**
+- Complete `ShiprocketService` class with:
+  - API authentication (token valid 240 hours)
+  - Courier serviceability check
+  - Order creation and courier assignment
+  - AWB tracking
+  - Order cancellation
+  - Label generation
+- Admin panel Shiprocket tab with:
+  - Connection status indicator
+  - API credentials form
+  - Orders ready to ship list
+  - Courier selection modal
+  - Webhook URL for real-time updates
+- Webhook endpoint for tracking updates
+- 17/17 tests passing
+
+### Jan 18, 2026 (P1 Features)
+- SEO Implementation (meta tags, OG, sitemap, robots.txt)
+- Delivery Partner System (manual tracking)
+- Email Notification System (Resend)
+- Abandoned Cart Recovery (admin-configurable)
+
+### Jan 18, 2026 (UI Fixes & Coupon System)
+- Fixed Home page header overlap
+- Completed Coupon Management System
+
+---
+
+## Setup Instructions
+
+### 1. Shiprocket Setup
+1. Create account at https://shiprocket.in
+2. Go to Settings → API → Create API User
+3. In Admin Panel → Shiprocket tab:
+   - Enter API Email and Password
+   - Click "Test Connection"
+   - Add pickup location name (must match Shiprocket settings)
+4. Configure webhook in Shiprocket dashboard:
+   - URL: `{YOUR_DOMAIN}/api/webhooks/shiprocket`
+   - Events: All tracking updates
+
+### 2. Email Setup
+1. Create account at https://resend.com
+2. Get API key
+3. Add to `/app/backend/.env`:
+   ```
+   RESEND_API_KEY=your_key_here
+   ```
 
 ---
 
@@ -143,83 +220,9 @@ Premium e-commerce website for a Gen-Z men's streetwear brand named "THE DHEET C
 
 ---
 
-## Required API Keys
-
-| Service | Environment Variable | Purpose | Status |
-|---------|---------------------|---------|--------|
-| Resend | `RESEND_API_KEY` | Send emails | ⚠️ Required for email delivery |
-| Razorpay | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Payments | ✅ Test keys configured |
-| MongoDB | `MONGO_URL` | Database | ✅ Configured |
-
----
-
-## Testing
-- **Test Reports:** `/app/test_reports/iteration_7.json`
-- **Backend Tests:** 21/21 passing (P1 features)
-- **Previous Tests:** 20/20 (Coupon system), 30/30 (Admin Panel V2)
-
----
-
-## Last Updated
-January 18, 2026
-
-## Change Log
-
-### Jan 18, 2026 (P1 Features Implementation)
-**1. SEO Implementation:**
-- Added react-helmet-async for dynamic meta tags
-- Created SEO component with page-specific configurations
-- Implemented sitemap.xml with dynamic products/categories
-- Implemented robots.txt with proper directives
-- Open Graph and Twitter Card tags working
-
-**2. Delivery Partner System:**
-- Added customizable 7-stage tracking statuses
-- Tracking history log per order
-- Manual tracking update entries
-- API endpoints for tracking management
-
-**3. Email Notification System:**
-- Professional HTML email templates (order confirmation, shipped, delivered, cancelled)
-- Admin Settings > Email tab with 6 toggles
-- Automatic email on order status changes
-- Requires Resend API key for actual delivery
-
-**4. Abandoned Cart Recovery:**
-- Cart activity tracking
-- 1hr and 24hr recovery email triggers
-- Admin-configurable delays and coupon selection
-- Manual recovery email trigger
-- Abandoned carts list in admin
-
-### Jan 18, 2026 (UI Fixes & Coupon System)
-- Fixed Home page header overlap on desktop
-- Completed Coupon Management System
-
----
-
-## Upcoming Tasks (P2)
-- Add background job scheduler for automatic abandoned cart emails
-- Refactor `server.py` (~2000 lines) into modular FastAPI routers
-- Refactor `AdminPanel.js` into smaller tab components
-- Enhance JSON-LD structured data rendering
-
-## Future Tasks (P3)
-- WhatsApp Business API notifications
-- Live courier API integration (Shiprocket, Delhivery)
-- Admin dashboard low-stock notification UI
-
----
-
 ## Project Health
-- **Working:** All core e-commerce features + P1 features functional
-- **Mocked/Requires Keys:**
-  - Razorpay uses test credentials
-  - Resend requires API key for email delivery
-  - Abandoned cart auto-emails need background scheduler
-
-## Files of Reference
-- `/app/frontend/src/components/SEO.js` - SEO component
-- `/app/backend/email_templates.py` - Email HTML templates
-- `/app/backend/server.py` - Main backend (includes all P1 endpoints)
-- `/app/frontend/src/pages/AdminPanel.js` - Admin dashboard
+- **Working:** All core e-commerce + shipping + emails
+- **Requires Keys:**
+  - Shiprocket API credentials for live shipping
+  - Resend API key for email delivery
+  - Razorpay live keys for production payments

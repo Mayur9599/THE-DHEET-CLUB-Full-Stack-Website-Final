@@ -1,22 +1,25 @@
 import React from 'react';
+import { AboutSEO } from '../components/SEO';
 
 const About = () => {
   return (
-    <div className="min-h-screen bg-bone-white pt-32 px-4 md:px-8 pb-24" data-testid="about-page">
-      <div className="max-w-4xl mx-auto">
-        {/* Brand Logo - Original Colors, No Effects */}
-        <div className="mb-24 text-center">
-          <img 
-            src="https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png" 
-            alt="THE DHEET CLUB" 
-            className="w-[120px] sm:w-[150px] md:w-[180px] lg:w-[200px] h-auto object-contain mx-auto mb-8"
-            style={{ filter: 'none' }}
-            data-testid="about-logo"
-          />
-          <p className="text-xl md:text-2xl text-ash-grey uppercase tracking-[0.3em] font-medium">
-            Silent Power
-          </p>
-        </div>
+    <>
+      <AboutSEO />
+      <div className="min-h-screen bg-bone-white pt-32 px-4 md:px-8 pb-24" data-testid="about-page">
+        <div className="max-w-4xl mx-auto">
+          {/* Brand Logo - Original Colors, No Effects */}
+          <div className="mb-24 text-center">
+            <img 
+              src="https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png" 
+              alt="THE DHEET CLUB" 
+              className="w-[120px] sm:w-[150px] md:w-[180px] lg:w-[200px] h-auto object-contain mx-auto mb-8"
+              style={{ filter: 'none' }}
+              data-testid="about-logo"
+            />
+            <p className="text-xl md:text-2xl text-ash-grey uppercase tracking-[0.3em] font-medium">
+              Silent Power
+            </p>
+          </div>
 
         <div className="space-y-24">
           {/* Philosophy Section */}

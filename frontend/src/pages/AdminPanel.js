@@ -6,7 +6,7 @@ import {
   LayoutDashboard, ShoppingBag, ClipboardList, RotateCcw, Search, Filter, ChevronDown,
   Eye, EyeOff, Copy, TrendingUp, AlertCircle, CheckCircle, Clock, Truck, XCircle,
   Settings, Tag, Ruler, Layers, Users, Phone, Mail, MapPin, Instagram, Facebook,
-  ChevronUp, GripVertical, AlertTriangle, Percent, DollarSign
+  ChevronUp, GripVertical, AlertTriangle, Percent, DollarSign, Send, RefreshCw, Link2
 } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;

@@ -370,19 +370,30 @@ class TestCouponFiltering:
     
     def test_coupon_analytics_endpoint(self):
         """Test coupon analytics endpoint"""
-        # Get list of coupons
-        list_response = requests.get(f"{BASE_URL}/api/admin/coupons", headers=self.headers)
-        coupons = list_response.json()
+        # Create a coupon to test analytics
+        unique_code = f"ANA{uuid.uuid4().hex[:6].upper()}"
+        coupon_data = {
+            "code": unique_code,
+            "discount_type": "percentage",
+            "discount_value": 10,
+            "is_active": True
+        }
         
-        if len(coupons) > 0:
-            coupon_id = coupons[0]["id"]
-            analytics_response = requests.get(f"{BASE_URL}/api/admin/coupons/{coupon_id}/analytics", headers=self.headers)
-            assert analytics_response.status_code == 200
-            data = analytics_response.json()
-            assert "coupon" in data
-            assert "analytics" in data
-            assert "total_uses" in data["analytics"]
-            print(f"SUCCESS: Coupon analytics endpoint works - total uses: {data['analytics']['total_uses']}")
+        create_response = requests.post(f"{BASE_URL}/api/admin/coupons", json=coupon_data, headers=self.headers)
+        assert create_response.status_code == 200
+        coupon_id = create_response.json()["coupon"]["id"]
+        
+        # Test analytics endpoint
+        analytics_response = requests.get(f"{BASE_URL}/api/admin/coupons/{coupon_id}/analytics", headers=self.headers)
+        assert analytics_response.status_code == 200
+        data = analytics_response.json()
+        assert "coupon" in data
+        assert "analytics" in data
+        assert "total_uses" in data["analytics"]
+        print(f"SUCCESS: Coupon analytics endpoint works - total uses: {data['analytics']['total_uses']}")
+        
+        # Cleanup
+        requests.delete(f"{BASE_URL}/api/admin/coupons/{coupon_id}", headers=self.headers)
 
 
 if __name__ == "__main__":

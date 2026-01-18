@@ -1831,7 +1831,8 @@ async def get_abandoned_cart_settings(admin: dict = Depends(get_admin_user)):
             "email_subject_1hr": "You left something behind...",
             "email_subject_24hr": "Still thinking about it? Your cart misses you"
         }
-        await db.settings.insert_one(settings)
+        await db.settings.insert_one(dict(settings))
+        settings = await db.settings.find_one({"type": "abandoned_cart"}, {"_id": 0})
     return settings
 
 @api_router.put("/admin/abandoned-cart/settings")

@@ -308,6 +308,43 @@ class DeliverySettings(BaseModel):
     allow_customer_selection: bool = True
     fallback_enabled: bool = True
 
+# CMS Models
+class CMSPage(BaseModel):
+    slug: str
+    title: str
+    content: str
+    meta_title: Optional[str] = ""
+    meta_description: Optional[str] = ""
+    is_published: bool = True
+    show_in_footer: bool = True
+
+class Banner(BaseModel):
+    title: str
+    subtitle: Optional[str] = ""
+    image_url: str
+    cta_text: Optional[str] = ""
+    cta_link: Optional[str] = ""
+    is_active: bool = True
+    display_order: int = 0
+    mobile_image_url: Optional[str] = ""
+
+class SaleSettings(BaseModel):
+    sale_enabled: bool = False
+    sale_title: str = "SALE"
+    sale_badge_text: str = "SALE"
+    default_discount_type: str = "percentage"  # percentage, flat
+    default_discount_value: float = 0
+    sale_start_date: Optional[str] = None
+    sale_end_date: Optional[str] = None
+
+class HeroSEO(BaseModel):
+    h1_text: str = "PREMIUM T-SHIRTS FOR MEN"
+    h2_text: str = "Silent by design. Dheet by nature."
+    seo_paragraph: str = ""
+    show_on_desktop: bool = True
+    show_on_mobile: bool = True
+    linked_categories: List[str] = []
+
 class StoreSettings(BaseModel):
     store_name: str = "THE DHEET CLUB"
     cod_enabled: bool = True

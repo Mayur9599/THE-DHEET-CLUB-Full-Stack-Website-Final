@@ -433,19 +433,21 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
         raise HTTPException(status_code=401, detail="User not found")
     return user
 
-def create_admin_token():
+def create_admin_token(extra_data: dict = None):
     payload = {
         "role": "admin",
         "exp": datetime.now(timezone.utc) + timedelta(hours=24)
     }
+    if extra_data:
+        payload.update(extra_data)
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 def verify_admin_token(token: str):
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-        return payload.get("role") == "admin"
+        return payload if payload.get("role") in ["admin", "super_admin", "order_manager", "product_manager", "content_manager"] else None
     except:
-        return False
+        return None
 
 async def get_admin_user(authorization: str = Header(None)):
     if not authorization:

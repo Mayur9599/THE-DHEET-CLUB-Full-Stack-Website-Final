@@ -2840,7 +2840,8 @@ async def send_recovery_email_manual(cart_id: str, admin: dict = Depends(get_adm
     if settings and settings.get('second_email_coupon_id'):
         coupon = await db.coupons.find_one({"id": settings['second_email_coupon_id']}, {"_id": 0})
     
-    subject, html = abandoned_cart_email(user, cart_items, {"is_24hr_email": True, "coupon": coupon})
+    logo_url = await get_logo_url_from_db()
+    subject, html = abandoned_cart_email(user, cart_items, {"is_24hr_email": True, "coupon": coupon}, logo_url)
     success = await send_email(user['email'], subject, html)
     
     if success:

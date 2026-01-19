@@ -263,10 +263,10 @@ def order_delivered_email(order: dict, logo_url: str = None) -> tuple:
     """
     
     preview = f"Your order #{order['id'][:8].upper()} has been delivered! Thanks for shopping with {BRAND_NAME}."
-    return subject, base_template(content, preview)
+    return subject, base_template(content, preview, logo_url)
 
 
-def abandoned_cart_email(user: dict, cart_items: list, recovery_settings: dict) -> tuple:
+def abandoned_cart_email(user: dict, cart_items: list, recovery_settings: dict, logo_url: str = None) -> tuple:
     """Generate abandoned cart recovery email"""
     is_reminder = recovery_settings.get('is_24hr_email', False)
     coupon = recovery_settings.get('coupon')

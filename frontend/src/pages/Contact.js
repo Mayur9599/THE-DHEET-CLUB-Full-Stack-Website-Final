@@ -82,9 +82,10 @@ const Contact = () => {
         {/* Header */}
         <div className="mb-16 text-center">
           <img 
-            src="https://customer-assets.emergentagent.com/job_cc598b66-495d-4d4d-81a3-45b7e2262168/artifacts/4qcqfndd_Untitled%20design_20260117_113456_0000.png" 
+            src={logoUrl}
             alt="THE DHEET CLUB" 
             className="h-20 w-auto object-contain mx-auto mb-8"
+            style={{ filter: 'none' }}
           />
           <h1 className="font-syne font-bold text-4xl md:text-6xl uppercase tracking-tight mb-4 text-dheet-black" data-testid="contact-title">
             Contact Us

@@ -594,6 +594,8 @@ async def admin_dashboard(admin: dict = Depends(get_admin_user)):
     
     orders = await db.orders.find({}, {"_id": 0}).to_list(1000)
     returns = await db.returns.find({}, {"_id": 0}).to_list(1000)
+    users = await db.users.find({}, {"_id": 0}).to_list(1000)
+    coupons = await db.coupons.find({}, {"_id": 0}).to_list(100)
     
     # Get store settings for low stock threshold
     settings = await db.settings.find_one({"type": "store"}, {"_id": 0})
@@ -603,8 +605,39 @@ async def admin_dashboard(admin: dict = Depends(get_admin_user)):
     out_of_stock = len([p for p in products if sum(p.get('stock', {}).values()) == 0])
     low_stock = len([p for p in products if 0 < sum(p.get('stock', {}).values()) <= p.get('low_stock_threshold', low_stock_threshold)])
     
+    # Order analytics
     pending_orders = len([o for o in orders if o.get('status') == 'pending'])
-    total_revenue = sum(o.get('total_amount', 0) for o in orders if o.get('status') in ['confirmed', 'shipped', 'delivered'])
+    confirmed_orders = len([o for o in orders if o.get('status') == 'confirmed'])
+    shipped_orders = len([o for o in orders if o.get('status') == 'shipped'])
+    delivered_orders = len([o for o in orders if o.get('status') == 'delivered'])
+    cancelled_orders = len([o for o in orders if o.get('status') == 'cancelled'])
+    
+    completed_statuses = ['confirmed', 'shipped', 'delivered']
+    total_revenue = sum(o.get('total_amount', 0) for o in orders if o.get('status') in completed_statuses)
+    total_discount = sum(o.get('discount_amount', 0) for o in orders if o.get('status') in completed_statuses)
+    
+    # Calculate average order value
+    completed_orders = [o for o in orders if o.get('status') in completed_statuses]
+    avg_order_value = total_revenue // len(completed_orders) if completed_orders else 0
+    
+    # Payment method breakdown
+    prepaid_orders = len([o for o in completed_orders if o.get('payment_method') == 'prepaid'])
+    cod_orders = len([o for o in completed_orders if o.get('payment_method') == 'cod'])
+    
+    # Today's stats
+    today = datetime.now(timezone.utc).date().isoformat()
+    today_orders = [o for o in orders if o.get('created_at', '').startswith(today)]
+    today_revenue = sum(o.get('total_amount', 0) for o in today_orders if o.get('status') in completed_statuses)
+    
+    # This week's stats (last 7 days)
+    week_ago = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+    week_orders = [o for o in orders if o.get('created_at', '') >= week_ago]
+    week_revenue = sum(o.get('total_amount', 0) for o in week_orders if o.get('status') in completed_statuses)
+    
+    # This month's stats
+    month_start = datetime.now(timezone.utc).replace(day=1).isoformat()
+    month_orders = [o for o in orders if o.get('created_at', '') >= month_start]
+    month_revenue = sum(o.get('total_amount', 0) for o in month_orders if o.get('status') in completed_statuses)
     
     # Low stock products list
     low_stock_products = [
@@ -612,6 +645,24 @@ async def admin_dashboard(admin: dict = Depends(get_admin_user)):
         for p in products 
         if 0 < sum(p.get('stock', {}).values()) <= p.get('low_stock_threshold', low_stock_threshold)
     ][:10]
+    
+    # Top selling products (based on order items)
+    product_sales = {}
+    for order in completed_orders:
+        for item in order.get('items', []):
+            pid = item.get('product_id')
+            if pid:
+                product_sales[pid] = product_sales.get(pid, 0) + item.get('quantity', 1)
+    
+    top_products = sorted(product_sales.items(), key=lambda x: x[1], reverse=True)[:5]
+    top_selling = []
+    for pid, qty in top_products:
+        product = next((p for p in products if p['id'] == pid), None)
+        if product:
+            top_selling.append({"id": pid, "name": product['name'], "sold": qty})
+    
+    # Active coupons
+    active_coupons = len([c for c in coupons if c.get('is_active')])
     
     return {
         "total_products": len(products),
@@ -621,9 +672,26 @@ async def admin_dashboard(admin: dict = Depends(get_admin_user)):
         "low_stock_products": low_stock_products,
         "total_orders": len(orders),
         "pending_orders": pending_orders,
+        "confirmed_orders": confirmed_orders,
+        "shipped_orders": shipped_orders,
+        "delivered_orders": delivered_orders,
+        "cancelled_orders": cancelled_orders,
         "total_revenue": total_revenue,
+        "total_discount": total_discount,
+        "avg_order_value": avg_order_value,
+        "prepaid_orders": prepaid_orders,
+        "cod_orders": cod_orders,
+        "today_orders": len(today_orders),
+        "today_revenue": today_revenue,
+        "week_orders": len(week_orders),
+        "week_revenue": week_revenue,
+        "month_orders": len(month_orders),
+        "month_revenue": month_revenue,
         "pending_returns": len([r for r in returns if r.get('status') == 'requested']),
-        "recent_orders": orders[:5] if orders else []
+        "total_customers": len(users),
+        "active_coupons": active_coupons,
+        "recent_orders": orders[:5] if orders else [],
+        "top_selling": top_selling
     }
 
 # ============= Admin Product Management =============

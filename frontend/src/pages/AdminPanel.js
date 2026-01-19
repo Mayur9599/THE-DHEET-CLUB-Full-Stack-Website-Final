@@ -1900,6 +1900,116 @@ const SettingsTab = ({ brandSettings, storeSettings, onSaveBrand, onSaveStore })
         </div>
       )}
 
+      {/* Payment Settings */}
+      {activeSection === 'payment' && (
+        <div className="space-y-6">
+          {/* Razorpay Status */}
+          {razorpayStatus && (
+            <div className={`p-4 border ${razorpayStatus.status === 'connected' ? 'bg-green-500/10 border-green-500/30' : 'bg-red-500/10 border-red-500/30'}`}>
+              <div className="flex items-center gap-3">
+                <div className={`w-3 h-3 rounded-full ${razorpayStatus.status === 'connected' ? 'bg-green-500' : 'bg-red-500'}`} />
+                <span className="text-sm font-medium">{razorpayStatus.status === 'connected' ? 'Razorpay Connected' : 'Razorpay Connection Failed'}</span>
+              </div>
+              {razorpayStatus.message && <p className="text-xs text-ash-grey mt-2">{razorpayStatus.message}</p>}
+            </div>
+          )}
+
+          {/* Razorpay Enable/Disable */}
+          <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+            <h3 className="font-bold text-lg mb-4">Razorpay Payment Gateway</h3>
+            <div className="space-y-4">
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" checked={paymentSettings.razorpay_enabled} onChange={(e) => setPaymentSettings({ ...paymentSettings, razorpay_enabled: e.target.checked })} className="w-5 h-5 accent-bone-white" />
+                <span>Enable Razorpay Payments</span>
+              </label>
+
+              {paymentSettings.razorpay_enabled && (
+                <>
+                  {/* Mode Toggle */}
+                  <div className="flex gap-4 mt-4">
+                    <label className={`flex-1 p-4 border cursor-pointer text-center ${paymentSettings.razorpay_mode === 'test' ? 'border-yellow-500 bg-yellow-500/10' : 'border-ash-grey/20'}`}>
+                      <input type="radio" name="razorpay_mode" value="test" checked={paymentSettings.razorpay_mode === 'test'} onChange={() => setPaymentSettings({ ...paymentSettings, razorpay_mode: 'test' })} className="sr-only" />
+                      <span className="font-bold uppercase">Test Mode</span>
+                      <p className="text-xs text-ash-grey mt-1">For development & testing</p>
+                    </label>
+                    <label className={`flex-1 p-4 border cursor-pointer text-center ${paymentSettings.razorpay_mode === 'live' ? 'border-green-500 bg-green-500/10' : 'border-ash-grey/20'}`}>
+                      <input type="radio" name="razorpay_mode" value="live" checked={paymentSettings.razorpay_mode === 'live'} onChange={() => setPaymentSettings({ ...paymentSettings, razorpay_mode: 'live' })} className="sr-only" />
+                      <span className="font-bold uppercase">Live Mode</span>
+                      <p className="text-xs text-ash-grey mt-1">For real transactions</p>
+                    </label>
+                  </div>
+
+                  {/* Test Keys */}
+                  {paymentSettings.razorpay_mode === 'test' && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 p-4 bg-yellow-500/5 border border-yellow-500/20">
+                      <div>
+                        <label className="block text-xs text-ash-grey uppercase mb-2">Test Key ID</label>
+                        <input type="text" value={paymentSettings.razorpay_test_key_id || ''} onChange={(e) => setPaymentSettings({ ...paymentSettings, razorpay_test_key_id: e.target.value })} placeholder="rzp_test_xxx" className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white font-mono" />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-ash-grey uppercase mb-2">Test Key Secret</label>
+                        <input type="password" value={paymentSettings.razorpay_test_key_secret || ''} onChange={(e) => setPaymentSettings({ ...paymentSettings, razorpay_test_key_secret: e.target.value })} placeholder="Enter new secret to change" className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white font-mono" />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Live Keys */}
+                  {paymentSettings.razorpay_mode === 'live' && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 p-4 bg-green-500/5 border border-green-500/20">
+                      <div>
+                        <label className="block text-xs text-ash-grey uppercase mb-2">Live Key ID</label>
+                        <input type="text" value={paymentSettings.razorpay_live_key_id || ''} onChange={(e) => setPaymentSettings({ ...paymentSettings, razorpay_live_key_id: e.target.value })} placeholder="rzp_live_xxx" className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white font-mono" />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-ash-grey uppercase mb-2">Live Key Secret</label>
+                        <input type="password" value={paymentSettings.razorpay_live_key_secret || ''} onChange={(e) => setPaymentSettings({ ...paymentSettings, razorpay_live_key_secret: e.target.value })} placeholder="Enter new secret to change" className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white font-mono" />
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* COD Settings */}
+          <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+            <h3 className="font-bold text-lg mb-4">Cash on Delivery (COD)</h3>
+            <div className="space-y-4">
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" checked={paymentSettings.cod_enabled} onChange={(e) => setPaymentSettings({ ...paymentSettings, cod_enabled: e.target.checked })} className="w-5 h-5 accent-bone-white" />
+                <span>Enable Cash on Delivery</span>
+              </label>
+
+              {paymentSettings.cod_enabled && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                  <div>
+                    <label className="block text-xs text-ash-grey uppercase mb-2">COD Advance Amount (₹)</label>
+                    <input type="number" value={paymentSettings.cod_advance_amount || 150} onChange={(e) => setPaymentSettings({ ...paymentSettings, cod_advance_amount: parseInt(e.target.value) })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-ash-grey uppercase mb-2">Min Order for COD (₹)</label>
+                    <input type="number" value={paymentSettings.min_order_for_cod || 0} onChange={(e) => setPaymentSettings({ ...paymentSettings, min_order_for_cod: parseInt(e.target.value) })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-ash-grey uppercase mb-2">Max Order for COD (₹)</label>
+                    <input type="number" value={paymentSettings.max_order_for_cod || 50000} onChange={(e) => setPaymentSettings({ ...paymentSettings, max_order_for_cod: parseInt(e.target.value) })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="flex gap-4">
+            <button onClick={savePaymentSettings} disabled={loadingSettings} className="bg-bone-white text-dheet-black px-6 py-3 text-sm font-bold uppercase hover:bg-sand-beige disabled:opacity-50">
+              {loadingSettings ? 'Saving...' : 'Save Payment Settings'}
+            </button>
+            <button onClick={verifyRazorpay} className="border border-ash-grey text-bone-white px-6 py-3 text-sm font-bold uppercase hover:bg-ash-grey/20">
+              Verify Connection
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Contact Details */}
       {activeSection === 'contact' && (
         <div className="space-y-4">

@@ -139,38 +139,52 @@ const Footer = () => {
             </div>
           </div>
 
-          {/* Quick Links */}
+          {/* Quick Links - Dynamic from CMS */}
           <div className="text-center md:text-left">
             <h3 className="text-xs sm:text-sm font-bold uppercase tracking-widest mb-4 text-dheet-black">Quick Links</h3>
             <div className="space-y-2 sm:space-y-3">
-              <Link to="/about" className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors">
+              <button onClick={() => handleFooterLinkClick('/about')} className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors w-full text-center md:text-left">
                 Our Story
-              </Link>
-              <Link to="/contact" className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors">
+              </button>
+              <button onClick={() => handleFooterLinkClick('/contact')} className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors w-full text-center md:text-left">
                 Contact Us
-              </Link>
-              <Link to="/track" className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors">
+              </button>
+              <button onClick={() => handleFooterLinkClick('/track')} className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors w-full text-center md:text-left">
                 Track Order
-              </Link>
+              </button>
             </div>
           </div>
 
-          {/* Legal Links */}
+          {/* Legal Links - Dynamic from CMS Pages */}
           <div className="text-center md:text-left">
             <h3 className="text-xs sm:text-sm font-bold uppercase tracking-widest mb-4 text-dheet-black">Legal</h3>
             <div className="space-y-2 sm:space-y-3">
-              <Link to="/privacy" className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors">
-                Privacy
-              </Link>
-              <Link to="/terms" className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors">
-                Terms
-              </Link>
-              <Link to="/shipping" className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors">
-                Shipping
-              </Link>
-              <Link to="/returns" className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors">
-                Returns
-              </Link>
+              {cmsPages.length > 0 ? (
+                cmsPages.map(page => (
+                  <button 
+                    key={page.id} 
+                    onClick={() => handleFooterLinkClick(`/page/${page.slug}`)} 
+                    className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors w-full text-center md:text-left"
+                  >
+                    {page.title}
+                  </button>
+                ))
+              ) : (
+                <>
+                  <button onClick={() => handleFooterLinkClick('/page/privacy')} className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors w-full text-center md:text-left">
+                    Privacy
+                  </button>
+                  <button onClick={() => handleFooterLinkClick('/page/terms')} className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors w-full text-center md:text-left">
+                    Terms
+                  </button>
+                  <button onClick={() => handleFooterLinkClick('/page/shipping')} className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors w-full text-center md:text-left">
+                    Shipping
+                  </button>
+                  <button onClick={() => handleFooterLinkClick('/page/returns')} className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors w-full text-center md:text-left">
+                    Returns
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

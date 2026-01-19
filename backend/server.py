@@ -1385,6 +1385,177 @@ async def delete_delivery_partner(partner_id: str, admin: dict = Depends(get_adm
     await db.delivery_partners.delete_one({"id": partner_id})
     return {"message": "Delivery partner deleted"}
 
+# ============= Delivery Settings =============
+@api_router.get("/admin/delivery-settings")
+async def get_delivery_settings(admin: dict = Depends(get_admin_user)):
+    """Get delivery settings"""
+    settings = await db.settings.find_one({"type": "delivery"}, {"_id": 0})
+    if not settings:
+        settings = {
+            "type": "delivery",
+            "default_priority": "cheapest",
+            "show_comparison": True,
+            "allow_customer_selection": True,
+            "fallback_enabled": True
+        }
+        await db.settings.insert_one(dict(settings))
+        settings = await db.settings.find_one({"type": "delivery"}, {"_id": 0})
+    return settings
+
+@api_router.put("/admin/delivery-settings")
+async def update_delivery_settings(settings: DeliverySettings, admin: dict = Depends(get_admin_user)):
+    """Update delivery settings"""
+    await db.settings.update_one({"type": "delivery"}, {"$set": settings.dict()}, upsert=True)
+    return {"message": "Delivery settings updated"}
+
+@api_router.post("/admin/orders/{order_id}/assign-courier")
+async def assign_courier_to_order(order_id: str, data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Assign a courier to an order"""
+    partner_id = data.get("partner_id")
+    tracking_number = data.get("tracking_number", "")
+    
+    # Get the delivery partner
+    partner = await db.delivery_partners.find_one({"id": partner_id}, {"_id": 0})
+    if not partner:
+        raise HTTPException(status_code=404, detail="Delivery partner not found")
+    
+    # Generate tracking number if not provided
+    if not tracking_number:
+        tracking_number = f"{partner.get('name', 'TRK')[:3].upper()}{str(uuid.uuid4())[:8].upper()}"
+    
+    # Update order
+    update_data = {
+        "courier": partner.get("name"),
+        "courier_id": partner_id,
+        "tracking_number": tracking_number,
+        "status": "processing",
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    # Calculate ETA
+    eta_days = partner.get("default_eta_days", 5)
+    expected_delivery = (datetime.now(timezone.utc) + timedelta(days=eta_days)).isoformat()
+    update_data["expected_delivery"] = expected_delivery
+    
+    # Add to tracking history
+    tracking_event = {
+        "id": str(uuid.uuid4()),
+        "status": "courier_assigned",
+        "description": f"Courier assigned: {partner.get('name')}",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "added_by": "admin"
+    }
+    
+    await db.orders.update_one(
+        {"id": order_id},
+        {"$set": update_data, "$push": {"tracking_history": tracking_event}}
+    )
+    
+    updated = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    return {"message": "Courier assigned", "order": updated}
+
+# ============= Courier Serviceability (Public API) =============
+@api_router.get("/delivery/check-serviceability/{pincode}")
+async def check_delivery_serviceability(pincode: str):
+    """Check which delivery partners can serve a pincode"""
+    partners = await db.delivery_partners.find({"is_active": True}, {"_id": 0}).to_list(100)
+    
+    available = []
+    for partner in partners:
+        supported = partner.get("supported_pincodes", "")
+        
+        # If no pincodes specified, serve all
+        if not supported or supported.strip() == "":
+            available.append(partner)
+            continue
+        
+        # Check if pincode matches
+        is_serviceable = False
+        for code in supported.split(","):
+            code = code.strip()
+            if "-" in code:
+                # Range like 110001-110099
+                start, end = code.split("-")
+                if start.isdigit() and end.isdigit() and pincode.isdigit():
+                    if int(start) <= int(pincode) <= int(end):
+                        is_serviceable = True
+                        break
+            elif code == pincode:
+                is_serviceable = True
+                break
+        
+        if is_serviceable:
+            available.append(partner)
+    
+    # Sort by priority
+    available.sort(key=lambda x: x.get("priority", 999))
+    
+    # Get delivery settings for sorting preference
+    settings = await db.settings.find_one({"type": "delivery"}, {"_id": 0})
+    if settings:
+        if settings.get("default_priority") == "cheapest":
+            available.sort(key=lambda x: x.get("base_rate", 9999))
+        elif settings.get("default_priority") == "fastest":
+            available.sort(key=lambda x: x.get("default_eta_days", 99))
+    
+    return {
+        "pincode": pincode,
+        "serviceable": len(available) > 0,
+        "partners": available,
+        "settings": {
+            "show_comparison": settings.get("show_comparison", True) if settings else True,
+            "allow_customer_selection": settings.get("allow_customer_selection", True) if settings else True
+        }
+    }
+
+@api_router.post("/delivery/calculate-shipping")
+async def calculate_shipping(data: Dict[str, Any]):
+    """Calculate shipping cost for an order"""
+    pincode = data.get("pincode")
+    weight = data.get("weight", 0.5)
+    order_value = data.get("order_value", 0)
+    payment_method = data.get("payment_method", "prepaid")
+    
+    # Check serviceability
+    serviceability = await check_delivery_serviceability(pincode)
+    
+    if not serviceability.get("serviceable"):
+        return {"error": "Delivery not available for this pincode", "serviceable": False}
+    
+    # Calculate costs for each partner
+    options = []
+    for partner in serviceability.get("partners", []):
+        cost = partner.get("base_rate", 0) + (weight * partner.get("per_kg_rate", 0))
+        
+        # Add COD charges if applicable
+        if payment_method == "cod":
+            if not partner.get("cod_available", True):
+                continue
+            cost += partner.get("cod_charges", 0)
+        
+        options.append({
+            "partner_id": partner.get("id"),
+            "partner_name": partner.get("name"),
+            "delivery_type": partner.get("delivery_type", "standard"),
+            "shipping_cost": round(cost, 2),
+            "eta_days": partner.get("default_eta_days", 5),
+            "cod_available": partner.get("cod_available", True)
+        })
+    
+    # Sort options
+    settings = await db.settings.find_one({"type": "delivery"}, {"_id": 0})
+    if settings:
+        if settings.get("default_priority") == "cheapest":
+            options.sort(key=lambda x: x.get("shipping_cost", 9999))
+        elif settings.get("default_priority") == "fastest":
+            options.sort(key=lambda x: x.get("eta_days", 99))
+    
+    return {
+        "pincode": pincode,
+        "options": options,
+        "recommended": options[0] if options else None
+    }
+
 # ============= Admin Store Settings =============
 @api_router.get("/admin/settings")
 async def get_store_settings(admin: dict = Depends(get_admin_user)):

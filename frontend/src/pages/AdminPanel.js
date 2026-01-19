@@ -649,6 +649,11 @@ const AdminPanel = () => {
           <CMSTab />
         )}
 
+        {/* Branding Tab */}
+        {activeTab === 'branding' && (
+          <BrandingTab />
+        )}
+
         {/* Security Tab */}
         {activeTab === 'security' && (
           <SecurityTab />

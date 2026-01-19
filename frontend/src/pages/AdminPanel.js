@@ -1825,6 +1825,9 @@ const SettingsTab = ({ brandSettings, storeSettings, onSaveBrand, onSaveStore })
         ))}
       </div>
 
+      {/* Branding Settings */}
+      {activeSection === 'branding' && <BrandingTab />}
+
       {/* Brand Settings */}
       {activeSection === 'brand' && (
         <div className="space-y-4">

@@ -2850,4 +2850,288 @@ const Checkbox = ({ label, checked, onChange }) => (
 // Helper
 const sum = (arr) => arr.reduce((a, b) => a + b, 0);
 
+// Security Tab Component
+const SecurityTab = () => {
+  const [activeSection, setActiveSection] = useState('password');
+  const [adminUsers, setAdminUsers] = useState([]);
+  const [activityLogs, setActivityLogs] = useState([]);
+  const [roles, setRoles] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [showUserModal, setShowUserModal] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [passwordForm, setPasswordForm] = useState({ current: '', new_password: '', confirm: '' });
+  const [newUserForm, setNewUserForm] = useState({ email: '', password: '', name: '', role: 'order_manager' });
+
+  useEffect(() => {
+    if (activeSection === 'users') {
+      fetchAdminUsers();
+      fetchRoles();
+    }
+    if (activeSection === 'activity') {
+      fetchActivityLogs();
+    }
+    if (activeSection === 'password') {
+      fetchCurrentPassword();
+    }
+  }, [activeSection]);
+
+  const fetchAdminUsers = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/users`);
+      setAdminUsers(response.data);
+    } catch (error) {
+      console.error('Failed to fetch admin users:', error);
+    }
+  };
+
+  const fetchRoles = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/roles`);
+      setRoles(response.data);
+    } catch (error) {
+      console.error('Failed to fetch roles:', error);
+    }
+  };
+
+  const fetchActivityLogs = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/activity-logs?limit=50`);
+      setActivityLogs(response.data);
+    } catch (error) {
+      console.error('Failed to fetch activity logs:', error);
+    }
+  };
+
+  const fetchCurrentPassword = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/current-password`);
+      setCurrentPassword(response.data.current_password);
+    } catch (error) {
+      console.error('Failed to fetch current password:', error);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (passwordForm.new_password !== passwordForm.confirm) {
+      toast.error('Passwords do not match');
+      return;
+    }
+    if (passwordForm.new_password.length < 8) {
+      toast.error('Password must be at least 8 characters');
+      return;
+    }
+    setLoading(true);
+    try {
+      await axios.put(`${API}/admin/change-password`, {
+        current_password: passwordForm.current,
+        new_password: passwordForm.new_password
+      });
+      toast.success('Password changed successfully');
+      setPasswordForm({ current: '', new_password: '', confirm: '' });
+      fetchCurrentPassword();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to change password');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCreateUser = async () => {
+    if (!newUserForm.email || !newUserForm.password) {
+      toast.error('Email and password required');
+      return;
+    }
+    setLoading(true);
+    try {
+      await axios.post(`${API}/admin/users`, newUserForm);
+      toast.success('Admin user created');
+      setShowUserModal(false);
+      setNewUserForm({ email: '', password: '', name: '', role: 'order_manager' });
+      fetchAdminUsers();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to create user');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteUser = async (userId) => {
+    if (!window.confirm('Are you sure you want to delete this admin user?')) return;
+    try {
+      await axios.delete(`${API}/admin/users/${userId}`);
+      toast.success('User deleted');
+      fetchAdminUsers();
+    } catch (error) {
+      toast.error('Failed to delete user');
+    }
+  };
+
+  const handleToggleUser = async (user) => {
+    try {
+      await axios.put(`${API}/admin/users/${user.id}`, { is_active: !user.is_active });
+      toast.success(user.is_active ? 'User deactivated' : 'User activated');
+      fetchAdminUsers();
+    } catch (error) {
+      toast.error('Failed to update user');
+    }
+  };
+
+  return (
+    <div className="space-y-6" data-testid="security-tab">
+      <h2 className="font-syne font-bold text-xl md:text-2xl uppercase">Security & Access</h2>
+
+      {/* Section Tabs */}
+      <div className="flex gap-4 border-b border-ash-grey/20 overflow-x-auto">
+        {['password', 'users', 'activity'].map(section => (
+          <button key={section} onClick={() => setActiveSection(section)} className={`pb-3 px-2 text-sm uppercase whitespace-nowrap ${activeSection === section ? 'text-bone-white border-b-2 border-bone-white' : 'text-ash-grey'}`}>
+            {section === 'activity' ? 'Activity Logs' : section === 'users' ? 'Admin Users' : 'Password'}
+          </button>
+        ))}
+      </div>
+
+      {/* Password Section */}
+      {activeSection === 'password' && (
+        <div className="space-y-6">
+          {/* Current Password Display */}
+          <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+            <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><Key className="w-5 h-5" /> Current Admin Password</h3>
+            <div className="flex items-center gap-4">
+              <code className="bg-dheet-black border border-ash-grey/30 px-4 py-2 font-mono text-lg">{currentPassword || '***'}</code>
+              <button onClick={() => {navigator.clipboard.writeText(currentPassword); toast.success('Copied!');}} className="text-ash-grey hover:text-bone-white"><Copy className="w-4 h-4" /></button>
+            </div>
+            <p className="text-xs text-ash-grey mt-2">This is the master admin password. Keep it secure.</p>
+          </div>
+
+          {/* Change Password Form */}
+          <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+            <h3 className="font-bold text-lg mb-4">Change Password</h3>
+            <div className="space-y-4 max-w-md">
+              <div>
+                <label className="block text-xs text-ash-grey uppercase mb-2">Current Password</label>
+                <input type="password" value={passwordForm.current} onChange={(e) => setPasswordForm({...passwordForm, current: e.target.value})} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+              </div>
+              <div>
+                <label className="block text-xs text-ash-grey uppercase mb-2">New Password</label>
+                <input type="password" value={passwordForm.new_password} onChange={(e) => setPasswordForm({...passwordForm, new_password: e.target.value})} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+              </div>
+              <div>
+                <label className="block text-xs text-ash-grey uppercase mb-2">Confirm New Password</label>
+                <input type="password" value={passwordForm.confirm} onChange={(e) => setPasswordForm({...passwordForm, confirm: e.target.value})} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+              </div>
+              <button onClick={handleChangePassword} disabled={loading} className="bg-bone-white text-dheet-black px-6 py-3 text-sm font-bold uppercase hover:bg-sand-beige disabled:opacity-50">
+                {loading ? 'Changing...' : 'Change Password'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Admin Users Section */}
+      {activeSection === 'users' && (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center">
+            <p className="text-sm text-ash-grey">Manage admin users and their roles</p>
+            <button onClick={() => setShowUserModal(true)} className="flex items-center gap-2 bg-bone-white text-dheet-black px-4 py-2 text-sm font-bold uppercase">
+              <Plus className="w-4 h-4" /> Add User
+            </button>
+          </div>
+
+          {/* Users List */}
+          <div className="space-y-3">
+            {adminUsers.map(user => (
+              <div key={user.id} className="bg-ash-grey/10 border border-ash-grey/20 p-4 flex items-center justify-between">
+                <div>
+                  <p className="font-bold">{user.name || user.email}</p>
+                  <p className="text-sm text-ash-grey">{user.email}</p>
+                  <span className={`text-xs px-2 py-1 mt-1 inline-block ${user.role === 'super_admin' ? 'bg-yellow-500/20 text-yellow-400' : 'bg-blue-500/20 text-blue-400'}`}>
+                    {roles[user.role]?.name || user.role}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button onClick={() => handleToggleUser(user)} className={`px-3 py-1 text-xs ${user.is_active ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
+                    {user.is_active ? 'Active' : 'Inactive'}
+                  </button>
+                  <button onClick={() => handleDeleteUser(user.id)} className="text-red-400 hover:text-red-300 p-2">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+            {adminUsers.length === 0 && (
+              <p className="text-center text-ash-grey py-8">No admin users created yet. Use master password to login.</p>
+            )}
+          </div>
+
+          {/* Create User Modal */}
+          {showUserModal && (
+            <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+              <div className="bg-dheet-black border border-ash-grey/20 w-full max-w-md">
+                <div className="p-4 border-b border-ash-grey/20 flex justify-between items-center">
+                  <h3 className="font-bold uppercase">Create Admin User</h3>
+                  <button onClick={() => setShowUserModal(false)}><X className="w-5 h-5" /></button>
+                </div>
+                <div className="p-4 space-y-4">
+                  <div>
+                    <label className="block text-xs text-ash-grey uppercase mb-2">Name</label>
+                    <input type="text" value={newUserForm.name} onChange={(e) => setNewUserForm({...newUserForm, name: e.target.value})} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-ash-grey uppercase mb-2">Email</label>
+                    <input type="email" value={newUserForm.email} onChange={(e) => setNewUserForm({...newUserForm, email: e.target.value})} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-ash-grey uppercase mb-2">Password</label>
+                    <input type="password" value={newUserForm.password} onChange={(e) => setNewUserForm({...newUserForm, password: e.target.value})} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-ash-grey uppercase mb-2">Role</label>
+                    <select value={newUserForm.role} onChange={(e) => setNewUserForm({...newUserForm, role: e.target.value})} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white">
+                      {Object.entries(roles).map(([key, role]) => (
+                        <option key={key} value={key}>{role.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <button onClick={handleCreateUser} disabled={loading} className="w-full bg-bone-white text-dheet-black py-3 text-sm font-bold uppercase">
+                    {loading ? 'Creating...' : 'Create User'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Activity Logs Section */}
+      {activeSection === 'activity' && (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center">
+            <p className="text-sm text-ash-grey">Recent admin activity</p>
+            <button onClick={fetchActivityLogs} className="text-ash-grey hover:text-bone-white"><RefreshCw className="w-4 h-4" /></button>
+          </div>
+
+          <div className="space-y-2 max-h-[60vh] overflow-y-auto">
+            {activityLogs.map(log => (
+              <div key={log.id} className="bg-ash-grey/10 border border-ash-grey/20 p-3 flex items-start gap-3">
+                <Activity className="w-4 h-4 text-ash-grey mt-1 flex-shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-medium text-sm">{log.user}</span>
+                    <span className="text-xs px-2 py-0.5 bg-ash-grey/20">{log.action}</span>
+                  </div>
+                  <p className="text-sm text-ash-grey truncate">{log.details}</p>
+                  <p className="text-xs text-ash-grey/60">{new Date(log.timestamp).toLocaleString()}</p>
+                </div>
+              </div>
+            ))}
+            {activityLogs.length === 0 && (
+              <p className="text-center text-ash-grey py-8">No activity logs yet</p>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 export default AdminPanel;

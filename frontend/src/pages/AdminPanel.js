@@ -1746,6 +1746,37 @@ const SettingsTab = ({ brandSettings, storeSettings, onSaveBrand, onSaveStore })
     }
   };
 
+  const fetchPaymentSettings = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/payment-settings`);
+      setPaymentSettings(response.data);
+    } catch (error) {
+      console.error('Failed to fetch payment settings:', error);
+    }
+  };
+
+  const savePaymentSettings = async () => {
+    setLoadingSettings(true);
+    try {
+      await axios.put(`${API}/admin/payment-settings`, paymentSettings);
+      toast.success('Payment settings saved');
+      verifyRazorpay();
+    } catch (error) {
+      toast.error('Failed to save payment settings');
+    } finally {
+      setLoadingSettings(false);
+    }
+  };
+
+  const verifyRazorpay = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/payment-settings/verify`);
+      setRazorpayStatus(response.data);
+    } catch (error) {
+      setRazorpayStatus({ status: 'error', message: 'Connection failed' });
+    }
+  };
+
   const updateContact = (index, field, value) => {
     const contacts = [...(brand.contact_details || [])];
     contacts[index] = { ...contacts[index], [field]: value };

@@ -12,7 +12,6 @@ import {
 import CMSTab from '../components/admin/CMSTab';
 import BrandingTab from '../components/admin/BrandingTab';
 import GSTCalculator from '../components/admin/GSTCalculator';
-import BrandingTab from '../components/admin/BrandingTab';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 

@@ -1,21 +1,40 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
+import axios from 'axios';
 
-// Main brand logo - DO NOT INVERT OR MODIFY
-const BRAND_LOGO = "https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png";
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+// Default fallback logo
+const DEFAULT_LOGO = "https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png";
 
 const Auth = () => {
   const navigate = useNavigate();
   const { login, register } = useAuth();
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [logoUrl, setLogoUrl] = useState(DEFAULT_LOGO);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     password: ''
   });
+
+  useEffect(() => {
+    fetchLogo();
+  }, []);
+
+  const fetchLogo = async () => {
+    try {
+      const response = await axios.get(`${API}/logo`);
+      if (response.data?.logo_url) {
+        setLogoUrl(response.data.logo_url);
+      }
+    } catch (error) {
+      console.error('Failed to fetch logo:', error);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();

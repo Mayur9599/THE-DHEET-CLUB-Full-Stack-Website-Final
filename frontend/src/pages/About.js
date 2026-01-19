@@ -1,16 +1,37 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
 import { AboutSEO } from '../components/SEO';
 
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+const DEFAULT_LOGO = "https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png";
+
 const About = () => {
+  const [logoUrl, setLogoUrl] = useState(DEFAULT_LOGO);
+
+  useEffect(() => {
+    fetchLogo();
+  }, []);
+
+  const fetchLogo = async () => {
+    try {
+      const response = await axios.get(`${API}/logo`);
+      if (response.data?.logo_url) {
+        setLogoUrl(response.data.logo_url);
+      }
+    } catch (error) {
+      console.error('Failed to fetch logo:', error);
+    }
+  };
+
   return (
     <>
       <AboutSEO />
       <div className="min-h-screen bg-bone-white pt-32 px-4 md:px-8 pb-24" data-testid="about-page">
         <div className="max-w-4xl mx-auto">
-          {/* Brand Logo - Original Colors, No Effects */}
+          {/* Brand Logo - From CMS */}
           <div className="mb-24 text-center">
             <img 
-              src="https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png" 
+              src={logoUrl} 
               alt="THE DHEET CLUB" 
               className="w-[120px] sm:w-[150px] md:w-[180px] lg:w-[200px] h-auto object-contain mx-auto mb-8"
               style={{ filter: 'none' }}

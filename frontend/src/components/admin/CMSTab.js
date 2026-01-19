@@ -326,7 +326,7 @@ const CMSTab = () => {
       {/* Logo Settings */}
       {activeSection === 'logo' && (
         <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
-          <h3 className="font-bold text-lg mb-4">Global Logo Settings</h3>
+          <h3 className="font-bold text-lg mb-4">Global Logo & Favicon Settings</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="md:col-span-2 lg:col-span-3">
               <label className="block text-xs text-ash-grey uppercase mb-2">Logo URL</label>
@@ -351,6 +351,20 @@ const CMSTab = () => {
                 </div>
               )}
             </div>
+            
+            {/* Favicon URL */}
+            <div className="md:col-span-2 lg:col-span-3 border-t border-ash-grey/20 pt-4 mt-2">
+              <label className="block text-xs text-ash-grey uppercase mb-2">Favicon URL (Browser Tab Icon)</label>
+              <input type="text" value={logoSettings.favicon_url || ''} onChange={(e) => setLogoSettings({ ...logoSettings, favicon_url: e.target.value })} placeholder="https://..." className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+              {logoSettings.favicon_url && (
+                <div className="mt-2 flex items-center gap-4">
+                  <img src={logoSettings.favicon_url} alt="Favicon Preview" className="w-8 h-8 object-contain" />
+                  <span className="text-xs text-ash-grey">Favicon preview (32x32)</span>
+                </div>
+              )}
+              <p className="text-xs text-ash-grey/60 mt-2">Note: Favicon changes require a page refresh to take effect</p>
+            </div>
+            
             <div>
               <label className="block text-xs text-ash-grey uppercase mb-2">Header Desktop Width (px)</label>
               <input type="number" value={logoSettings.header_desktop_width || 120} onChange={(e) => setLogoSettings({ ...logoSettings, header_desktop_width: parseInt(e.target.value) || 120 })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />

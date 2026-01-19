@@ -1643,6 +1643,13 @@ async def delete_cms_page(page_id: str, admin: dict = Depends(get_admin_user)):
     await db.cms_pages.delete_one({"id": page_id})
     return {"message": "Page deleted"}
 
+# Public list of published pages (for footer)
+@api_router.get("/pages")
+async def get_public_pages():
+    """Get all published CMS pages"""
+    pages = await db.cms_pages.find({"is_published": True}, {"_id": 0}).to_list(100)
+    return pages
+
 # Public CMS page access
 @api_router.get("/pages/{slug}")
 async def get_public_page(slug: str):

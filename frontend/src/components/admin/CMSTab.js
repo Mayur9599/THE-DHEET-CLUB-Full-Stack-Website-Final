@@ -327,15 +327,37 @@ const CMSTab = () => {
       {activeSection === 'logo' && (
         <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
           <h3 className="font-bold text-lg mb-4">Global Logo Settings</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="md:col-span-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="md:col-span-2 lg:col-span-3">
               <label className="block text-xs text-ash-grey uppercase mb-2">Logo URL</label>
               <input type="text" value={logoSettings.logo_url || ''} onChange={(e) => setLogoSettings({ ...logoSettings, logo_url: e.target.value })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
-              {logoSettings.logo_url && <img src={logoSettings.logo_url} alt="Preview" className="mt-2 h-16 object-contain" />}
+              {logoSettings.logo_url && (
+                <div className="mt-4 p-4 bg-dheet-black/50 border border-ash-grey/20">
+                  <p className="text-xs text-ash-grey uppercase mb-3">Logo Preview</p>
+                  <div className="flex items-end gap-8 flex-wrap">
+                    <div className="text-center">
+                      <img src={logoSettings.logo_url} alt="Desktop Preview" style={{ width: `${logoSettings.header_desktop_width || 120}px` }} className="object-contain mx-auto" />
+                      <p className="text-xs text-ash-grey mt-2">Desktop ({logoSettings.header_desktop_width || 120}px)</p>
+                    </div>
+                    <div className="text-center">
+                      <img src={logoSettings.logo_url} alt="Tablet Preview" style={{ width: `${logoSettings.header_tablet_width || 100}px` }} className="object-contain mx-auto" />
+                      <p className="text-xs text-ash-grey mt-2">Tablet ({logoSettings.header_tablet_width || 100}px)</p>
+                    </div>
+                    <div className="text-center">
+                      <img src={logoSettings.logo_url} alt="Mobile Preview" style={{ width: `${logoSettings.header_mobile_width || 80}px` }} className="object-contain mx-auto" />
+                      <p className="text-xs text-ash-grey mt-2">Mobile ({logoSettings.header_mobile_width || 80}px)</p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
             <div>
               <label className="block text-xs text-ash-grey uppercase mb-2">Header Desktop Width (px)</label>
               <input type="number" value={logoSettings.header_desktop_width || 120} onChange={(e) => setLogoSettings({ ...logoSettings, header_desktop_width: parseInt(e.target.value) || 120 })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+            </div>
+            <div>
+              <label className="block text-xs text-ash-grey uppercase mb-2">Header Tablet Width (px)</label>
+              <input type="number" value={logoSettings.header_tablet_width || 100} onChange={(e) => setLogoSettings({ ...logoSettings, header_tablet_width: parseInt(e.target.value) || 100 })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
             </div>
             <div>
               <label className="block text-xs text-ash-grey uppercase mb-2">Header Mobile Width (px)</label>
@@ -346,7 +368,11 @@ const CMSTab = () => {
               <input type="number" value={logoSettings.footer_width || 100} onChange={(e) => setLogoSettings({ ...logoSettings, footer_width: parseInt(e.target.value) || 100 })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
             </div>
             <div>
-              <label className="block text-xs text-ash-grey uppercase mb-2">Alt Text</label>
+              <label className="block text-xs text-ash-grey uppercase mb-2">About Page Width (px)</label>
+              <input type="number" value={logoSettings.about_page_width || 180} onChange={(e) => setLogoSettings({ ...logoSettings, about_page_width: parseInt(e.target.value) || 180 })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+            </div>
+            <div>
+              <label className="block text-xs text-ash-grey uppercase mb-2">Alt Text (SEO)</label>
               <input type="text" value={logoSettings.alt_text || ''} onChange={(e) => setLogoSettings({ ...logoSettings, alt_text: e.target.value })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
             </div>
           </div>

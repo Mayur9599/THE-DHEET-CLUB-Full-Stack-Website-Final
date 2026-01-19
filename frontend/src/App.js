@@ -67,6 +67,7 @@ function AppRouter() {
         <Route path="/shipping" element={<ShippingPolicy />} />
         <Route path="/returns" element={<ReturnsPolicy />} />
         <Route path="/cancellation" element={<CancellationPolicy />} />
+        <Route path="/page/:slug" element={<CMSPage />} />
       </Routes>
       <Footer />
     </>

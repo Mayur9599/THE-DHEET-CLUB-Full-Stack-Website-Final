@@ -453,9 +453,10 @@ async def get_admin_user(authorization: str = Header(None)):
     if not authorization:
         raise HTTPException(status_code=401, detail="Admin authentication required")
     token = authorization.replace("Bearer ", "")
-    if not verify_admin_token(token):
+    payload = verify_admin_token(token)
+    if not payload:
         raise HTTPException(status_code=401, detail="Invalid or expired admin token")
-    return {"role": "admin"}
+    return payload
 
 # ============= User Auth Endpoints =============
 @api_router.post("/auth/register")

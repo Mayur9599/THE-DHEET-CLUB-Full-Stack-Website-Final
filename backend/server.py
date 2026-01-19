@@ -2116,21 +2116,19 @@ async def get_hero_content():
     settings["categories"] = categories
     return settings
 
-# ============= Global Logo Settings =============
+# ============= Logo & Favicon Settings (Separate) =============
 @api_router.get("/admin/logo-settings")
 async def get_logo_settings(admin: dict = Depends(get_admin_user)):
-    """Get logo settings"""
+    """Get logo settings only"""
     settings = await db.settings.find_one({"type": "logo"}, {"_id": 0})
     if not settings:
         settings = {
             "type": "logo",
             "logo_url": "https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png",
-            "favicon_url": "https://customer-assets.emergentagent.com/job_ecommerce-cms-1/artifacts/jfuixmqc_The%20Dheet%20Club%20Icon.png",
             "header_desktop_width": 120,
             "header_tablet_width": 100,
             "header_mobile_width": 80,
             "footer_width": 100,
-            "checkout_width": 80,
             "about_page_width": 180,
             "auth_page_width": 100,
             "show_in_header": True,

@@ -1205,47 +1205,59 @@ const ItemRow = ({ item, onEdit, onDelete, badge, badgeColor }) => (
   </div>
 );
 
-// ============= Shiprocket Tab =============
-const ShiprocketTab = () => {
-  const [settings, setSettings] = useState({ email: '', password: '', pickup_location: 'Primary', auto_ship: false, connected: false });
+// ============= Delivery Partners Tab (Courier-Agnostic) =============
+const DeliveryPartnersTab = () => {
+  const [partners, setPartners] = useState([]);
+  const [showPartnerModal, setShowPartnerModal] = useState(false);
+  const [editingPartner, setEditingPartner] = useState(null);
+  const [deliverySettings, setDeliverySettings] = useState({
+    default_priority: 'cheapest',
+    show_comparison: true,
+    allow_customer_selection: true,
+    fallback_enabled: true
+  });
+  const [pendingOrders, setPendingOrders] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [testing, setTesting] = useState(false);
-  const [orders, setOrders] = useState([]);
-  const [selectedOrder, setSelectedOrder] = useState(null);
-  const [couriers, setCouriers] = useState([]);
-  const [loadingCouriers, setLoadingCouriers] = useState(false);
 
   useEffect(() => {
-    fetchSettings();
+    fetchPartners();
+    fetchDeliverySettings();
     fetchPendingOrders();
   }, []);
 
-  const fetchSettings = async () => {
+  const fetchPartners = async () => {
     try {
-      const response = await axios.get(`${API}/admin/shiprocket/settings`);
-      setSettings(response.data);
+      const response = await axios.get(`${API}/admin/delivery-partners`);
+      setPartners(response.data);
     } catch (error) {
-      console.error('Failed to fetch Shiprocket settings:', error);
+      console.error('Failed to fetch delivery partners:', error);
+    }
+  };
+
+  const fetchDeliverySettings = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/delivery-settings`);
+      if (response.data) setDeliverySettings(response.data);
+    } catch (error) {
+      console.error('Failed to fetch delivery settings:', error);
     }
   };
 
   const fetchPendingOrders = async () => {
     try {
       const response = await axios.get(`${API}/admin/orders`);
-      // Filter orders that haven't been shipped via Shiprocket
-      const pending = response.data.filter(o => !o.shiprocket_order_id && ['pending', 'confirmed', 'processing'].includes(o.status));
-      setOrders(pending);
+      const pending = response.data.filter(o => ['pending', 'confirmed', 'processing'].includes(o.status) && !o.tracking_number);
+      setPendingOrders(pending);
     } catch (error) {
-      console.error('Failed to fetch orders:', error);
+      console.error('Failed to fetch pending orders:', error);
     }
   };
 
-  const saveSettings = async () => {
+  const saveDeliverySettings = async () => {
     setLoading(true);
     try {
-      await axios.put(`${API}/admin/shiprocket/settings`, settings);
-      toast.success('Shiprocket settings saved');
-      fetchSettings();
+      await axios.put(`${API}/admin/delivery-settings`, deliverySettings);
+      toast.success('Delivery settings saved');
     } catch (error) {
       toast.error('Failed to save settings');
     } finally {
@@ -1253,133 +1265,126 @@ const ShiprocketTab = () => {
     }
   };
 
-  const testConnection = async () => {
-    setTesting(true);
+  const savePartner = async (partnerData) => {
     try {
-      const response = await axios.post(`${API}/admin/shiprocket/test-connection`);
-      if (response.data.success) {
-        toast.success('Connected to Shiprocket successfully!');
-        fetchSettings();
+      if (editingPartner) {
+        await axios.put(`${API}/admin/delivery-partners/${editingPartner.id}`, partnerData);
+        toast.success('Partner updated');
       } else {
-        toast.error(response.data.message || 'Connection failed');
+        await axios.post(`${API}/admin/delivery-partners`, partnerData);
+        toast.success('Partner added');
       }
+      setShowPartnerModal(false);
+      setEditingPartner(null);
+      fetchPartners();
     } catch (error) {
-      toast.error('Connection test failed');
-    } finally {
-      setTesting(false);
+      toast.error('Failed to save partner');
     }
   };
 
-  const fetchCouriers = async (order) => {
-    setSelectedOrder(order);
-    setLoadingCouriers(true);
-    setCouriers([]);
+  const deletePartner = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this delivery partner?')) return;
     try {
-      const pickupPincode = '110001'; // Default pickup pincode - should come from settings
-      const deliveryPincode = order.address?.pincode || '110001';
-      const response = await axios.get(`${API}/admin/shiprocket/couriers`, {
-        params: { pickup_pincode: pickupPincode, delivery_pincode: deliveryPincode, weight: 0.5 }
-      });
-      setCouriers(response.data.couriers || []);
+      await axios.delete(`${API}/admin/delivery-partners/${id}`);
+      toast.success('Partner deleted');
+      fetchPartners();
     } catch (error) {
-      toast.error('Failed to fetch couriers');
-    } finally {
-      setLoadingCouriers(false);
+      toast.error('Failed to delete partner');
     }
   };
 
-  const shipOrder = async (orderId, courierId) => {
+  const togglePartner = async (partner) => {
     try {
-      const response = await axios.post(`${API}/admin/orders/${orderId}/ship-with-shiprocket`, null, {
-        params: { courier_id: courierId }
-      });
-      if (response.data.success) {
-        toast.success(`Order shipped! AWB: ${response.data.awb_code || 'Pending'}`);
-        setSelectedOrder(null);
-        setCouriers([]);
-        fetchPendingOrders();
-      } else {
-        toast.error('Failed to ship order');
-      }
+      await axios.put(`${API}/admin/delivery-partners/${partner.id}`, { ...partner, is_active: !partner.is_active });
+      fetchPartners();
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to ship order');
+      toast.error('Failed to update partner');
+    }
+  };
+
+  const assignCourier = async (orderId, partnerId) => {
+    try {
+      await axios.post(`${API}/admin/orders/${orderId}/assign-courier`, { partner_id: partnerId });
+      toast.success('Courier assigned');
+      fetchPendingOrders();
+    } catch (error) {
+      toast.error('Failed to assign courier');
     }
   };
 
   return (
-    <div className="space-y-6" data-testid="shiprocket-tab">
-      <h2 className="font-syne font-bold text-xl md:text-2xl uppercase">Shiprocket Integration</h2>
-
-      {/* Connection Status */}
-      <div className={`p-4 border ${settings.connected ? 'border-green-500/30 bg-green-500/10' : 'border-yellow-500/30 bg-yellow-500/10'}`}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className={`w-3 h-3 rounded-full ${settings.connected ? 'bg-green-500' : 'bg-yellow-500'}`} />
-            <span className="font-medium">{settings.connected ? 'Connected to Shiprocket' : 'Not Connected'}</span>
-          </div>
-          <button onClick={testConnection} disabled={testing} className="text-sm bg-bone-white text-dheet-black px-4 py-2 hover:bg-sand-beige disabled:opacity-50">
-            {testing ? 'Testing...' : 'Test Connection'}
-          </button>
-        </div>
-      </div>
-
-      {/* API Credentials */}
-      <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
-        <h3 className="font-bold text-lg mb-4">API Credentials</h3>
-        <p className="text-sm text-ash-grey mb-4">Enter your Shiprocket API credentials. Create an API user at <a href="https://app.shiprocket.in/settings/api" target="_blank" rel="noopener noreferrer" className="text-bone-white underline">Shiprocket Dashboard → Settings → API</a></p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs text-ash-grey uppercase mb-2">API Email</label>
-            <input type="email" value={settings.email} onChange={(e) => setSettings({ ...settings, email: e.target.value })} placeholder="api-user@yourstore.com" className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
-          </div>
-          <div>
-            <label className="block text-xs text-ash-grey uppercase mb-2">API Password</label>
-            <input type="password" value={settings.password} onChange={(e) => setSettings({ ...settings, password: e.target.value })} placeholder="••••••••" className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
-          </div>
-          <div>
-            <label className="block text-xs text-ash-grey uppercase mb-2">Pickup Location Name</label>
-            <input type="text" value={settings.pickup_location} onChange={(e) => setSettings({ ...settings, pickup_location: e.target.value })} placeholder="Primary" className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
-          </div>
-          <div className="flex items-end">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={settings.auto_ship} onChange={(e) => setSettings({ ...settings, auto_ship: e.target.checked })} className="w-4 h-4 accent-bone-white" />
-              <span className="text-sm">Auto-ship orders on confirmation</span>
-            </label>
-          </div>
-        </div>
-        <button onClick={saveSettings} disabled={loading} className="mt-4 bg-bone-white text-dheet-black px-6 py-3 text-sm font-bold uppercase hover:bg-sand-beige disabled:opacity-50">
-          {loading ? 'Saving...' : 'Save Credentials'}
+    <div className="space-y-6" data-testid="delivery-tab">
+      <div className="flex items-center justify-between">
+        <h2 className="font-syne font-bold text-xl md:text-2xl uppercase">Delivery Partners</h2>
+        <button onClick={() => { setEditingPartner(null); setShowPartnerModal(true); }} className="bg-bone-white text-dheet-black px-4 py-2 text-sm font-bold uppercase hover:bg-sand-beige flex items-center gap-2">
+          <Plus className="w-4 h-4" /> Add Partner
         </button>
       </div>
 
-      {/* Pending Orders */}
+      {/* Delivery Settings */}
       <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-bold text-lg">Orders Ready to Ship ({orders.length})</h3>
-          <button onClick={fetchPendingOrders} className="text-sm text-ash-grey hover:text-bone-white flex items-center gap-1">
-            <RefreshCw className="w-4 h-4" /> Refresh
-          </button>
+        <h3 className="font-bold text-lg mb-4">Delivery Settings</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-2">Default Priority</label>
+            <select value={deliverySettings.default_priority} onChange={(e) => setDeliverySettings({ ...deliverySettings, default_priority: e.target.value })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white">
+              <option value="cheapest">Cheapest First</option>
+              <option value="fastest">Fastest First</option>
+              <option value="manual">Manual Selection</option>
+            </select>
+          </div>
+          <div className="space-y-3">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={deliverySettings.show_comparison} onChange={(e) => setDeliverySettings({ ...deliverySettings, show_comparison: e.target.checked })} className="w-4 h-4 accent-bone-white" />
+              <span className="text-sm">Show courier comparison at checkout</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={deliverySettings.allow_customer_selection} onChange={(e) => setDeliverySettings({ ...deliverySettings, allow_customer_selection: e.target.checked })} className="w-4 h-4 accent-bone-white" />
+              <span className="text-sm">Allow customer to select courier</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={deliverySettings.fallback_enabled} onChange={(e) => setDeliverySettings({ ...deliverySettings, fallback_enabled: e.target.checked })} className="w-4 h-4 accent-bone-white" />
+              <span className="text-sm">Auto-fallback if primary courier unavailable</span>
+            </label>
+          </div>
         </div>
-        
-        {orders.length === 0 ? (
-          <p className="text-sm text-ash-grey">No pending orders to ship.</p>
+        <button onClick={saveDeliverySettings} disabled={loading} className="mt-4 bg-bone-white text-dheet-black px-6 py-3 text-sm font-bold uppercase hover:bg-sand-beige disabled:opacity-50">
+          {loading ? 'Saving...' : 'Save Settings'}
+        </button>
+      </div>
+
+      {/* Partners List */}
+      <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+        <h3 className="font-bold text-lg mb-4">Delivery Partners ({partners.length})</h3>
+        {partners.length === 0 ? (
+          <p className="text-sm text-ash-grey">No delivery partners configured. Add a partner to get started.</p>
         ) : (
           <div className="space-y-3">
-            {orders.slice(0, 10).map(order => (
-              <div key={order.id} className="flex items-center justify-between bg-dheet-black/50 p-3 border border-ash-grey/20">
-                <div>
-                  <p className="font-medium">#{order.id.slice(0, 8).toUpperCase()}</p>
-                  <p className="text-xs text-ash-grey">{order.address?.full_name} • {order.address?.city}, {order.address?.pincode}</p>
-                  <p className="text-xs text-ash-grey">₹{order.total_amount} • {order.payment_method?.toUpperCase()}</p>
+            {partners.map(partner => (
+              <div key={partner.id} className="flex items-center justify-between bg-dheet-black/50 p-4 border border-ash-grey/20">
+                <div className="flex items-center gap-4">
+                  <div className={`w-3 h-3 rounded-full ${partner.is_active ? 'bg-green-500' : 'bg-red-500'}`} />
+                  <div>
+                    <p className="font-medium">{partner.name}</p>
+                    <p className="text-xs text-ash-grey">
+                      {partner.delivery_type || 'Standard'} • 
+                      {partner.cod_available ? ' COD Available' : ' Prepaid Only'} • 
+                      ETA: {partner.default_eta_days || '5-7'} days • 
+                      Base Rate: ₹{partner.base_rate || 0}
+                    </p>
+                    {partner.supported_pincodes && <p className="text-xs text-ash-grey mt-1">Pincodes: {partner.supported_pincodes}</p>}
+                  </div>
                 </div>
-                <div className="flex gap-2">
-                  {selectedOrder?.id === order.id ? (
-                    <button onClick={() => { setSelectedOrder(null); setCouriers([]); }} className="text-xs text-ash-grey hover:text-bone-white">Cancel</button>
-                  ) : (
-                    <button onClick={() => fetchCouriers(order)} disabled={!settings.connected} className="text-xs bg-bone-white text-dheet-black px-3 py-2 hover:bg-sand-beige disabled:opacity-50">
-                      Select Courier
-                    </button>
-                  )}
+                <div className="flex items-center gap-2">
+                  <button onClick={() => togglePartner(partner)} className={`px-3 py-1 text-xs ${partner.is_active ? 'bg-green-600/20 text-green-400' : 'bg-red-600/20 text-red-400'}`}>
+                    {partner.is_active ? 'Active' : 'Inactive'}
+                  </button>
+                  <button onClick={() => { setEditingPartner(partner); setShowPartnerModal(true); }} className="text-ash-grey hover:text-bone-white p-2">
+                    <Edit2 className="w-4 h-4" />
+                  </button>
+                  <button onClick={() => deletePartner(partner.id)} className="text-red-400 hover:text-red-300 p-2">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
               </div>
             ))}
@@ -1387,45 +1392,145 @@ const ShiprocketTab = () => {
         )}
       </div>
 
-      {/* Courier Selection Modal */}
-      {selectedOrder && (
-        <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
-          <h3 className="font-bold text-lg mb-4">Select Courier for #{selectedOrder.id.slice(0, 8).toUpperCase()}</h3>
-          {loadingCouriers ? (
-            <p className="text-sm text-ash-grey">Loading available couriers...</p>
-          ) : couriers.length === 0 ? (
-            <p className="text-sm text-ash-grey">No couriers available for this route. Check pickup location and delivery pincode.</p>
-          ) : (
-            <div className="space-y-2">
-              {couriers.slice(0, 10).map(courier => (
-                <div key={courier.courier_company_id} className="flex items-center justify-between bg-dheet-black/50 p-3 border border-ash-grey/20">
-                  <div>
-                    <p className="font-medium">{courier.courier_name}</p>
-                    <p className="text-xs text-ash-grey">ETD: {courier.etd} • Rating: {courier.rating}/5</p>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <span className="font-bold">₹{courier.rate}</span>
-                    <button onClick={() => shipOrder(selectedOrder.id, courier.courier_company_id)} className="text-xs bg-green-600 text-white px-3 py-2 hover:bg-green-700">
-                      Ship Now
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Webhook Setup Info */}
+      {/* Orders Ready to Ship */}
       <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
-        <h3 className="font-bold text-lg mb-2">Webhook Setup (For Real-Time Tracking)</h3>
-        <p className="text-sm text-ash-grey mb-3">Add this webhook URL in your Shiprocket dashboard (Settings → Webhooks) to receive real-time tracking updates:</p>
-        <div className="flex items-center gap-2 bg-dheet-black/50 p-3 border border-ash-grey/20">
-          <code className="text-sm text-green-400 flex-1 break-all">{process.env.REACT_APP_BACKEND_URL}/api/webhooks/shiprocket</code>
-          <button onClick={() => { navigator.clipboard.writeText(`${process.env.REACT_APP_BACKEND_URL}/api/webhooks/shiprocket`); toast.success('Copied!'); }} className="text-ash-grey hover:text-bone-white">
-            <Copy className="w-4 h-4" />
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-bold text-lg">Orders Ready to Ship ({pendingOrders.length})</h3>
+          <button onClick={fetchPendingOrders} className="text-sm text-ash-grey hover:text-bone-white flex items-center gap-1">
+            <RefreshCw className="w-4 h-4" /> Refresh
           </button>
         </div>
+        {pendingOrders.length === 0 ? (
+          <p className="text-sm text-ash-grey">No orders waiting to be shipped.</p>
+        ) : (
+          <div className="space-y-3">
+            {pendingOrders.slice(0, 10).map(order => (
+              <div key={order.id} className="flex items-center justify-between bg-dheet-black/50 p-3 border border-ash-grey/20">
+                <div>
+                  <p className="font-medium">#{order.id.slice(0, 8).toUpperCase()}</p>
+                  <p className="text-xs text-ash-grey">{order.address?.full_name} • {order.address?.city}, {order.address?.pincode}</p>
+                  <p className="text-xs text-ash-grey">₹{order.total_amount} • {order.payment_method?.toUpperCase()}</p>
+                </div>
+                <div className="flex gap-2">
+                  <select onChange={(e) => e.target.value && assignCourier(order.id, e.target.value)} className="bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-xs text-bone-white" defaultValue="">
+                    <option value="">Select Courier</option>
+                    {partners.filter(p => p.is_active).map(p => (
+                      <option key={p.id} value={p.id}>{p.name} - ₹{p.base_rate || 0}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Partner Modal */}
+      {showPartnerModal && (
+        <DeliveryPartnerModal
+          partner={editingPartner}
+          onClose={() => { setShowPartnerModal(false); setEditingPartner(null); }}
+          onSave={savePartner}
+        />
+      )}
+    </div>
+  );
+};
+
+// Delivery Partner Modal
+const DeliveryPartnerModal = ({ partner, onClose, onSave }) => {
+  const [formData, setFormData] = useState(partner || {
+    name: '',
+    delivery_type: 'standard',
+    base_rate: 0,
+    per_kg_rate: 0,
+    cod_available: true,
+    cod_charges: 0,
+    default_eta_days: 5,
+    supported_pincodes: '',
+    tracking_url_template: '',
+    is_active: true,
+    priority: 1
+  });
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!formData.name) {
+      toast.error('Partner name is required');
+      return;
+    }
+    onSave(formData);
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+      <div className="bg-dheet-black border border-ash-grey/20 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div className="p-4 border-b border-ash-grey/20 flex items-center justify-between">
+          <h2 className="font-syne font-bold text-lg uppercase">{partner ? 'Edit Partner' : 'Add Partner'}</h2>
+          <button onClick={onClose} className="text-ash-grey hover:text-bone-white"><X className="w-5 h-5" /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-4 space-y-4">
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-2">Partner Name *</label>
+            <input type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="e.g., Delhivery, BlueDart" className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" required />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs text-ash-grey uppercase mb-2">Delivery Type</label>
+              <select value={formData.delivery_type} onChange={(e) => setFormData({ ...formData, delivery_type: e.target.value })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white">
+                <option value="standard">Standard</option>
+                <option value="express">Express</option>
+                <option value="same_day">Same Day</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs text-ash-grey uppercase mb-2">Priority (1=Highest)</label>
+              <input type="number" min="1" value={formData.priority} onChange={(e) => setFormData({ ...formData, priority: parseInt(e.target.value) || 1 })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs text-ash-grey uppercase mb-2">Base Rate (₹)</label>
+              <input type="number" min="0" value={formData.base_rate} onChange={(e) => setFormData({ ...formData, base_rate: parseFloat(e.target.value) || 0 })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+            </div>
+            <div>
+              <label className="block text-xs text-ash-grey uppercase mb-2">Per KG Rate (₹)</label>
+              <input type="number" min="0" value={formData.per_kg_rate} onChange={(e) => setFormData({ ...formData, per_kg_rate: parseFloat(e.target.value) || 0 })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs text-ash-grey uppercase mb-2">Default ETA (Days)</label>
+              <input type="number" min="1" value={formData.default_eta_days} onChange={(e) => setFormData({ ...formData, default_eta_days: parseInt(e.target.value) || 5 })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+            </div>
+            <div>
+              <label className="block text-xs text-ash-grey uppercase mb-2">COD Charges (₹)</label>
+              <input type="number" min="0" value={formData.cod_charges} onChange={(e) => setFormData({ ...formData, cod_charges: parseFloat(e.target.value) || 0 })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-2">Supported Pincodes (comma-separated or range like 110001-110099, leave empty for all)</label>
+            <input type="text" value={formData.supported_pincodes} onChange={(e) => setFormData({ ...formData, supported_pincodes: e.target.value })} placeholder="e.g., 110001, 110002, 400001-400099" className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+          </div>
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-2">Tracking URL Template (use {'{tracking_number}'} as placeholder)</label>
+            <input type="text" value={formData.tracking_url_template} onChange={(e) => setFormData({ ...formData, tracking_url_template: e.target.value })} placeholder="e.g., https://www.delhivery.com/track/package/{tracking_number}" className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" />
+          </div>
+          <div className="flex gap-4">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={formData.cod_available} onChange={(e) => setFormData({ ...formData, cod_available: e.target.checked })} className="w-4 h-4 accent-bone-white" />
+              <span className="text-sm">COD Available</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={formData.is_active} onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })} className="w-4 h-4 accent-bone-white" />
+              <span className="text-sm">Active</span>
+            </label>
+          </div>
+          <div className="flex gap-3 pt-4">
+            <button type="button" onClick={onClose} className="flex-1 border border-ash-grey/20 py-3 text-sm uppercase hover:bg-ash-grey/10">Cancel</button>
+            <button type="submit" className="flex-1 bg-bone-white text-dheet-black py-3 text-sm font-bold uppercase hover:bg-sand-beige">Save Partner</button>
+          </div>
+        </form>
       </div>
     </div>
   );

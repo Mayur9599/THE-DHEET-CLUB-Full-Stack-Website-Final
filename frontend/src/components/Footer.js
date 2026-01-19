@@ -80,12 +80,16 @@ const Footer = () => {
           
           {/* Brand Logo & Tagline + Social Links */}
           <div className="col-span-2 md:col-span-1 flex flex-col items-center md:items-start">
-            <Link to="/" className="inline-block">
+            <Link to="/" className="inline-block" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
               <img 
-                src={BRAND_LOGO}
-                alt={brandInfo?.brand_name || "THE DHEET CLUB"}
-                className="h-12 sm:h-16 w-auto object-contain"
-                style={{ filter: 'none' }}
+                src={logoSettings?.logo_url || DEFAULT_LOGO}
+                alt={logoSettings?.alt_text || brandInfo?.brand_name || "THE DHEET CLUB"}
+                className="w-auto object-contain"
+                style={{ 
+                  filter: 'none',
+                  width: `${logoSettings?.footer_width || 100}px`,
+                  height: 'auto'
+                }}
                 data-testid="footer-logo"
               />
             </Link>

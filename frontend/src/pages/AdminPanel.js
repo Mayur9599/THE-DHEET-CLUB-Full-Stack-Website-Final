@@ -7,9 +7,10 @@ import {
   Eye, EyeOff, Copy, TrendingUp, AlertCircle, CheckCircle, Clock, Truck, XCircle,
   Settings, Tag, Ruler, Layers, Users, Phone, Mail, MapPin, Instagram, Facebook,
   ChevronUp, GripVertical, AlertTriangle, Percent, DollarSign, Send, RefreshCw, Link2,
-  Shield, Activity, Key
+  Shield, Activity, Key, Palette
 } from 'lucide-react';
 import CMSTab from '../components/admin/CMSTab';
+import BrandingTab from '../components/admin/BrandingTab';
 import GSTCalculator from '../components/admin/GSTCalculator';
 import BrandingTab from '../components/admin/BrandingTab';
 

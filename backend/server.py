@@ -2691,8 +2691,15 @@ async def submit_contact(message: ContactMessage):
 # ============= Email Notification Service =============
 from email_templates import (
     order_confirmation_email, order_shipped_email, order_delivered_email,
-    abandoned_cart_email, order_status_update_email
+    abandoned_cart_email, order_status_update_email, base_template
 )
+
+async def get_logo_url_from_db():
+    """Get logo URL from database settings"""
+    settings = await db.settings.find_one({"type": "logo"}, {"_id": 0})
+    if settings and settings.get("logo_url"):
+        return settings["logo_url"]
+    return "https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png"
 
 async def send_email(to_email: str, subject: str, html_content: str):
     """Send email using Resend API"""
@@ -2715,6 +2722,7 @@ async def send_email(to_email: str, subject: str, html_content: str):
 
 async def send_order_confirmation(order: dict, user_email: str):
     """Send order confirmation email"""
+    logo_url = await get_logo_url_from_db()
     items = []
     for item in order.get('items', []):
         product = await db.products.find_one({"id": item['product_id']}, {"_id": 0})
@@ -2725,21 +2733,22 @@ async def send_order_confirmation(order: dict, user_email: str):
             "quantity": item.get('quantity', 1),
             "price": item.get('price', 0)
         })
-    subject, html = order_confirmation_email(order, items)
+    subject, html = order_confirmation_email(order, items, logo_url)
     await send_email(user_email, subject, html)
 
 async def send_order_status_email(order: dict, new_status: str, tracking_number: str = None, courier: str = None):
     """Send order status update email"""
+    logo_url = await get_logo_url_from_db()
     user = await db.users.find_one({"id": order['user_id']}, {"_id": 0, "email": 1})
     if not user:
         return
     
     if new_status == 'shipped' and tracking_number:
-        subject, html = order_shipped_email(order, tracking_number, courier)
+        subject, html = order_shipped_email(order, tracking_number, courier, logo_url)
     elif new_status == 'delivered':
-        subject, html = order_delivered_email(order)
+        subject, html = order_delivered_email(order, logo_url)
     else:
-        subject, html = order_status_update_email(order, new_status)
+        subject, html = order_status_update_email(order, new_status, None, logo_url)
     
     await send_email(user['email'], subject, html)
 

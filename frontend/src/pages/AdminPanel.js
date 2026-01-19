@@ -736,12 +736,67 @@ const DashboardTab = ({ data }) => {
     <div className="space-y-6" data-testid="dashboard-tab">
       <h2 className="font-syne font-bold text-xl md:text-2xl uppercase mb-6">Dashboard Overview</h2>
       
-      {/* Stats Grid */}
+      {/* Revenue Stats - Top Row */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <StatCard icon={TrendingUp} label="Total Revenue" value={`₹${data.total_revenue?.toLocaleString() || 0}`} highlight />
+        <StatCard icon={TrendingUp} label="This Month" value={`₹${data.month_revenue?.toLocaleString() || 0}`} sub={`${data.month_orders || 0} orders`} />
+        <StatCard icon={TrendingUp} label="This Week" value={`₹${data.week_revenue?.toLocaleString() || 0}`} sub={`${data.week_orders || 0} orders`} />
+        <StatCard icon={TrendingUp} label="Today" value={`₹${data.today_revenue?.toLocaleString() || 0}`} sub={`${data.today_orders || 0} orders`} />
+      </div>
+
+      {/* Key Metrics */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard icon={ShoppingBag} label="Products" value={data.total_products} />
         <StatCard icon={Package} label="Total Stock" value={data.total_stock} alert={data.out_of_stock > 0 ? `${data.out_of_stock} out of stock` : null} />
-        <StatCard icon={ClipboardList} label="Orders" value={data.total_orders} alert={data.pending_orders > 0 ? `${data.pending_orders} pending` : null} alertType="warning" />
-        <StatCard icon={TrendingUp} label="Revenue" value={`₹${data.total_revenue?.toLocaleString() || 0}`} />
+        <StatCard icon={ClipboardList} label="Total Orders" value={data.total_orders} alert={data.pending_orders > 0 ? `${data.pending_orders} pending` : null} alertType="warning" />
+        <StatCard icon={Users} label="Customers" value={data.total_customers || 0} />
+      </div>
+
+      {/* Order Status Breakdown */}
+      <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+        <h3 className="font-syne font-bold text-lg uppercase mb-4">Order Status Breakdown</h3>
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <div className="text-center p-4 bg-yellow-500/10 border border-yellow-500/30">
+            <p className="text-2xl font-bold text-yellow-400">{data.pending_orders || 0}</p>
+            <p className="text-xs text-ash-grey uppercase">Pending</p>
+          </div>
+          <div className="text-center p-4 bg-blue-500/10 border border-blue-500/30">
+            <p className="text-2xl font-bold text-blue-400">{data.confirmed_orders || 0}</p>
+            <p className="text-xs text-ash-grey uppercase">Confirmed</p>
+          </div>
+          <div className="text-center p-4 bg-purple-500/10 border border-purple-500/30">
+            <p className="text-2xl font-bold text-purple-400">{data.shipped_orders || 0}</p>
+            <p className="text-xs text-ash-grey uppercase">Shipped</p>
+          </div>
+          <div className="text-center p-4 bg-green-500/10 border border-green-500/30">
+            <p className="text-2xl font-bold text-green-400">{data.delivered_orders || 0}</p>
+            <p className="text-xs text-ash-grey uppercase">Delivered</p>
+          </div>
+          <div className="text-center p-4 bg-red-500/10 border border-red-500/30">
+            <p className="text-2xl font-bold text-red-400">{data.cancelled_orders || 0}</p>
+            <p className="text-xs text-ash-grey uppercase">Cancelled</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Stats Grid */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+          <p className="text-xs text-ash-grey uppercase mb-1">Avg Order Value</p>
+          <p className="font-syne font-bold text-xl">₹{data.avg_order_value?.toLocaleString() || 0}</p>
+        </div>
+        <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+          <p className="text-xs text-ash-grey uppercase mb-1">Total Discounts</p>
+          <p className="font-syne font-bold text-xl">₹{data.total_discount?.toLocaleString() || 0}</p>
+        </div>
+        <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+          <p className="text-xs text-ash-grey uppercase mb-1">Prepaid Orders</p>
+          <p className="font-syne font-bold text-xl">{data.prepaid_orders || 0}</p>
+        </div>
+        <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+          <p className="text-xs text-ash-grey uppercase mb-1">COD Orders</p>
+          <p className="font-syne font-bold text-xl">{data.cod_orders || 0}</p>
+        </div>
       </div>
 
       {/* Alerts */}
@@ -759,20 +814,41 @@ const DashboardTab = ({ data }) => {
         </div>
       )}
 
-      {/* Low Stock Products */}
-      {data.low_stock_products?.length > 0 && (
-        <div>
-          <h3 className="font-syne font-bold text-lg uppercase mb-4">Low Stock Alert</h3>
-          <div className="space-y-2">
-            {data.low_stock_products.map(p => (
-              <div key={p.id} className="bg-yellow-500/10 border border-yellow-500/30 p-3 flex items-center justify-between">
-                <span className="text-sm">{p.name}</span>
-                <span className="text-yellow-400 font-bold">{p.stock} left</span>
-              </div>
-            ))}
+      {/* Two Column Layout */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Top Selling Products */}
+        {data.top_selling?.length > 0 && (
+          <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+            <h3 className="font-syne font-bold text-lg uppercase mb-4">Top Selling Products</h3>
+            <div className="space-y-3">
+              {data.top_selling.map((p, idx) => (
+                <div key={p.id} className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <span className="w-6 h-6 bg-bone-white text-dheet-black flex items-center justify-center text-xs font-bold">{idx + 1}</span>
+                    <span className="text-sm">{p.name}</span>
+                  </div>
+                  <span className="text-sm font-bold text-green-400">{p.sold} sold</span>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+
+        {/* Low Stock Products */}
+        {data.low_stock_products?.length > 0 && (
+          <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+            <h3 className="font-syne font-bold text-lg uppercase mb-4">Low Stock Alert</h3>
+            <div className="space-y-3">
+              {data.low_stock_products.map(p => (
+                <div key={p.id} className="flex items-center justify-between bg-yellow-500/10 border border-yellow-500/30 p-3">
+                  <span className="text-sm">{p.name}</span>
+                  <span className="text-yellow-400 font-bold">{p.stock} left</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Recent Orders */}
       {data.recent_orders?.length > 0 && (
@@ -800,13 +876,14 @@ const DashboardTab = ({ data }) => {
   );
 };
 
-const StatCard = ({ icon: Icon, label, value, alert, alertType = 'error' }) => (
-  <div className="bg-ash-grey/10 border border-ash-grey/20 p-4 md:p-6">
+const StatCard = ({ icon: Icon, label, value, alert, alertType = 'error', sub, highlight }) => (
+  <div className={`border p-4 md:p-6 ${highlight ? 'bg-bone-white/10 border-bone-white/30' : 'bg-ash-grey/10 border-ash-grey/20'}`}>
     <div className="flex items-center gap-3 mb-2">
       <Icon className="w-5 h-5 text-ash-grey" />
       <span className="text-xs text-ash-grey uppercase tracking-wider">{label}</span>
     </div>
-    <p className="font-syne font-bold text-2xl md:text-3xl">{value}</p>
+    <p className={`font-syne font-bold ${highlight ? 'text-3xl md:text-4xl' : 'text-2xl md:text-3xl'}`}>{value}</p>
+    {sub && <p className="text-xs text-ash-grey mt-1">{sub}</p>}
     {alert && (
       <p className={`text-xs mt-1 ${alertType === 'warning' ? 'text-yellow-400' : 'text-red-400'}`}>{alert}</p>
     )}

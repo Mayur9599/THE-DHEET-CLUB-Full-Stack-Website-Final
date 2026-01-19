@@ -160,10 +160,10 @@ def order_confirmation_email(order: dict, items: list, logo_url: str = None) -> 
     """
     
     preview = f"Order #{order['id'][:8].upper()} confirmed! Thank you for shopping with {BRAND_NAME}."
-    return subject, base_template(content, preview)
+    return subject, base_template(content, preview, logo_url)
 
 
-def order_shipped_email(order: dict, tracking_number: str, courier: str) -> tuple:
+def order_shipped_email(order: dict, tracking_number: str, courier: str, logo_url: str = None) -> tuple:
     """Generate order shipped email"""
     subject = f"Your Order Has Shipped - #{order['id'][:8].upper()}"
     

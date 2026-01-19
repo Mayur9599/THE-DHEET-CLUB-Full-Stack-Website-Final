@@ -543,6 +543,7 @@ const AdminPanel = () => {
     { id: 'coupons', label: 'Coupons', icon: Percent },
     { id: 'delivery', label: 'Delivery', icon: Truck },
     { id: 'cms', label: 'CMS', icon: Layers },
+    { id: 'security', label: 'Security', icon: Shield },
     { id: 'settings', label: 'Settings', icon: Settings }
   ];
 

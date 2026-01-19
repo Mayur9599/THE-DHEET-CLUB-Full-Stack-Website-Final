@@ -8,6 +8,7 @@ import {
   Settings, Tag, Ruler, Layers, Users, Phone, Mail, MapPin, Instagram, Facebook,
   ChevronUp, GripVertical, AlertTriangle, Percent, DollarSign, Send, RefreshCw, Link2
 } from 'lucide-react';
+import CMSTab from '../components/admin/CMSTab';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 

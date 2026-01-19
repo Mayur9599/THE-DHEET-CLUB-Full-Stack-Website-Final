@@ -220,10 +220,10 @@ def order_shipped_email(order: dict, tracking_number: str, courier: str, logo_ur
     """
     
     preview = f"Your order #{order['id'][:8].upper()} has shipped! Track with {courier}: {tracking_number}"
-    return subject, base_template(content, preview)
+    return subject, base_template(content, preview, logo_url)
 
 
-def order_delivered_email(order: dict) -> tuple:
+def order_delivered_email(order: dict, logo_url: str = None) -> tuple:
     """Generate order delivered email"""
     subject = f"Order Delivered - #{order['id'][:8].upper()}"
     

@@ -26,8 +26,9 @@
       "XXL": 10
     },
     "images": [
-      "https://images.pexels.com/photos/6203311/pexels-photo-6203311.jpeg",
-      "https://images.pexels.com/photos/8148577/pexels-photo-8148577.jpeg"
+      "https://example.com/image1.jpg",
+      "https://example.com/image2.jpg",
+      "https://example.com/image3.jpg"
     ],
     "featured": true,
     "bestseller": true,

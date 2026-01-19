@@ -21,6 +21,7 @@ import About from './pages/About';
 import Contact from './pages/Contact';
 import AdminPanel from './pages/AdminPanel';
 import TrackOrder from './pages/TrackOrder';
+import CMSPage from './pages/CMSPage';
 import { PrivacyPolicy, TermsAndConditions, ShippingPolicy, ReturnsPolicy, CancellationPolicy } from './pages/Policies';
 
 // Component to detect session_id in URL hash for Google OAuth callback

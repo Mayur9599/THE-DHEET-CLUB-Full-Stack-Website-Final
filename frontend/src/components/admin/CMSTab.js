@@ -64,15 +64,6 @@ const CMSTab = () => {
     }
   };
 
-  const fetchLogoSettings = async () => {
-    try {
-      const response = await axios.get(`${API}/admin/logo-settings`);
-      setLogoSettings(response.data);
-    } catch (error) {
-      console.error('Failed to fetch logo settings:', error);
-    }
-  };
-
   const fetchCategories = async () => {
     try {
       const response = await axios.get(`${API}/categories`);

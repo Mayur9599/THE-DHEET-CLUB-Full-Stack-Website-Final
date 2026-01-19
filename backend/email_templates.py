@@ -3,11 +3,15 @@ Email templates for THE DHEET CLUB
 Order notifications, tracking updates, and abandoned cart recovery
 """
 
-BRAND_LOGO = "https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png"
+# Default logo - will be fetched from database at runtime
+DEFAULT_LOGO = "https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png"
 BRAND_NAME = "THE DHEET CLUB"
 
-# Base email template
-def base_template(content: str, preview_text: str = "") -> str:
+# Base email template - logo_url is passed dynamically
+def base_template(content: str, preview_text: str = "", logo_url: str = None) -> str:
+    # Use provided logo_url or fall back to default
+    brand_logo = logo_url or DEFAULT_LOGO
+    
     return f"""
 <!DOCTYPE html>
 <html lang="en">

@@ -2331,47 +2331,6 @@ async def process_abandoned_carts_job():
     except Exception as e:
         logging.error(f"Abandoned cart job error: {str(e)}")
 
-async def sync_shiprocket_tracking_job():
-    """Background job to sync tracking updates from Shiprocket"""
-    try:
-        # Get orders with tracking numbers that are in transit
-        orders = await db.orders.find({
-            "tracking_number": {"$exists": True, "$ne": None},
-            "status": {"$in": ["shipped", "in_transit", "out_for_delivery", "processing"]}
-        }, {"_id": 0, "id": 1, "tracking_number": 1, "status": 1}).to_list(100)
-        
-        for order in orders:
-            try:
-                tracking = shiprocket_service.get_tracking(order["tracking_number"])
-                if tracking and not tracking.get("error"):
-                    tracking_data = tracking.get("tracking_data", {})
-                    current_status = tracking_data.get("track_status")
-                    
-                    # Map status and update if changed
-                    status_map = {
-                        "6": "shipped",
-                        "7": "delivered",
-                        "8": "cancelled",
-                        "17": "in_transit",
-                        "18": "shipped",
-                        "19": "in_transit",
-                        "38": "out_for_delivery",
-                    }
-                    
-                    if current_status and str(current_status) in status_map:
-                        new_status = status_map[str(current_status)]
-                        if new_status != order["status"]:
-                            await db.orders.update_one(
-                                {"id": order["id"]},
-                                {"$set": {"status": new_status, "updated_at": datetime.now(timezone.utc).isoformat()}}
-                            )
-            except Exception as e:
-                logging.error(f"Failed to sync tracking for order {order['id']}: {str(e)}")
-                continue
-                
-    except Exception as e:
-        logging.error(f"Shiprocket sync job error: {str(e)}")
-
 # ============= CORS & App Setup =============
 app.add_middleware(
     CORSMiddleware,
@@ -2387,12 +2346,6 @@ app.include_router(api_router)
 async def startup_db_client():
     logging.info("Connected to MongoDB")
     
-    # Load Shiprocket credentials from database
-    sr_settings = await db.settings.find_one({"type": "shiprocket"}, {"_id": 0})
-    if sr_settings:
-        shiprocket_service.email = sr_settings.get("email", "")
-        shiprocket_service.password = sr_settings.get("password", "")
-    
     # Start APScheduler
     scheduler.add_job(
         process_abandoned_carts_job,
@@ -2401,15 +2354,8 @@ async def startup_db_client():
         name="Process abandoned carts and send recovery emails",
         replace_existing=True
     )
-    scheduler.add_job(
-        sync_shiprocket_tracking_job,
-        IntervalTrigger(hours=1),
-        id="shiprocket_tracking_sync",
-        name="Sync tracking updates from Shiprocket",
-        replace_existing=True
-    )
     scheduler.start()
-    logging.info("APScheduler started - Abandoned cart recovery runs every 15 minutes, Shiprocket sync runs every hour")
+    logging.info("APScheduler started - Abandoned cart recovery runs every 15 minutes")
 
 @app.on_event("shutdown")
 async def shutdown_db_client():

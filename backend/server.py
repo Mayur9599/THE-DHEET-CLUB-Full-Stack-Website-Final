@@ -2156,6 +2156,7 @@ async def get_logo():
     if not settings:
         return {
             "logo_url": "https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png",
+            "favicon_url": "https://customer-assets.emergentagent.com/job_ecommerce-cms-1/artifacts/jfuixmqc_The%20Dheet%20Club%20Icon.png",
             "header_desktop_width": 120,
             "header_tablet_width": 100,
             "header_mobile_width": 80,

@@ -5,6 +5,9 @@ import { Phone, Mail, MapPin, Clock, Instagram, Facebook, MessageCircle } from '
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
+// Fallback logo - matches other pages
+const DEFAULT_LOGO = "https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png";
+
 // Contact type icons
 const CONTACT_ICONS = {
   phone: Phone,
@@ -17,6 +20,7 @@ const CONTACT_ICONS = {
 const Contact = () => {
   const [loading, setLoading] = useState(false);
   const [brandInfo, setBrandInfo] = useState(null);
+  const [logoUrl, setLogoUrl] = useState(DEFAULT_LOGO);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -25,6 +29,7 @@ const Contact = () => {
 
   useEffect(() => {
     fetchBrandInfo();
+    fetchLogo();
   }, []);
 
   const fetchBrandInfo = async () => {
@@ -33,6 +38,17 @@ const Contact = () => {
       setBrandInfo(response.data);
     } catch (error) {
       console.error('Failed to fetch brand info:', error);
+    }
+  };
+
+  const fetchLogo = async () => {
+    try {
+      const response = await axios.get(`${API}/logo`);
+      if (response.data?.logo_url) {
+        setLogoUrl(response.data.logo_url);
+      }
+    } catch (error) {
+      console.error('Failed to fetch logo:', error);
     }
   };
 

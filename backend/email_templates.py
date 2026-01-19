@@ -357,10 +357,10 @@ def abandoned_cart_email(user: dict, cart_items: list, recovery_settings: dict, 
     """
     
     preview = f"Your cart with {len(cart_items)} item(s) is waiting! Complete your order at {BRAND_NAME}."
-    return subject, base_template(content, preview)
+    return subject, base_template(content, preview, logo_url)
 
 
-def order_status_update_email(order: dict, new_status: str, custom_message: str = None) -> tuple:
+def order_status_update_email(order: dict, new_status: str, custom_message: str = None, logo_url: str = None) -> tuple:
     """Generate generic order status update email"""
     status_messages = {
         'confirmed': ('Order Confirmed', 'Your order has been confirmed and is being processed.'),

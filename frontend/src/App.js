@@ -145,6 +145,7 @@ function App() {
       <AuthProvider>
         <CartProvider>
           <BrowserRouter>
+            <DynamicFavicon />
             <div className="App bg-bone-white text-dheet-black min-h-screen font-manrope">
               <AppRouter />
               <Toaster 

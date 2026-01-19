@@ -1593,6 +1593,251 @@ async def calculate_shipping(data: Dict[str, Any]):
         "recommended": options[0] if options else None
     }
 
+# ============= CMS Pages =============
+@api_router.get("/admin/cms/pages")
+async def get_cms_pages(admin: dict = Depends(get_admin_user)):
+    """Get all CMS pages"""
+    pages = await db.cms_pages.find({}, {"_id": 0}).to_list(100)
+    if not pages:
+        # Create default pages
+        defaults = [
+            {"slug": "about", "title": "Our Story", "content": "<h2>About THE DHEET CLUB</h2><p>Built for those who move in silence.</p>", "is_published": True, "show_in_footer": True},
+            {"slug": "terms", "title": "Terms & Conditions", "content": "<h2>Terms & Conditions</h2><p>Welcome to THE DHEET CLUB. By using our website, you agree to these terms.</p>", "is_published": True, "show_in_footer": True},
+            {"slug": "privacy", "title": "Privacy Policy", "content": "<h2>Privacy Policy</h2><p>Your privacy is important to us.</p>", "is_published": True, "show_in_footer": True},
+            {"slug": "shipping", "title": "Shipping Policy", "content": "<h2>Shipping Policy</h2><p>We ship across India.</p>", "is_published": True, "show_in_footer": True},
+            {"slug": "returns", "title": "Returns & Refunds", "content": "<h2>Returns Policy</h2><p>Easy returns within 7 days.</p>", "is_published": True, "show_in_footer": True}
+        ]
+        for page in defaults:
+            page["id"] = f"page_{str(uuid.uuid4())[:8]}"
+            page["created_at"] = datetime.now(timezone.utc).isoformat()
+            await db.cms_pages.insert_one(page)
+        pages = await db.cms_pages.find({}, {"_id": 0}).to_list(100)
+    return pages
+
+@api_router.get("/admin/cms/pages/{page_id}")
+async def get_cms_page(page_id: str, admin: dict = Depends(get_admin_user)):
+    """Get a single CMS page"""
+    page = await db.cms_pages.find_one({"id": page_id}, {"_id": 0})
+    if not page:
+        raise HTTPException(status_code=404, detail="Page not found")
+    return page
+
+@api_router.post("/admin/cms/pages")
+async def create_cms_page(page: CMSPage, admin: dict = Depends(get_admin_user)):
+    """Create a new CMS page"""
+    page_id = f"page_{str(uuid.uuid4())[:8]}"
+    page_doc = {"id": page_id, **page.dict(), "created_at": datetime.now(timezone.utc).isoformat()}
+    await db.cms_pages.insert_one(page_doc)
+    return {"message": "Page created", "page": {k: v for k, v in page_doc.items() if k != '_id'}}
+
+@api_router.put("/admin/cms/pages/{page_id}")
+async def update_cms_page(page_id: str, page: CMSPage, admin: dict = Depends(get_admin_user)):
+    """Update a CMS page"""
+    await db.cms_pages.update_one({"id": page_id}, {"$set": {**page.dict(), "updated_at": datetime.now(timezone.utc).isoformat()}})
+    updated = await db.cms_pages.find_one({"id": page_id}, {"_id": 0})
+    return {"message": "Page updated", "page": updated}
+
+@api_router.delete("/admin/cms/pages/{page_id}")
+async def delete_cms_page(page_id: str, admin: dict = Depends(get_admin_user)):
+    """Delete a CMS page"""
+    await db.cms_pages.delete_one({"id": page_id})
+    return {"message": "Page deleted"}
+
+# Public CMS page access
+@api_router.get("/pages/{slug}")
+async def get_public_page(slug: str):
+    """Get a published CMS page by slug"""
+    page = await db.cms_pages.find_one({"slug": slug, "is_published": True}, {"_id": 0})
+    if not page:
+        raise HTTPException(status_code=404, detail="Page not found")
+    return page
+
+# ============= Homepage Banners =============
+@api_router.get("/admin/banners")
+async def get_banners(admin: dict = Depends(get_admin_user)):
+    """Get all banners"""
+    banners = await db.banners.find({}, {"_id": 0}).sort("display_order", 1).to_list(50)
+    return banners
+
+@api_router.post("/admin/banners")
+async def create_banner(banner: Banner, admin: dict = Depends(get_admin_user)):
+    """Create a new banner"""
+    banner_id = f"banner_{str(uuid.uuid4())[:8]}"
+    banner_doc = {"id": banner_id, **banner.dict(), "created_at": datetime.now(timezone.utc).isoformat()}
+    await db.banners.insert_one(banner_doc)
+    return {"message": "Banner created", "banner": {k: v for k, v in banner_doc.items() if k != '_id'}}
+
+@api_router.put("/admin/banners/{banner_id}")
+async def update_banner(banner_id: str, banner: Banner, admin: dict = Depends(get_admin_user)):
+    """Update a banner"""
+    await db.banners.update_one({"id": banner_id}, {"$set": banner.dict()})
+    updated = await db.banners.find_one({"id": banner_id}, {"_id": 0})
+    return {"message": "Banner updated", "banner": updated}
+
+@api_router.delete("/admin/banners/{banner_id}")
+async def delete_banner(banner_id: str, admin: dict = Depends(get_admin_user)):
+    """Delete a banner"""
+    await db.banners.delete_one({"id": banner_id})
+    return {"message": "Banner deleted"}
+
+@api_router.put("/admin/banners/reorder")
+async def reorder_banners(order: List[str], admin: dict = Depends(get_admin_user)):
+    """Reorder banners"""
+    for i, banner_id in enumerate(order):
+        await db.banners.update_one({"id": banner_id}, {"$set": {"display_order": i}})
+    return {"message": "Banners reordered"}
+
+# Public banners
+@api_router.get("/banners")
+async def get_public_banners():
+    """Get active banners for homepage"""
+    banners = await db.banners.find({"is_active": True}, {"_id": 0}).sort("display_order", 1).to_list(10)
+    return banners
+
+# ============= Sale Settings =============
+@api_router.get("/admin/sale-settings")
+async def get_sale_settings(admin: dict = Depends(get_admin_user)):
+    """Get sale settings"""
+    settings = await db.settings.find_one({"type": "sale"}, {"_id": 0})
+    if not settings:
+        settings = {
+            "type": "sale",
+            "sale_enabled": False,
+            "sale_title": "SALE",
+            "sale_badge_text": "SALE",
+            "default_discount_type": "percentage",
+            "default_discount_value": 0,
+            "sale_start_date": None,
+            "sale_end_date": None
+        }
+        await db.settings.insert_one(dict(settings))
+        settings = await db.settings.find_one({"type": "sale"}, {"_id": 0})
+    return settings
+
+@api_router.put("/admin/sale-settings")
+async def update_sale_settings(settings: SaleSettings, admin: dict = Depends(get_admin_user)):
+    """Update sale settings"""
+    await db.settings.update_one({"type": "sale"}, {"$set": settings.dict()}, upsert=True)
+    return {"message": "Sale settings updated"}
+
+# Public sale info
+@api_router.get("/sale-info")
+async def get_public_sale_info():
+    """Get sale info for frontend"""
+    settings = await db.settings.find_one({"type": "sale"}, {"_id": 0})
+    if not settings or not settings.get("sale_enabled"):
+        return {"sale_active": False}
+    
+    # Check if within date range
+    now = datetime.now(timezone.utc).isoformat()
+    if settings.get("sale_start_date") and now < settings["sale_start_date"]:
+        return {"sale_active": False}
+    if settings.get("sale_end_date") and now > settings["sale_end_date"]:
+        return {"sale_active": False}
+    
+    return {
+        "sale_active": True,
+        "sale_title": settings.get("sale_title", "SALE"),
+        "sale_badge_text": settings.get("sale_badge_text", "SALE"),
+        "default_discount_type": settings.get("default_discount_type"),
+        "default_discount_value": settings.get("default_discount_value")
+    }
+
+# ============= Hero SEO Settings =============
+@api_router.get("/admin/hero-seo")
+async def get_hero_seo(admin: dict = Depends(get_admin_user)):
+    """Get hero SEO settings"""
+    settings = await db.settings.find_one({"type": "hero_seo"}, {"_id": 0})
+    if not settings:
+        settings = {
+            "type": "hero_seo",
+            "h1_text": "PREMIUM T-SHIRTS FOR MEN",
+            "h2_text": "Silent by design. Dheet by nature.",
+            "seo_paragraph": "Shop premium oversized t-shirts, regular fit essentials, and statement typography tees at THE DHEET CLUB. Free shipping across India.",
+            "show_on_desktop": True,
+            "show_on_mobile": True,
+            "linked_categories": []
+        }
+        await db.settings.insert_one(dict(settings))
+        settings = await db.settings.find_one({"type": "hero_seo"}, {"_id": 0})
+    return settings
+
+@api_router.put("/admin/hero-seo")
+async def update_hero_seo(settings: HeroSEO, admin: dict = Depends(get_admin_user)):
+    """Update hero SEO settings"""
+    await db.settings.update_one({"type": "hero_seo"}, {"$set": settings.dict()}, upsert=True)
+    return {"message": "Hero SEO settings updated"}
+
+# Public hero SEO
+@api_router.get("/hero-content")
+async def get_hero_content():
+    """Get hero content for homepage"""
+    settings = await db.settings.find_one({"type": "hero_seo"}, {"_id": 0})
+    if not settings:
+        return {
+            "h1_text": "PREMIUM T-SHIRTS FOR MEN",
+            "h2_text": "Silent by design. Dheet by nature.",
+            "seo_paragraph": "",
+            "show_on_desktop": True,
+            "show_on_mobile": True,
+            "linked_categories": []
+        }
+    
+    # Get linked category details
+    categories = []
+    if settings.get("linked_categories"):
+        for cat_id in settings["linked_categories"]:
+            cat = await db.categories.find_one({"id": cat_id, "is_active": True}, {"_id": 0, "id": 1, "name": 1})
+            if cat:
+                categories.append(cat)
+    settings["categories"] = categories
+    return settings
+
+# ============= Global Logo Settings =============
+@api_router.get("/admin/logo-settings")
+async def get_logo_settings(admin: dict = Depends(get_admin_user)):
+    """Get logo settings"""
+    settings = await db.settings.find_one({"type": "logo"}, {"_id": 0})
+    if not settings:
+        settings = {
+            "type": "logo",
+            "logo_url": "https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png",
+            "header_desktop_width": 120,
+            "header_mobile_width": 80,
+            "footer_width": 100,
+            "checkout_width": 80,
+            "show_in_header": True,
+            "show_in_footer": True,
+            "alt_text": "THE DHEET CLUB"
+        }
+        await db.settings.insert_one(dict(settings))
+        settings = await db.settings.find_one({"type": "logo"}, {"_id": 0})
+    return settings
+
+@api_router.put("/admin/logo-settings")
+async def update_logo_settings(settings: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Update logo settings"""
+    settings["type"] = "logo"
+    await db.settings.update_one({"type": "logo"}, {"$set": settings}, upsert=True)
+    return {"message": "Logo settings updated"}
+
+# Public logo
+@api_router.get("/logo")
+async def get_logo():
+    """Get logo for frontend"""
+    settings = await db.settings.find_one({"type": "logo"}, {"_id": 0, "type": 0})
+    if not settings:
+        return {
+            "logo_url": "https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png",
+            "header_desktop_width": 120,
+            "header_mobile_width": 80,
+            "footer_width": 100,
+            "show_in_header": True,
+            "show_in_footer": True,
+            "alt_text": "THE DHEET CLUB"
+        }
+    return settings
+
 # ============= Admin Store Settings =============
 @api_router.get("/admin/settings")
 async def get_store_settings(admin: dict = Depends(get_admin_user)):

@@ -417,4 +417,4 @@ def order_status_update_email(order: dict, new_status: str, custom_message: str 
     """
     
     preview = f"Order #{order['id'][:8].upper()} - {title}"
-    return subject, base_template(content, preview)
+    return subject, base_template(content, preview, logo_url)

@@ -631,9 +631,9 @@ const AdminPanel = () => {
           />
         )}
 
-        {/* Shiprocket Tab */}
-        {activeTab === 'shiprocket' && (
-          <ShiprocketTab />
+        {/* Delivery Partners Tab */}
+        {activeTab === 'delivery' && (
+          <DeliveryPartnersTab />
         )}
 
         {/* Settings Tab */}

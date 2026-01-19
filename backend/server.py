@@ -290,9 +290,23 @@ class ReturnStatusUpdate(BaseModel):
 
 class DeliveryPartnerCreate(BaseModel):
     name: str
-    code: str
-    tracking_url: str = ""
+    code: Optional[str] = ""
+    delivery_type: str = "standard"  # standard, express, same_day
+    base_rate: float = 0
+    per_kg_rate: float = 0
+    cod_available: bool = True
+    cod_charges: float = 0
+    default_eta_days: int = 5
+    supported_pincodes: str = ""  # comma-separated or ranges
+    tracking_url_template: str = ""
     is_active: bool = True
+    priority: int = 1
+
+class DeliverySettings(BaseModel):
+    default_priority: str = "cheapest"  # cheapest, fastest, manual
+    show_comparison: bool = True
+    allow_customer_selection: bool = True
+    fallback_enabled: bool = True
 
 class StoreSettings(BaseModel):
     store_name: str = "THE DHEET CLUB"

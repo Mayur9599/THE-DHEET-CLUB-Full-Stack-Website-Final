@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Instagram, Facebook, Twitter, Youtube, Phone, Mail, MapPin } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-// Main brand logo - Original colors, NO INVERSION
-const BRAND_LOGO = "https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png";
+// Fallback logo
+const DEFAULT_LOGO = "https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png";
 
 // Social icon mapping
 const SOCIAL_ICONS = {
@@ -18,9 +18,14 @@ const SOCIAL_ICONS = {
 
 const Footer = () => {
   const [brandInfo, setBrandInfo] = useState(null);
+  const [logoSettings, setLogoSettings] = useState(null);
+  const [cmsPages, setCmsPages] = useState([]);
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchBrandInfo();
+    fetchLogoSettings();
+    fetchCMSPages();
   }, []);
 
   const fetchBrandInfo = async () => {
@@ -30,6 +35,31 @@ const Footer = () => {
     } catch (error) {
       console.error('Failed to fetch brand info:', error);
     }
+  };
+
+  const fetchLogoSettings = async () => {
+    try {
+      const response = await axios.get(`${API}/logo`);
+      setLogoSettings(response.data);
+    } catch (error) {
+      console.error('Failed to fetch logo settings:', error);
+    }
+  };
+
+  const fetchCMSPages = async () => {
+    try {
+      const response = await axios.get(`${API}/pages`);
+      // Filter only pages that should show in footer
+      setCmsPages(response.data.filter(p => p.show_in_footer));
+    } catch (error) {
+      console.error('Failed to fetch CMS pages:', error);
+    }
+  };
+
+  // Handle footer link click with scroll to top
+  const handleFooterLinkClick = (path) => {
+    navigate(path);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // Get visible contact details

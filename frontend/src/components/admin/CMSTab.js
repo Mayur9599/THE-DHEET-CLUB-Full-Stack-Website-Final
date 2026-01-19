@@ -153,21 +153,10 @@ const CMSTab = () => {
     }
   };
 
-  const saveLogoSettings = async () => {
-    setLoading(true);
-    try {
-      await axios.put(`${API}/admin/logo-settings`, logoSettings);
-      toast.success('Logo settings saved');
-    } catch (error) {
-      toast.error('Failed to save logo settings');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <div className="space-y-6" data-testid="cms-tab">
       <h2 className="font-syne font-bold text-xl md:text-2xl uppercase">Content Management</h2>
+      <p className="text-sm text-ash-grey">Manage pages, banners, sales & hero content. For Logo & Favicon, go to <strong>Branding</strong> tab.</p>
 
       {/* Section Tabs */}
       <div className="flex gap-4 border-b border-ash-grey/20 overflow-x-auto">

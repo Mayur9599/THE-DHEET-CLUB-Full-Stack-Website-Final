@@ -1640,6 +1640,19 @@ const SettingsTab = ({ brandSettings, storeSettings, onSaveBrand, onSaveStore })
     first_email_coupon_id: null,
     second_email_coupon_id: null
   });
+  const [paymentSettings, setPaymentSettings] = useState({
+    razorpay_enabled: true,
+    razorpay_mode: 'test',
+    razorpay_test_key_id: '',
+    razorpay_test_key_secret: '***HIDDEN***',
+    razorpay_live_key_id: '',
+    razorpay_live_key_secret: '***HIDDEN***',
+    cod_enabled: true,
+    cod_advance_amount: 150,
+    min_order_for_cod: 0,
+    max_order_for_cod: 50000
+  });
+  const [razorpayStatus, setRazorpayStatus] = useState(null);
   const [coupons, setCoupons] = useState([]);
   const [abandonedCarts, setAbandonedCarts] = useState([]);
   const [loadingSettings, setLoadingSettings] = useState(false);

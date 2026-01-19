@@ -1,19 +1,35 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { Upload, Save, RefreshCw, Eye, AlertCircle, CheckCircle, Image as ImageIcon } from 'lucide-react';
+import { Upload, Save, RefreshCw, Image as ImageIcon, Monitor, Tablet, Smartphone, Globe } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 const BrandingTab = () => {
-  const [logoSettings, setLogoSettings] = useState(null);
-  const [faviconSettings, setFaviconSettings] = useState(null);
+  // Completely separate state for Logo and Favicon
+  const [logoSettings, setLogoSettings] = useState({
+    logo_url: '',
+    header_desktop_width: 120,
+    header_tablet_width: 100,
+    header_mobile_width: 80,
+    footer_width: 100,
+    about_page_width: 180,
+    alt_text: 'THE DHEET CLUB'
+  });
+  
+  const [faviconSettings, setFaviconSettings] = useState({
+    favicon_url: '',
+    size: 32
+  });
+
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [savingLogo, setSavingLogo] = useState(false);
+  const [savingFavicon, setSavingFavicon] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingFavicon, setUploadingFavicon] = useState(false);
-  const [logoPreview, setLogoPreview] = useState(null);
-  const [faviconPreview, setFaviconPreview] = useState(null);
+  
+  const logoInputRef = useRef(null);
+  const faviconInputRef = useRef(null);
 
   useEffect(() => {
     fetchSettings();
@@ -21,80 +37,93 @@ const BrandingTab = () => {
 
   const fetchSettings = async () => {
     try {
-      const [logoResponse, faviconResponse] = await Promise.all([
+      const [logoRes, faviconRes] = await Promise.all([
         axios.get(`${API}/admin/logo-settings`),
         axios.get(`${API}/admin/favicon-settings`)
       ]);
-      setLogoSettings(logoResponse.data);
-      setFaviconSettings(faviconResponse.data);
+      setLogoSettings(logoRes.data);
+      setFaviconSettings(faviconRes.data);
     } catch (error) {
       console.error('Failed to fetch branding settings:', error);
-      toast.error('Failed to load branding settings');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleLogoUpload = async (e) => {
+  // ============ LOGO HANDLERS ============
+  const handleLogoFileSelect = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
-    // Validate file type
     if (!file.type.startsWith('image/')) {
       toast.error('Please select an image file');
       return;
     }
 
-    // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('Image must be less than 5MB');
+      toast.error('Logo must be less than 5MB');
       return;
     }
 
     setUploadingLogo(true);
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const response = await axios.post(`${API}/admin/upload-image`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
-
-      setLogoSettings({
-        ...logoSettings,
-        logo_url: response.data.url
-      });
-      setLogoPreview(response.data.url);
-      toast.success('Logo uploaded successfully');
+      // Convert to base64 for preview and storage
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const dataUrl = event.target.result;
+        setLogoSettings(prev => ({ ...prev, logo_url: dataUrl }));
+        toast.success('Logo uploaded - Click Save to apply');
+        setUploadingLogo(false);
+      };
+      reader.readAsDataURL(file);
     } catch (error) {
       toast.error('Failed to upload logo');
-    } finally {
       setUploadingLogo(false);
     }
   };
 
-  const handleFaviconUpload = async (e) => {
+  const saveLogo = async () => {
+    setSavingLogo(true);
+    try {
+      await axios.put(`${API}/admin/logo-settings`, logoSettings);
+      toast.success('Logo settings saved');
+    } catch (error) {
+      toast.error('Failed to save logo settings');
+    } finally {
+      setSavingLogo(false);
+    }
+  };
+
+  // ============ FAVICON HANDLERS ============
+  const handleFaviconFileSelect = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
-    // Validate file type
-    const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/x-icon', 'image/svg+xml'];
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/x-icon', 'image/svg+xml', 'image/vnd.microsoft.icon'];
     if (!allowedTypes.includes(file.type)) {
       toast.error('Invalid file type. Allowed: PNG, JPG, ICO, SVG');
       return;
     }
 
-    // Validate file size (max 512KB)
     if (file.size > 512 * 1024) {
       toast.error('Favicon must be less than 512KB');
       return;
     }
 
-    // Check if image is square (for better favicon quality)
+    // Validate square aspect ratio
     const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    
     img.onload = async () => {
-      if (img.width !== img.height) {
-        toast.error('Favicon should be square (equal width and height) for best results');
+      URL.revokeObjectURL(objectUrl);
+      
+      if (Math.abs(img.width - img.height) > 5) {
+        toast.error('Favicon must be square (equal width and height)');
+        return;
+      }
+
+      if (img.width < 16 || img.width > 512) {
+        toast.error('Favicon size must be between 16x16 and 512x512 pixels');
         return;
       }
 
@@ -107,461 +136,322 @@ const BrandingTab = () => {
           headers: { 'Content-Type': 'multipart/form-data' }
         });
 
-        setFaviconSettings({
-          ...faviconSettings,
+        setFaviconSettings(prev => ({
+          ...prev,
           favicon_url: response.data.favicon_url,
           updated_at: response.data.cache_bust
-        });
-        setFaviconPreview(response.data.favicon_url);
-        toast.success('Favicon uploaded successfully');
+        }));
+
+        // Update favicon in browser immediately
+        updateBrowserFavicon(response.data.favicon_url);
         
-        // Force favicon refresh in browser
-        updateFaviconInDOM(response.data.favicon_url);
+        toast.success('Favicon updated successfully!');
       } catch (error) {
-        toast.error('Failed to upload favicon');
+        toast.error(error.response?.data?.detail || 'Failed to upload favicon');
       } finally {
         setUploadingFavicon(false);
       }
     };
-    img.src = URL.createObjectURL(file);
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      toast.error('Failed to read image file');
+    };
+
+    img.src = objectUrl;
   };
 
-  const updateFaviconInDOM = (faviconUrl) => {
-    // Update favicon in current page
-    const link = document.querySelector("link[rel*='icon']") || document.createElement('link');
-    link.type = 'image/x-icon';
-    link.rel = 'shortcut icon';
-    link.href = faviconUrl + '?v=' + Date.now(); // Cache busting
-    document.getElementsByTagName('head')[0].appendChild(link);
-  };
-
-  const saveLogoSettings = async () => {
-    setSaving(true);
+  const saveFavicon = async () => {
+    setSavingFavicon(true);
     try {
-      await axios.put(`${API}/admin/logo-settings`, logoSettings);
-      toast.success('Logo settings saved');
-      fetchSettings(); // Refresh to get updated data
-    } catch (error) {
-      toast.error('Failed to save logo settings');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const saveFaviconSettings = async () => {
-    setSaving(true);
-    try {
-      await axios.put(`${API}/admin/favicon-settings`, faviconSettings);
+      const response = await axios.put(`${API}/admin/favicon-settings`, faviconSettings);
+      updateBrowserFavicon(faviconSettings.favicon_url + '?v=' + Date.now());
       toast.success('Favicon settings saved');
-      fetchSettings(); // Refresh to get updated data
     } catch (error) {
       toast.error('Failed to save favicon settings');
     } finally {
-      setSaving(false);
+      setSavingFavicon(false);
     }
   };
 
+  // Update favicon in browser tab dynamically
+  const updateBrowserFavicon = (url) => {
+    const cacheBust = `?v=${Date.now()}`;
+    const faviconUrl = url + (url.includes('?') ? '&cb=' : '?cb=') + Date.now();
+    
+    // Remove existing favicons
+    const existingLinks = document.querySelectorAll("link[rel*='icon']");
+    existingLinks.forEach(link => link.remove());
+
+    // Add new favicons
+    const sizes = ['16x16', '32x32', '48x48'];
+    sizes.forEach(size => {
+      const link = document.createElement('link');
+      link.rel = 'icon';
+      link.type = 'image/png';
+      link.sizes = size;
+      link.href = faviconUrl;
+      document.head.appendChild(link);
+    });
+
+    // Apple touch icon
+    const appleLink = document.createElement('link');
+    appleLink.rel = 'apple-touch-icon';
+    appleLink.href = faviconUrl;
+    document.head.appendChild(appleLink);
+  };
+
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <RefreshCw className="w-6 h-6 animate-spin text-ash-grey" />
-        <span className="ml-2 text-ash-grey">Loading branding settings...</span>
-      </div>
-    );
+    return <div className="text-center py-16 text-ash-grey">Loading branding settings...</div>;
   }
 
   return (
     <div className="space-y-8" data-testid="branding-tab">
-      <div className="flex items-center justify-between">
-        <h2 className="font-syne font-bold text-xl md:text-2xl uppercase">Branding & Appearance</h2>
-        <div className="text-xs text-ash-grey">
-          <AlertCircle className="w-4 h-4 inline mr-1" />
-          Logo and Favicon are managed separately
-        </div>
-      </div>
+      <h2 className="font-syne font-bold text-xl md:text-2xl uppercase">Branding & Appearance</h2>
 
-      {/* Logo Settings */}
+      {/* ============ LOGO SECTION ============ */}
       <div className="bg-ash-grey/10 border border-ash-grey/20 p-6">
         <div className="flex items-center gap-3 mb-6">
-          <ImageIcon className="w-5 h-5" />
-          <h3 className="font-bold text-lg">Logo Settings</h3>
+          <ImageIcon className="w-6 h-6" />
+          <h3 className="font-syne font-bold text-lg uppercase">Logo Settings</h3>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Logo Upload & Preview */}
-          <div className="space-y-4">
-            <div>
-              <label className="block text-xs text-ash-grey uppercase mb-2">Logo Image</label>
-              <div className="border-2 border-dashed border-ash-grey/30 p-6 text-center">
-                {logoSettings?.logo_url || logoPreview ? (
-                  <div className="space-y-4">
-                    <img 
-                      src={logoPreview || logoSettings.logo_url} 
-                      alt="Logo Preview" 
-                      className="max-h-24 mx-auto object-contain"
-                      style={{ maxWidth: '200px' }}
-                    />
-                    <p className="text-xs text-ash-grey">Current Logo</p>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    <ImageIcon className="w-12 h-12 mx-auto text-ash-grey" />
-                    <p className="text-sm text-ash-grey">No logo uploaded</p>
-                  </div>
-                )}
-                
-                <label className="inline-block mt-4 bg-bone-white text-dheet-black px-4 py-2 text-sm font-bold uppercase hover:bg-sand-beige cursor-pointer">
-                  {uploadingLogo ? (
-                    <>
-                      <RefreshCw className="w-4 h-4 inline mr-2 animate-spin" />
-                      Uploading...
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="w-4 h-4 inline mr-2" />
-                      Upload Logo
-                    </>
-                  )}
-                  <input 
-                    type="file" 
-                    accept="image/*" 
-                    onChange={handleLogoUpload} 
-                    className="hidden" 
-                    disabled={uploadingLogo}
-                  />
-                </label>
-              </div>
-            </div>
-
-            {/* Logo Live Preview */}
-            <div className="bg-dheet-black/50 border border-ash-grey/20 p-4">
-              <h4 className="text-sm font-medium mb-3 flex items-center gap-2">
-                <Eye className="w-4 h-4" />
-                Live Preview
-              </h4>
-              <div className="space-y-3">
-                {/* Header Preview */}
-                <div className="bg-white p-2 flex items-center">
-                  <img 
-                    src={logoPreview || logoSettings?.logo_url || '/placeholder-logo.png'} 
-                    alt="Header Logo" 
-                    style={{ 
-                      height: `${logoSettings?.header_desktop_width || 120}px`,
-                      maxWidth: '200px'
-                    }}
-                    className="object-contain"
-                  />
-                  <span className="ml-4 text-black text-sm">Header (Desktop)</span>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Logo Upload */}
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-3">Logo Image</label>
+            <div 
+              onClick={() => logoInputRef.current?.click()}
+              className="border-2 border-dashed border-ash-grey/30 hover:border-ash-grey/50 p-8 text-center cursor-pointer transition-colors"
+            >
+              {logoSettings.logo_url ? (
+                <img src={logoSettings.logo_url} alt="Logo Preview" className="max-h-24 mx-auto object-contain" />
+              ) : (
+                <div className="text-ash-grey">
+                  <Upload className="w-8 h-8 mx-auto mb-2" />
+                  <p className="text-sm">Click to upload logo</p>
                 </div>
-                
-                {/* Footer Preview */}
-                <div className="bg-gray-800 p-2 flex items-center">
-                  <img 
-                    src={logoPreview || logoSettings?.logo_url || '/placeholder-logo.png'} 
-                    alt="Footer Logo" 
-                    style={{ 
-                      height: `${logoSettings?.footer_width || 100}px`,
-                      maxWidth: '150px'
-                    }}
-                    className="object-contain"
-                  />
-                  <span className="ml-4 text-white text-sm">Footer</span>
-                </div>
-              </div>
+              )}
             </div>
+            <input 
+              ref={logoInputRef}
+              type="file" 
+              accept="image/*" 
+              onChange={handleLogoFileSelect}
+              className="hidden"
+            />
+            {uploadingLogo && <p className="text-xs text-ash-grey mt-2">Uploading...</p>}
           </div>
 
           {/* Logo Size Controls */}
           <div className="space-y-4">
-            <h4 className="font-medium text-sm uppercase text-ash-grey">Size Controls</h4>
-            
-            <div className="grid grid-cols-1 gap-4">
-              <div>
-                <label className="block text-xs text-ash-grey uppercase mb-2">Header Desktop Width (px)</label>
-                <input 
-                  type="number" 
-                  min="50" 
-                  max="300"
-                  value={logoSettings?.header_desktop_width || 120} 
-                  onChange={(e) => setLogoSettings({...logoSettings, header_desktop_width: parseInt(e.target.value)})}
-                  className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" 
-                />
-              </div>
-              
-              <div>
-                <label className="block text-xs text-ash-grey uppercase mb-2">Header Tablet Width (px)</label>
-                <input 
-                  type="number" 
-                  min="40" 
-                  max="250"
-                  value={logoSettings?.header_tablet_width || 100} 
-                  onChange={(e) => setLogoSettings({...logoSettings, header_tablet_width: parseInt(e.target.value)})}
-                  className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" 
-                />
-              </div>
-              
-              <div>
-                <label className="block text-xs text-ash-grey uppercase mb-2">Header Mobile Width (px)</label>
-                <input 
-                  type="number" 
-                  min="30" 
-                  max="200"
-                  value={logoSettings?.header_mobile_width || 80} 
-                  onChange={(e) => setLogoSettings({...logoSettings, header_mobile_width: parseInt(e.target.value)})}
-                  className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" 
-                />
-              </div>
-              
-              <div>
-                <label className="block text-xs text-ash-grey uppercase mb-2">Footer Width (px)</label>
-                <input 
-                  type="number" 
-                  min="50" 
-                  max="200"
-                  value={logoSettings?.footer_width || 100} 
-                  onChange={(e) => setLogoSettings({...logoSettings, footer_width: parseInt(e.target.value)})}
-                  className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" 
-                />
-              </div>
-              
-              <div>
-                <label className="block text-xs text-ash-grey uppercase mb-2">About Page Width (px)</label>
-                <input 
-                  type="number" 
-                  min="100" 
-                  max="400"
-                  value={logoSettings?.about_page_width || 180} 
-                  onChange={(e) => setLogoSettings({...logoSettings, about_page_width: parseInt(e.target.value)})}
-                  className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" 
-                />
-              </div>
-              
-              <div>
-                <label className="block text-xs text-ash-grey uppercase mb-2">Auth Page Width (px)</label>
-                <input 
-                  type="number" 
-                  min="50" 
-                  max="250"
-                  value={logoSettings?.auth_page_width || 100} 
-                  onChange={(e) => setLogoSettings({...logoSettings, auth_page_width: parseInt(e.target.value)})}
-                  className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" 
-                />
-              </div>
-            </div>
-
-            {/* Logo Display Options */}
-            <div className="space-y-3 pt-4 border-t border-ash-grey/20">
-              <h4 className="font-medium text-sm uppercase text-ash-grey">Display Options</h4>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input 
-                  type="checkbox" 
-                  checked={logoSettings?.show_in_header || false} 
-                  onChange={(e) => setLogoSettings({...logoSettings, show_in_header: e.target.checked})}
-                  className="w-4 h-4 accent-bone-white" 
-                />
-                <span className="text-sm">Show in Header</span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input 
-                  type="checkbox" 
-                  checked={logoSettings?.show_in_footer || false} 
-                  onChange={(e) => setLogoSettings({...logoSettings, show_in_footer: e.target.checked})}
-                  className="w-4 h-4 accent-bone-white" 
-                />
-                <span className="text-sm">Show in Footer</span>
-              </label>
-            </div>
-
-            {/* Alt Text */}
             <div>
-              <label className="block text-xs text-ash-grey uppercase mb-2">Alt Text (SEO)</label>
+              <label className="block text-xs text-ash-grey uppercase mb-2 flex items-center gap-2">
+                <Monitor className="w-4 h-4" /> Desktop Width (px)
+              </label>
               <input 
-                type="text" 
-                value={logoSettings?.alt_text || ''} 
-                onChange={(e) => setLogoSettings({...logoSettings, alt_text: e.target.value})}
-                placeholder="THE DHEET CLUB"
-                className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white" 
+                type="number" 
+                value={logoSettings.header_desktop_width || 120}
+                onChange={(e) => setLogoSettings(prev => ({ ...prev, header_desktop_width: parseInt(e.target.value) || 120 }))}
+                className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-ash-grey uppercase mb-2 flex items-center gap-2">
+                <Tablet className="w-4 h-4" /> Tablet Width (px)
+              </label>
+              <input 
+                type="number" 
+                value={logoSettings.header_tablet_width || 100}
+                onChange={(e) => setLogoSettings(prev => ({ ...prev, header_tablet_width: parseInt(e.target.value) || 100 }))}
+                className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-ash-grey uppercase mb-2 flex items-center gap-2">
+                <Smartphone className="w-4 h-4" /> Mobile Width (px)
+              </label>
+              <input 
+                type="number" 
+                value={logoSettings.header_mobile_width || 80}
+                onChange={(e) => setLogoSettings(prev => ({ ...prev, header_mobile_width: parseInt(e.target.value) || 80 }))}
+                className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-2 text-sm"
               />
             </div>
           </div>
         </div>
 
+        {/* Logo Preview */}
+        {logoSettings.logo_url && (
+          <div className="mt-6 p-4 bg-dheet-black/50 border border-ash-grey/20">
+            <p className="text-xs text-ash-grey uppercase mb-4">Responsive Logo Preview</p>
+            <div className="flex items-end gap-8 flex-wrap">
+              <div className="text-center">
+                <img src={logoSettings.logo_url} alt="Desktop" style={{ width: `${logoSettings.header_desktop_width}px` }} className="object-contain mx-auto" />
+                <p className="text-xs text-ash-grey mt-2">Desktop ({logoSettings.header_desktop_width}px)</p>
+              </div>
+              <div className="text-center">
+                <img src={logoSettings.logo_url} alt="Tablet" style={{ width: `${logoSettings.header_tablet_width}px` }} className="object-contain mx-auto" />
+                <p className="text-xs text-ash-grey mt-2">Tablet ({logoSettings.header_tablet_width}px)</p>
+              </div>
+              <div className="text-center">
+                <img src={logoSettings.logo_url} alt="Mobile" style={{ width: `${logoSettings.header_mobile_width}px` }} className="object-contain mx-auto" />
+                <p className="text-xs text-ash-grey mt-2">Mobile ({logoSettings.header_mobile_width}px)</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Additional Logo Settings */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-2">Footer Width (px)</label>
+            <input 
+              type="number" 
+              value={logoSettings.footer_width || 100}
+              onChange={(e) => setLogoSettings(prev => ({ ...prev, footer_width: parseInt(e.target.value) || 100 }))}
+              className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-2">About Page Width (px)</label>
+            <input 
+              type="number" 
+              value={logoSettings.about_page_width || 180}
+              onChange={(e) => setLogoSettings(prev => ({ ...prev, about_page_width: parseInt(e.target.value) || 180 }))}
+              className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-2 text-sm"
+            />
+          </div>
+          <div className="col-span-2">
+            <label className="block text-xs text-ash-grey uppercase mb-2">Alt Text (SEO)</label>
+            <input 
+              type="text" 
+              value={logoSettings.alt_text || ''}
+              onChange={(e) => setLogoSettings(prev => ({ ...prev, alt_text: e.target.value }))}
+              className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-2 text-sm"
+            />
+          </div>
+        </div>
+
         <button 
-          onClick={saveLogoSettings} 
-          disabled={saving}
+          onClick={saveLogo}
+          disabled={savingLogo}
           className="mt-6 bg-bone-white text-dheet-black px-6 py-3 text-sm font-bold uppercase hover:bg-sand-beige disabled:opacity-50 flex items-center gap-2"
         >
-          {saving ? (
-            <>
-              <RefreshCw className="w-4 h-4 animate-spin" />
-              Saving...
-            </>
-          ) : (
-            <>
-              <Save className="w-4 h-4" />
-              Save Logo Settings
-            </>
-          )}
+          <Save className="w-4 h-4" />
+          {savingLogo ? 'Saving...' : 'Save Logo Settings'}
         </button>
       </div>
 
-      {/* Favicon Settings */}
+      {/* ============ FAVICON SECTION (COMPLETELY SEPARATE) ============ */}
       <div className="bg-ash-grey/10 border border-ash-grey/20 p-6">
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-5 h-5 bg-bone-white rounded-sm flex items-center justify-center">
-            <div className="w-3 h-3 bg-dheet-black rounded-sm"></div>
-          </div>
-          <h3 className="font-bold text-lg">Favicon Settings</h3>
-          <div className="text-xs text-ash-grey bg-yellow-500/10 px-2 py-1 rounded">
-            Separate from Logo
-          </div>
+          <Globe className="w-6 h-6" />
+          <h3 className="font-syne font-bold text-lg uppercase">Favicon Settings</h3>
+          <span className="text-xs text-ash-grey">(Browser Tab Icon)</span>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Favicon Upload & Preview */}
-          <div className="space-y-4">
-            <div>
-              <label className="block text-xs text-ash-grey uppercase mb-2">Favicon Image</label>
-              <div className="border-2 border-dashed border-ash-grey/30 p-6 text-center">
-                {faviconSettings?.favicon_url || faviconPreview ? (
-                  <div className="space-y-4">
-                    <img 
-                      src={faviconPreview || faviconSettings.favicon_url} 
-                      alt="Favicon Preview" 
-                      className="w-16 h-16 mx-auto object-contain border border-ash-grey/20"
-                    />
-                    <p className="text-xs text-ash-grey">Current Favicon</p>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    <div className="w-12 h-12 mx-auto bg-ash-grey/20 rounded flex items-center justify-center">
-                      <div className="w-6 h-6 bg-ash-grey rounded-sm"></div>
-                    </div>
-                    <p className="text-sm text-ash-grey">No favicon uploaded</p>
-                  </div>
-                )}
-                
-                <label className="inline-block mt-4 bg-bone-white text-dheet-black px-4 py-2 text-sm font-bold uppercase hover:bg-sand-beige cursor-pointer">
-                  {uploadingFavicon ? (
-                    <>
-                      <RefreshCw className="w-4 h-4 inline mr-2 animate-spin" />
-                      Uploading...
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="w-4 h-4 inline mr-2" />
-                      Upload Favicon
-                    </>
-                  )}
-                  <input 
-                    type="file" 
-                    accept=".png,.jpg,.jpeg,.ico,.svg" 
-                    onChange={handleFaviconUpload} 
-                    className="hidden" 
-                    disabled={uploadingFavicon}
-                  />
-                </label>
-              </div>
-              <div className="mt-2 text-xs text-ash-grey">
-                <p>• Recommended: 32×32px or 16×16px</p>
-                <p>• Formats: PNG, JPG, ICO, SVG</p>
-                <p>• Max size: 512KB</p>
-                <p>• Square images work best</p>
-              </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Favicon Upload */}
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-3">Favicon Image</label>
+            <div 
+              onClick={() => faviconInputRef.current?.click()}
+              className="border-2 border-dashed border-ash-grey/30 hover:border-ash-grey/50 p-8 text-center cursor-pointer transition-colors"
+            >
+              {faviconSettings.favicon_url ? (
+                <img src={faviconSettings.favicon_url} alt="Favicon" className="w-16 h-16 mx-auto object-contain" />
+              ) : (
+                <div className="text-ash-grey">
+                  <Upload className="w-8 h-8 mx-auto mb-2" />
+                  <p className="text-sm">Click to upload favicon</p>
+                </div>
+              )}
             </div>
-
-            {/* Favicon Browser Preview */}
-            <div className="bg-dheet-black/50 border border-ash-grey/20 p-4">
-              <h4 className="text-sm font-medium mb-3 flex items-center gap-2">
-                <Eye className="w-4 h-4" />
-                Browser Tab Preview
-              </h4>
-              <div className="bg-gray-100 p-2 rounded flex items-center gap-2 text-black text-sm">
-                <img 
-                  src={faviconPreview || faviconSettings?.favicon_url || '/favicon.ico'} 
-                  alt="Favicon" 
-                  className="w-4 h-4 object-contain"
-                />
-                <span>THE DHEET CLUB - Admin Panel</span>
-              </div>
+            <input 
+              ref={faviconInputRef}
+              type="file" 
+              accept=".png,.jpg,.jpeg,.ico,.svg"
+              onChange={handleFaviconFileSelect}
+              className="hidden"
+            />
+            {uploadingFavicon && <p className="text-xs text-ash-grey mt-2">Uploading & applying...</p>}
+            
+            <div className="mt-3 text-xs text-ash-grey space-y-1">
+              <p>✓ Formats: PNG, JPG, ICO, SVG</p>
+              <p>✓ Must be square (e.g., 32×32, 64×64)</p>
+              <p>✓ Max size: 512KB</p>
             </div>
           </div>
 
-          {/* Favicon Size Controls */}
-          <div className="space-y-4">
-            <h4 className="font-medium text-sm uppercase text-ash-grey">Favicon Controls</h4>
+          {/* Favicon Preview */}
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-3">Preview</label>
             
-            <div>
-              <label className="block text-xs text-ash-grey uppercase mb-2">Favicon Size (px)</label>
-              <select 
-                value={faviconSettings?.size || 32} 
-                onChange={(e) => setFaviconSettings({...faviconSettings, size: parseInt(e.target.value)})}
-                className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white"
-              >
-                <option value={16}>16×16 (Standard)</option>
-                <option value={32}>32×32 (Recommended)</option>
-                <option value={48}>48×48 (High DPI)</option>
-              </select>
-              <p className="text-xs text-ash-grey mt-1">32×32 is recommended for modern browsers</p>
-            </div>
-
-            {/* Favicon Status */}
-            <div className="bg-dheet-black/50 border border-ash-grey/20 p-4">
-              <h4 className="text-sm font-medium mb-3">Status</h4>
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="w-4 h-4 text-green-500" />
-                  <span className="text-sm">Favicon configured</span>
-                </div>
-                {faviconSettings?.updated_at && (
-                  <div className="text-xs text-ash-grey">
-                    Last updated: {new Date(faviconSettings.updated_at).toLocaleString()}
-                  </div>
+            {/* Browser Tab Preview */}
+            <div className="bg-[#3c3c3c] rounded-t-lg p-2 max-w-xs">
+              <div className="flex items-center gap-2 bg-[#2d2d2d] rounded px-3 py-2">
+                {faviconSettings.favicon_url ? (
+                  <img src={faviconSettings.favicon_url} alt="Tab" className="w-4 h-4 object-contain" />
+                ) : (
+                  <div className="w-4 h-4 bg-ash-grey/30 rounded" />
                 )}
+                <span className="text-xs text-white truncate">The Dheet Club</span>
+                <span className="text-ash-grey ml-auto">×</span>
               </div>
             </div>
+            
+            {/* Size Previews */}
+            {faviconSettings.favicon_url && (
+              <div className="mt-4 flex items-end gap-6">
+                <div className="text-center">
+                  <img src={faviconSettings.favicon_url} alt="16x16" className="w-4 h-4 mx-auto object-contain" />
+                  <p className="text-xs text-ash-grey mt-1">16×16</p>
+                </div>
+                <div className="text-center">
+                  <img src={faviconSettings.favicon_url} alt="32x32" className="w-8 h-8 mx-auto object-contain" />
+                  <p className="text-xs text-ash-grey mt-1">32×32</p>
+                </div>
+                <div className="text-center">
+                  <img src={faviconSettings.favicon_url} alt="48x48" className="w-12 h-12 mx-auto object-contain" />
+                  <p className="text-xs text-ash-grey mt-1">48×48</p>
+                </div>
+              </div>
+            )}
 
-            {/* Cache Busting Info */}
-            <div className="bg-blue-500/10 border border-blue-500/20 p-4">
-              <h4 className="text-sm font-medium mb-2 text-blue-400">Auto Cache-Busting</h4>
-              <p className="text-xs text-ash-grey">
-                Favicon changes are automatically applied with cache-busting to ensure immediate updates across all browsers.
-              </p>
+            {/* Favicon Size Selector */}
+            <div className="mt-6">
+              <label className="block text-xs text-ash-grey uppercase mb-2">Default Size</label>
+              <select 
+                value={faviconSettings.size || 32}
+                onChange={(e) => setFaviconSettings(prev => ({ ...prev, size: parseInt(e.target.value) }))}
+                className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-2 text-sm"
+              >
+                <option value={16}>16×16 (Small)</option>
+                <option value={32}>32×32 (Standard)</option>
+                <option value={48}>48×48 (Large)</option>
+              </select>
             </div>
           </div>
         </div>
 
         <button 
-          onClick={saveFaviconSettings} 
-          disabled={saving}
+          onClick={saveFavicon}
+          disabled={savingFavicon}
           className="mt-6 bg-bone-white text-dheet-black px-6 py-3 text-sm font-bold uppercase hover:bg-sand-beige disabled:opacity-50 flex items-center gap-2"
         >
-          {saving ? (
-            <>
-              <RefreshCw className="w-4 h-4 animate-spin" />
-              Saving...
-            </>
-          ) : (
-            <>
-              <Save className="w-4 h-4" />
-              Save Favicon Settings
-            </>
-          )}
+          <Save className="w-4 h-4" />
+          {savingFavicon ? 'Saving...' : 'Save Favicon Settings'}
         </button>
       </div>
 
-      {/* Important Notes */}
-      <div className="bg-yellow-500/10 border border-yellow-500/20 p-4">
-        <h4 className="font-medium text-yellow-400 mb-2 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4" />
-          Important Notes
-        </h4>
-        <ul className="text-sm text-ash-grey space-y-1">
-          <li>• Logo and Favicon are completely separate - changing one does not affect the other</li>
-          <li>• Logo sizes are responsive and can be customized for different screen sizes</li>
-          <li>• Favicon changes are applied immediately with automatic cache-busting</li>
-          <li>• For best results, use square images for favicons (16×16, 32×32, or 48×48)</li>
-          <li>• Logo supports any aspect ratio and will be scaled proportionally</li>
+      {/* Info Note */}
+      <div className="bg-blue-500/10 border border-blue-500/30 p-4 text-sm">
+        <p className="font-bold mb-2">Note:</p>
+        <ul className="list-disc list-inside text-ash-grey space-y-1">
+          <li>Logo and Favicon are managed separately - changing one does NOT affect the other</li>
+          <li>Favicon updates apply instantly to the browser tab</li>
+          <li>For best results, use a square PNG image for favicon</li>
         </ul>
       </div>
     </div>

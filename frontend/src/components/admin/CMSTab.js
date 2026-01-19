@@ -180,7 +180,7 @@ const CMSTab = () => {
 
       {/* Section Tabs */}
       <div className="flex gap-4 border-b border-ash-grey/20 overflow-x-auto">
-        {['pages', 'banners', 'sale', 'hero', 'logo'].map(section => (
+        {['pages', 'banners', 'sale', 'hero'].map(section => (
           <button key={section} onClick={() => setActiveSection(section)} className={`pb-3 px-2 text-sm uppercase whitespace-nowrap ${activeSection === section ? 'text-bone-white border-b-2 border-bone-white' : 'text-ash-grey'}`}>
             {section === 'hero' ? 'Hero SEO' : section}
           </button>

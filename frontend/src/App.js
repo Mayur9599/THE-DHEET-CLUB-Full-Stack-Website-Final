@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import Lenis from '@studio-freight/lenis';
 import { Toaster } from 'sonner';
+import axios from 'axios';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import Header from './components/Header';
@@ -23,6 +24,50 @@ import AdminPanel from './pages/AdminPanel';
 import TrackOrder from './pages/TrackOrder';
 import CMSPage from './pages/CMSPage';
 import { PrivacyPolicy, TermsAndConditions, ShippingPolicy, ReturnsPolicy, CancellationPolicy } from './pages/Policies';
+
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+// Dynamic Favicon Loader - Fetches favicon from CMS
+const DynamicFavicon = () => {
+  useEffect(() => {
+    const loadFavicon = async () => {
+      try {
+        const response = await axios.get(`${API}/favicon`);
+        const faviconUrl = response.data?.favicon_url;
+        if (faviconUrl) {
+          // Remove existing favicons
+          const existingLinks = document.querySelectorAll("link[rel*='icon']");
+          existingLinks.forEach(link => link.remove());
+
+          // Add new favicon with cache-busting
+          const cacheBust = response.data?.updated_at || Date.now();
+          const finalUrl = faviconUrl.includes('?') ? `${faviconUrl}&v=${cacheBust}` : `${faviconUrl}?v=${cacheBust}`;
+          
+          ['16x16', '32x32', '48x48'].forEach(size => {
+            const link = document.createElement('link');
+            link.rel = 'icon';
+            link.type = 'image/png';
+            link.sizes = size;
+            link.href = finalUrl;
+            document.head.appendChild(link);
+          });
+
+          // Apple touch icon
+          const appleLink = document.createElement('link');
+          appleLink.rel = 'apple-touch-icon';
+          appleLink.href = finalUrl;
+          document.head.appendChild(appleLink);
+        }
+      } catch (error) {
+        console.log('Using default favicon');
+      }
+    };
+
+    loadFavicon();
+  }, []);
+
+  return null;
+};
 
 // Component to detect session_id in URL hash for Google OAuth callback
 function AppRouter() {

@@ -81,12 +81,14 @@ const Header = () => {
             data-testid="header-logo-link"
           >
             <img 
-              src={BRAND_LOGO}
-              alt="THE DHEET CLUB" 
+              src={logoSettings?.logo_url || DEFAULT_LOGO}
+              alt={logoSettings?.alt_text || "THE DHEET CLUB"} 
               className="h-10 md:h-14 w-auto object-contain"
               style={{ 
-                filter: 'none', /* Prevent any color inversion */
-                imageRendering: 'auto'
+                filter: 'none',
+                imageRendering: 'auto',
+                width: `${logoSettings?.header_mobile_width || 80}px`,
+                height: 'auto'
               }}
               data-testid="header-logo-image"
             />

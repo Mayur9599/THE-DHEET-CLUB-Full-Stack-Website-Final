@@ -71,7 +71,7 @@ def base_template(content: str, preview_text: str = "", logo_url: str = None) ->
 """
 
 
-def order_confirmation_email(order: dict, items: list) -> tuple:
+def order_confirmation_email(order: dict, items: list, logo_url: str = None) -> tuple:
     """Generate order confirmation email"""
     subject = f"Order Confirmed - #{order['id'][:8].upper()}"
     

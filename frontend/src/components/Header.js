@@ -3,17 +3,34 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ShoppingCart, Heart, User, Menu, X, ChevronDown } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import axios from 'axios';
 
-// Main brand logo - DO NOT INVERT OR MODIFY
-const BRAND_LOGO = "https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png";
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+// Fallback logo
+const DEFAULT_LOGO = "https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png";
 
 const Header = () => {
   const { user, logout } = useAuth();
   const { cartCount, wishlist } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [shopDropdownOpen, setShopDropdownOpen] = useState(false);
+  const [logoSettings, setLogoSettings] = useState(null);
   const navigate = useNavigate();
   const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    fetchLogoSettings();
+  }, []);
+
+  const fetchLogoSettings = async () => {
+    try {
+      const response = await axios.get(`${API}/logo`);
+      setLogoSettings(response.data);
+    } catch (error) {
+      console.error('Failed to fetch logo settings:', error);
+    }
+  };
 
   const handleLogout = () => {
     logout();

@@ -6,9 +6,11 @@ import {
   LayoutDashboard, ShoppingBag, ClipboardList, RotateCcw, Search, Filter, ChevronDown,
   Eye, EyeOff, Copy, TrendingUp, AlertCircle, CheckCircle, Clock, Truck, XCircle,
   Settings, Tag, Ruler, Layers, Users, Phone, Mail, MapPin, Instagram, Facebook,
-  ChevronUp, GripVertical, AlertTriangle, Percent, DollarSign, Send, RefreshCw, Link2
+  ChevronUp, GripVertical, AlertTriangle, Percent, DollarSign, Send, RefreshCw, Link2,
+  Shield, Activity, Key
 } from 'lucide-react';
 import CMSTab from '../components/admin/CMSTab';
+import GSTCalculator from '../components/admin/GSTCalculator';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 

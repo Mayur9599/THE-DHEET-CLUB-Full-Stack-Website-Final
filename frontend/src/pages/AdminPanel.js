@@ -637,6 +637,11 @@ const AdminPanel = () => {
           <DeliveryPartnersTab />
         )}
 
+        {/* CMS Tab */}
+        {activeTab === 'cms' && (
+          <CMSTab />
+        )}
+
         {/* Settings Tab */}
         {activeTab === 'settings' && (
           <SettingsTab

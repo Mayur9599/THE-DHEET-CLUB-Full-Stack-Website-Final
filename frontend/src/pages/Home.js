@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { HomeSEO } from '../components/SEO';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -8,10 +9,25 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const Home = () => {
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [bestsellers, setBestsellers] = useState([]);
+  const [heroContent, setHeroContent] = useState(null);
+  const [banners, setBanners] = useState([]);
+  const [saleInfo, setSaleInfo] = useState(null);
+  const [currentBanner, setCurrentBanner] = useState(0);
 
   useEffect(() => {
     fetchProducts();
+    fetchCMSContent();
   }, []);
+
+  // Auto-rotate banners
+  useEffect(() => {
+    if (banners.length > 1) {
+      const interval = setInterval(() => {
+        setCurrentBanner((prev) => (prev + 1) % banners.length);
+      }, 5000);
+      return () => clearInterval(interval);
+    }
+  }, [banners.length]);
 
   const fetchProducts = async () => {
     try {
@@ -25,6 +41,24 @@ const Home = () => {
       console.error('Failed to fetch products:', error);
     }
   };
+
+  const fetchCMSContent = async () => {
+    try {
+      const [heroRes, bannersRes, saleRes] = await Promise.all([
+        axios.get(`${API}/hero-content`),
+        axios.get(`${API}/banners`),
+        axios.get(`${API}/sale-info`)
+      ]);
+      setHeroContent(heroRes.data);
+      setBanners(bannersRes.data);
+      setSaleInfo(saleRes.data);
+    } catch (error) {
+      console.error('Failed to fetch CMS content:', error);
+    }
+  };
+
+  const nextBanner = () => setCurrentBanner((prev) => (prev + 1) % banners.length);
+  const prevBanner = () => setCurrentBanner((prev) => (prev - 1 + banners.length) % banners.length);
 
   return (
     <>

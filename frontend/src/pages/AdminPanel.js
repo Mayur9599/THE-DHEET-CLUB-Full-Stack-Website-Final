@@ -1636,7 +1636,7 @@ const DeliveryPartnerModal = ({ partner, onClose, onSave }) => {
 const SettingsTab = ({ brandSettings, storeSettings, onSaveBrand, onSaveStore }) => {
   const [brand, setBrand] = useState(brandSettings || {});
   const [store, setStore] = useState(storeSettings || {});
-  const [activeSection, setActiveSection] = useState('brand');
+  const [activeSection, setActiveSection] = useState('branding');
   const [emailSettings, setEmailSettings] = useState({
     order_confirmation: true,
     order_shipped: true,

@@ -47,13 +47,6 @@ RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', '')
 RAZORPAY_KEY_SECRET = os.environ.get('RAZORPAY_KEY_SECRET', '')
 razorpay_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
 
-# Shiprocket Config
-SHIPROCKET_EMAIL = os.environ.get('SHIPROCKET_EMAIL', '')
-SHIPROCKET_PASSWORD = os.environ.get('SHIPROCKET_PASSWORD', '')
-SHIPROCKET_BASE_URL = "https://apiv2.shiprocket.in"
-shiprocket_token = None
-shiprocket_token_expiry = None
-
 # APScheduler for background tasks
 scheduler = AsyncIOScheduler()
 

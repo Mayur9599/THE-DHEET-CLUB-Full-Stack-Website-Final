@@ -40,7 +40,7 @@ def base_template(content: str, preview_text: str = "", logo_url: str = None) ->
                     <!-- Header -->
                     <tr>
                         <td align="center" style="padding: 40px 40px 30px;">
-                            <img src="{BRAND_LOGO}" alt="{BRAND_NAME}" width="150" style="display: block; max-width: 150px; height: auto;">
+                            <img src="{brand_logo}" alt="{BRAND_NAME}" width="150" style="display: block; max-width: 150px; height: auto;">
                         </td>
                     </tr>
                     

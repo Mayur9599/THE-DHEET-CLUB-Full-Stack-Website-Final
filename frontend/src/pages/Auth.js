@@ -67,7 +67,7 @@ const Auth = () => {
         <div className="mb-8 sm:mb-12 text-center">
           <Link to="/">
             <img 
-              src={BRAND_LOGO}
+              src={logoUrl}
               alt="THE DHEET CLUB" 
               className="h-16 sm:h-20 w-auto object-contain mx-auto mb-6"
               style={{ filter: 'none' }}

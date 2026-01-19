@@ -37,6 +37,14 @@ JWT_EXPIRATION_HOURS = 24 * 30
 # Admin Config
 ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'Mayuronkarstore@9')
 
+# Admin Roles
+ADMIN_ROLES = {
+    "super_admin": {"name": "Super Admin", "permissions": ["all"]},
+    "order_manager": {"name": "Order Manager", "permissions": ["orders", "returns", "dashboard"]},
+    "product_manager": {"name": "Product Manager", "permissions": ["products", "categories", "dashboard"]},
+    "content_manager": {"name": "Content Manager", "permissions": ["cms", "settings", "dashboard"]}
+}
+
 # Resend Config
 resend.api_key = os.environ.get('RESEND_API_KEY', '')
 SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')

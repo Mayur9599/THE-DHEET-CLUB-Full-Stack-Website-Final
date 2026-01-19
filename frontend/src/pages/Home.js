@@ -64,42 +64,117 @@ const Home = () => {
     <>
       <HomeSEO />
       <div className="min-h-screen bg-bone-white" data-testid="home-page">
-        {/* Hero Section */}
-      <section className="min-h-screen flex items-center justify-center px-4 sm:px-6 md:px-8 relative overflow-hidden bg-dheet-black text-bone-white" data-testid="hero-section">
-        <div className="absolute inset-0 opacity-5" style={{
-          backgroundImage: `url(https://images.pexels.com/photos/3451274/pexels-photo-3451274.jpeg)`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center'
-        }} />
-        
-        <div className="relative z-10 text-center max-w-5xl mx-auto w-full pt-16 md:pt-20">
-          <h1 className="font-syne font-extrabold text-3xl sm:text-4xl md:text-6xl lg:text-8xl uppercase tracking-tighter leading-[0.9] mb-4 sm:mb-6" data-testid="hero-title">
-            Premium<br/>T-Shirts for Men
-          </h1>
-          
-          <p className="text-sm sm:text-base md:text-lg lg:text-2xl text-ash-grey uppercase tracking-[0.15em] sm:tracking-[0.2em] md:tracking-[0.3em] mb-6 sm:mb-8 md:mb-12 font-medium" data-testid="hero-subtitle">
-            Silent Power
-          </p>
-
-          {/* SEO Content */}
-          <div className="max-w-3xl mx-auto mb-6 sm:mb-8 md:mb-12 text-ash-grey text-xs sm:text-sm md:text-base leading-relaxed px-4">
-            <p className="mb-3 sm:mb-4 text-bone-white font-medium">
-              Silent by design. Dheet by nature.
-            </p>
-            <p className="hidden sm:block">
-              The Dheet Club is a men's streetwear brand focused on <Link to="/shop?collection=oversized" className="text-sand-beige hover:text-bone-white transition-colors">oversized t-shirts</Link>, <Link to="/shop?collection=regular" className="text-sand-beige hover:text-bone-white transition-colors">regular fit essentials</Link>, and <Link to="/shop?collection=typography" className="text-sand-beige hover:text-bone-white transition-colors">statement typography t-shirts</Link>. Made with premium cotton and clean silhouettes, our pieces are designed for those who stay unbothered, move their own way, and wear confidence quietly.
-            </p>
+        {/* Sale Banner - If Active */}
+        {saleInfo?.sale_active && (
+          <div className="bg-dheet-black text-bone-white text-center py-2 px-4 text-xs sm:text-sm uppercase tracking-widest font-bold" data-testid="sale-banner">
+            {saleInfo.sale_title} - {saleInfo.default_discount_type === 'percentage' ? `${saleInfo.default_discount_value}% OFF` : `₹${saleInfo.default_discount_value} OFF`}
           </div>
-          
-          <Link 
-            to="/shop" 
-            className="inline-block w-full sm:w-auto bg-bone-white text-dheet-black px-6 sm:px-8 md:px-12 py-4 sm:py-5 text-xs sm:text-sm font-bold uppercase tracking-widest hover:bg-sand-beige transition-all duration-300 transform active:scale-95"
-            data-testid="hero-cta-button"
-          >
-            Explore Collection
-          </Link>
-        </div>
-      </section>
+        )}
+
+        {/* Hero Banners Carousel - If Banners Exist */}
+        {banners.length > 0 ? (
+          <section className="relative min-h-[60vh] md:min-h-[80vh] overflow-hidden" data-testid="banner-carousel">
+            {banners.map((banner, idx) => (
+              <div
+                key={banner.id}
+                className={`absolute inset-0 transition-opacity duration-700 ${idx === currentBanner ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}
+              >
+                <div className="absolute inset-0 bg-dheet-black">
+                  <img 
+                    src={banner.image_url} 
+                    alt={banner.title}
+                    className="w-full h-full object-cover opacity-80"
+                  />
+                </div>
+                <div className="relative z-10 flex flex-col items-center justify-center h-full text-center text-bone-white px-4 pt-16">
+                  <h2 className="font-syne font-extrabold text-3xl sm:text-4xl md:text-6xl lg:text-7xl uppercase tracking-tighter mb-4">
+                    {banner.title}
+                  </h2>
+                  {banner.subtitle && (
+                    <p className="text-sm sm:text-base md:text-lg text-ash-grey uppercase tracking-widest mb-8">
+                      {banner.subtitle}
+                    </p>
+                  )}
+                  {banner.cta_text && banner.cta_link && (
+                    <Link
+                      to={banner.cta_link}
+                      className="bg-bone-white text-dheet-black px-8 py-4 text-sm font-bold uppercase tracking-widest hover:bg-sand-beige transition-all"
+                    >
+                      {banner.cta_text}
+                    </Link>
+                  )}
+                </div>
+              </div>
+            ))}
+            {/* Banner Navigation */}
+            {banners.length > 1 && (
+              <>
+                <button onClick={prevBanner} className="absolute left-4 top-1/2 -translate-y-1/2 z-20 bg-bone-white/20 hover:bg-bone-white/40 p-2 transition-colors" aria-label="Previous banner">
+                  <ChevronLeft className="w-6 h-6 text-bone-white" />
+                </button>
+                <button onClick={nextBanner} className="absolute right-4 top-1/2 -translate-y-1/2 z-20 bg-bone-white/20 hover:bg-bone-white/40 p-2 transition-colors" aria-label="Next banner">
+                  <ChevronRight className="w-6 h-6 text-bone-white" />
+                </button>
+                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex gap-2">
+                  {banners.map((_, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setCurrentBanner(idx)}
+                      className={`w-2 h-2 rounded-full transition-colors ${idx === currentBanner ? 'bg-bone-white' : 'bg-bone-white/40'}`}
+                      aria-label={`Go to banner ${idx + 1}`}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+          </section>
+        ) : (
+          /* Default Hero Section - If No Banners */
+          <section className="min-h-screen flex items-center justify-center px-4 sm:px-6 md:px-8 relative overflow-hidden bg-dheet-black text-bone-white" data-testid="hero-section">
+            <div className="absolute inset-0 opacity-5" style={{
+              backgroundImage: `url(https://images.pexels.com/photos/3451274/pexels-photo-3451274.jpeg)`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center'
+            }} />
+            
+            <div className="relative z-10 text-center max-w-5xl mx-auto w-full pt-16 md:pt-20">
+              <h1 className="font-syne font-extrabold text-3xl sm:text-4xl md:text-6xl lg:text-8xl uppercase tracking-tighter leading-[0.9] mb-4 sm:mb-6" data-testid="hero-title">
+                {heroContent?.h1_text?.split(' ').slice(0, 1).join(' ') || 'Premium'}<br/>{heroContent?.h1_text?.split(' ').slice(1).join(' ') || 'T-Shirts for Men'}
+              </h1>
+              
+              <p className="text-sm sm:text-base md:text-lg lg:text-2xl text-ash-grey uppercase tracking-[0.15em] sm:tracking-[0.2em] md:tracking-[0.3em] mb-6 sm:mb-8 md:mb-12 font-medium" data-testid="hero-subtitle">
+                {heroContent?.h2_text || 'Silent Power'}
+              </p>
+
+              {/* SEO Content */}
+              {(heroContent?.seo_paragraph || heroContent?.show_on_desktop !== false) && (
+                <div className={`max-w-3xl mx-auto mb-6 sm:mb-8 md:mb-12 text-ash-grey text-xs sm:text-sm md:text-base leading-relaxed px-4 ${!heroContent?.show_on_mobile ? 'hidden sm:block' : ''}`}>
+                  <p className="mb-3 sm:mb-4 text-bone-white font-medium">
+                    {heroContent?.h2_text || 'Silent by design. Dheet by nature.'}
+                  </p>
+                  {heroContent?.seo_paragraph && (
+                    <p className="hidden sm:block">
+                      {heroContent.seo_paragraph}
+                    </p>
+                  )}
+                  {!heroContent?.seo_paragraph && (
+                    <p className="hidden sm:block">
+                      The Dheet Club is a men's streetwear brand focused on <Link to="/shop?collection=oversized" className="text-sand-beige hover:text-bone-white transition-colors">oversized t-shirts</Link>, <Link to="/shop?collection=regular" className="text-sand-beige hover:text-bone-white transition-colors">regular fit essentials</Link>, and <Link to="/shop?collection=typography" className="text-sand-beige hover:text-bone-white transition-colors">statement typography t-shirts</Link>. Made with premium cotton and clean silhouettes, our pieces are designed for those who stay unbothered, move their own way, and wear confidence quietly.
+                    </p>
+                  )}
+                </div>
+              )}
+              
+              <Link 
+                to="/shop" 
+                className="inline-block w-full sm:w-auto bg-bone-white text-dheet-black px-6 sm:px-8 md:px-12 py-4 sm:py-5 text-xs sm:text-sm font-bold uppercase tracking-widest hover:bg-sand-beige transition-all duration-300 transform active:scale-95"
+                data-testid="hero-cta-button"
+              >
+                Explore Collection
+              </Link>
+            </div>
+          </section>
+        )}
 
       {/* Featured Collection */}
       <section className="py-16 sm:py-20 md:py-24 lg:py-32 px-4 md:px-8 bg-bone-white" data-testid="featured-section">

@@ -5,14 +5,14 @@ import { Plus, Edit2, Trash2, X } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-// CMS Tab Component
+// CMS Tab Component - Content Management (Pages, Banners, Sale, Hero SEO)
+// NOTE: Logo and Favicon are now in separate "Branding" tab
 const CMSTab = () => {
   const [activeSection, setActiveSection] = useState('pages');
   const [pages, setPages] = useState([]);
   const [banners, setBanners] = useState([]);
   const [saleSettings, setSaleSettings] = useState({});
   const [heroSeo, setHeroSeo] = useState({});
-  const [logoSettings, setLogoSettings] = useState({});
   const [editingPage, setEditingPage] = useState(null);
   const [editingBanner, setEditingBanner] = useState(null);
   const [showPageModal, setShowPageModal] = useState(false);
@@ -25,7 +25,6 @@ const CMSTab = () => {
     fetchBanners();
     fetchSaleSettings();
     fetchHeroSeo();
-    fetchLogoSettings();
     fetchCategories();
   }, []);
 

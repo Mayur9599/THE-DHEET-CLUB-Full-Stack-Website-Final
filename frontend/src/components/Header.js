@@ -83,15 +83,24 @@ const Header = () => {
             <img 
               src={logoSettings?.logo_url || DEFAULT_LOGO}
               alt={logoSettings?.alt_text || "THE DHEET CLUB"} 
-              className="h-10 md:h-14 w-auto object-contain"
+              className="object-contain transition-all"
               style={{ 
                 filter: 'none',
                 imageRendering: 'auto',
-                width: `${logoSettings?.header_mobile_width || 80}px`,
+                '--logo-mobile-width': `${logoSettings?.header_mobile_width || 80}px`,
+                '--logo-desktop-width': `${logoSettings?.header_desktop_width || 120}px`,
+                width: 'var(--logo-mobile-width)',
                 height: 'auto'
               }}
               data-testid="header-logo-image"
             />
+            <style>{`
+              @media (min-width: 768px) {
+                [data-testid="header-logo-image"] {
+                  width: var(--logo-desktop-width) !important;
+                }
+              }
+            `}</style>
           </Link>
 
           {/* Desktop Navigation */}

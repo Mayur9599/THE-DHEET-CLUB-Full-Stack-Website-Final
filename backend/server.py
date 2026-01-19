@@ -1937,6 +1937,74 @@ async def update_store_settings(settings: StoreSettings, admin: dict = Depends(g
     await db.settings.update_one({"type": "store"}, {"$set": settings.dict()}, upsert=True)
     return {"message": "Settings updated"}
 
+# ============= Payment Settings (Razorpay) =============
+@api_router.get("/admin/payment-settings")
+async def get_payment_settings(admin: dict = Depends(get_admin_user)):
+    """Get payment gateway settings"""
+    settings = await db.settings.find_one({"type": "payment"}, {"_id": 0})
+    if not settings:
+        settings = {
+            "type": "payment",
+            "razorpay_enabled": True,
+            "razorpay_mode": "test",  # test or live
+            "razorpay_test_key_id": os.environ.get('RAZORPAY_KEY_ID', ''),
+            "razorpay_test_key_secret": "***HIDDEN***",  # Don't expose secret
+            "razorpay_live_key_id": "",
+            "razorpay_live_key_secret": "***HIDDEN***",
+            "cod_enabled": True,
+            "cod_advance_amount": 150,
+            "min_order_for_cod": 0,
+            "max_order_for_cod": 50000
+        }
+        await db.settings.insert_one(dict(settings))
+        settings = await db.settings.find_one({"type": "payment"}, {"_id": 0})
+    # Hide secrets for display
+    if settings.get("razorpay_test_key_secret"):
+        settings["razorpay_test_key_secret"] = "***HIDDEN***"
+    if settings.get("razorpay_live_key_secret"):
+        settings["razorpay_live_key_secret"] = "***HIDDEN***"
+    return settings
+
+@api_router.put("/admin/payment-settings")
+async def update_payment_settings(settings: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Update payment gateway settings"""
+    # Fetch existing to preserve secrets if not updated
+    existing = await db.settings.find_one({"type": "payment"}, {"_id": 0})
+    if existing:
+        # Preserve secrets if placeholder sent
+        if settings.get("razorpay_test_key_secret") == "***HIDDEN***":
+            settings["razorpay_test_key_secret"] = existing.get("razorpay_test_key_secret", "")
+        if settings.get("razorpay_live_key_secret") == "***HIDDEN***":
+            settings["razorpay_live_key_secret"] = existing.get("razorpay_live_key_secret", "")
+    
+    settings["type"] = "payment"
+    await db.settings.update_one({"type": "payment"}, {"$set": settings}, upsert=True)
+    
+    # Update the Razorpay client if keys changed
+    global razorpay_client
+    mode = settings.get("razorpay_mode", "test")
+    if mode == "live":
+        key_id = settings.get("razorpay_live_key_id", "")
+        key_secret = settings.get("razorpay_live_key_secret", "")
+    else:
+        key_id = settings.get("razorpay_test_key_id", os.environ.get('RAZORPAY_KEY_ID', ''))
+        key_secret = settings.get("razorpay_test_key_secret", os.environ.get('RAZORPAY_KEY_SECRET', ''))
+    
+    if key_id and key_secret:
+        razorpay_client = razorpay.Client(auth=(key_id, key_secret))
+    
+    return {"message": "Payment settings updated"}
+
+@api_router.get("/admin/payment-settings/verify")
+async def verify_razorpay_connection(admin: dict = Depends(get_admin_user)):
+    """Verify Razorpay connection is working"""
+    try:
+        # Try to fetch orders to verify connection
+        razorpay_client.order.all({"count": 1})
+        return {"status": "connected", "message": "Razorpay connection verified"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
 # ============= Customer Order Tracking =============
 @api_router.get("/track/{order_id}")
 async def track_order(order_id: str):

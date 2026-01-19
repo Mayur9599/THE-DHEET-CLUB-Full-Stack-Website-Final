@@ -584,14 +584,251 @@ async def get_collections():
 # ============= Admin Authentication =============
 @api_router.post("/admin/login")
 async def admin_login(credentials: AdminLogin):
-    if credentials.password != ADMIN_PASSWORD:
-        raise HTTPException(status_code=401, detail="Invalid admin password")
-    token = create_admin_token()
-    return {"token": token, "message": "Admin login successful"}
+    # Check for admin users in database first
+    admin_user = await db.admin_users.find_one({"email": credentials.password}, {"_id": 0})
+    if admin_user:
+        # Verify password hash
+        if bcrypt.checkpw(credentials.password.encode(), admin_user.get("password_hash", "").encode()):
+            token = create_admin_token({"email": admin_user["email"], "role": admin_user.get("role", "super_admin")})
+            await log_admin_activity(admin_user["email"], "login", "Admin logged in")
+            return {"token": token, "message": "Admin login successful", "role": admin_user.get("role")}
+    
+    # Fallback to environment password (super admin)
+    if credentials.password == ADMIN_PASSWORD:
+        token = create_admin_token({"role": "super_admin"})
+        await log_admin_activity("super_admin", "login", "Super admin logged in via master password")
+        return {"token": token, "message": "Admin login successful", "role": "super_admin"}
+    
+    raise HTTPException(status_code=401, detail="Invalid admin password")
 
 @api_router.get("/admin/verify")
 async def verify_admin(admin: dict = Depends(get_admin_user)):
-    return {"valid": True, "role": "admin"}
+    return {"valid": True, "role": admin.get("role", "super_admin")}
+
+# Admin Password Reset
+@api_router.post("/admin/reset-password-request")
+async def request_password_reset(data: Dict[str, str]):
+    """Request admin password reset - generates a reset token"""
+    email = data.get("email", "")
+    if not email:
+        raise HTTPException(status_code=400, detail="Email required")
+    
+    # Generate reset token
+    reset_token = str(uuid.uuid4())
+    expires = datetime.now(timezone.utc) + timedelta(hours=1)
+    
+    await db.password_resets.update_one(
+        {"email": email},
+        {"$set": {"token": reset_token, "expires": expires.isoformat(), "used": False}},
+        upsert=True
+    )
+    
+    # In production, send email with reset link
+    # For now, return the token (for testing)
+    return {"message": "Reset link generated", "reset_token": reset_token, "note": "In production, this would be emailed"}
+
+@api_router.post("/admin/reset-password")
+async def reset_admin_password(data: Dict[str, str]):
+    """Reset admin password using token"""
+    token = data.get("token", "")
+    new_password = data.get("new_password", "")
+    
+    if not token or not new_password:
+        raise HTTPException(status_code=400, detail="Token and new password required")
+    
+    if len(new_password) < 8:
+        raise HTTPException(status_code=400, detail="Password must be at least 8 characters")
+    
+    # Find reset request
+    reset_req = await db.password_resets.find_one({"token": token, "used": False}, {"_id": 0})
+    if not reset_req:
+        raise HTTPException(status_code=400, detail="Invalid or expired reset token")
+    
+    # Check expiry
+    if datetime.fromisoformat(reset_req["expires"]) < datetime.now(timezone.utc):
+        raise HTTPException(status_code=400, detail="Reset token has expired")
+    
+    # Update the master admin password in settings
+    password_hash = bcrypt.hashpw(new_password.encode(), bcrypt.gensalt()).decode()
+    await db.settings.update_one(
+        {"type": "admin_auth"},
+        {"$set": {"master_password": new_password, "password_hash": password_hash, "updated_at": datetime.now(timezone.utc).isoformat()}},
+        upsert=True
+    )
+    
+    # Mark token as used
+    await db.password_resets.update_one({"token": token}, {"$set": {"used": True}})
+    
+    await log_admin_activity("system", "password_reset", "Admin password was reset")
+    return {"message": "Password reset successfully"}
+
+@api_router.get("/admin/current-password")
+async def get_current_admin_password(admin: dict = Depends(get_admin_user)):
+    """Get current admin password (super admin only)"""
+    if admin.get("role") != "super_admin":
+        raise HTTPException(status_code=403, detail="Only super admin can view password")
+    
+    settings = await db.settings.find_one({"type": "admin_auth"}, {"_id": 0})
+    current_password = settings.get("master_password") if settings else ADMIN_PASSWORD
+    return {"current_password": current_password}
+
+@api_router.put("/admin/change-password")
+async def change_admin_password(data: Dict[str, str], admin: dict = Depends(get_admin_user)):
+    """Change admin password directly (requires current password)"""
+    current = data.get("current_password", "")
+    new_password = data.get("new_password", "")
+    
+    if not current or not new_password:
+        raise HTTPException(status_code=400, detail="Current and new password required")
+    
+    # Verify current password
+    settings = await db.settings.find_one({"type": "admin_auth"}, {"_id": 0})
+    actual_password = settings.get("master_password") if settings else ADMIN_PASSWORD
+    
+    if current != actual_password:
+        raise HTTPException(status_code=401, detail="Current password is incorrect")
+    
+    if len(new_password) < 8:
+        raise HTTPException(status_code=400, detail="Password must be at least 8 characters")
+    
+    # Update password
+    password_hash = bcrypt.hashpw(new_password.encode(), bcrypt.gensalt()).decode()
+    await db.settings.update_one(
+        {"type": "admin_auth"},
+        {"$set": {"master_password": new_password, "password_hash": password_hash, "updated_at": datetime.now(timezone.utc).isoformat()}},
+        upsert=True
+    )
+    
+    await log_admin_activity(admin.get("email", "super_admin"), "password_change", "Admin password was changed")
+    return {"message": "Password changed successfully"}
+
+# Activity Logging Helper
+async def log_admin_activity(user: str, action: str, details: str, metadata: dict = None):
+    """Log admin activity for audit trail"""
+    await db.activity_logs.insert_one({
+        "id": f"log_{uuid.uuid4().hex[:12]}",
+        "user": user,
+        "action": action,
+        "details": details,
+        "metadata": metadata or {},
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "ip_address": None  # Can be added from request headers
+    })
+
+@api_router.get("/admin/activity-logs")
+async def get_activity_logs(admin: dict = Depends(get_admin_user), limit: int = 100, action: str = None):
+    """Get admin activity logs"""
+    query = {}
+    if action:
+        query["action"] = action
+    
+    logs = await db.activity_logs.find(query, {"_id": 0}).sort("timestamp", -1).limit(limit).to_list(limit)
+    return logs
+
+@api_router.get("/admin/activity-logs/summary")
+async def get_activity_summary(admin: dict = Depends(get_admin_user)):
+    """Get activity summary for dashboard"""
+    # Get counts by action type
+    pipeline = [
+        {"$group": {"_id": "$action", "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}}
+    ]
+    action_counts = await db.activity_logs.aggregate(pipeline).to_list(50)
+    
+    # Get recent activity
+    recent = await db.activity_logs.find({}, {"_id": 0}).sort("timestamp", -1).limit(10).to_list(10)
+    
+    # Get today's count
+    today = datetime.now(timezone.utc).date().isoformat()
+    today_count = await db.activity_logs.count_documents({"timestamp": {"$gte": today}})
+    
+    return {
+        "action_counts": {item["_id"]: item["count"] for item in action_counts},
+        "recent_activity": recent,
+        "today_count": today_count
+    }
+
+# ============= Admin User Management (RBAC) =============
+@api_router.get("/admin/users")
+async def get_admin_users(admin: dict = Depends(get_admin_user)):
+    """Get all admin users"""
+    if admin.get("role") != "super_admin":
+        raise HTTPException(status_code=403, detail="Only super admin can manage users")
+    
+    users = await db.admin_users.find({}, {"_id": 0, "password_hash": 0}).to_list(100)
+    return users
+
+@api_router.post("/admin/users")
+async def create_admin_user(user_data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Create a new admin user"""
+    if admin.get("role") != "super_admin":
+        raise HTTPException(status_code=403, detail="Only super admin can create users")
+    
+    email = user_data.get("email")
+    password = user_data.get("password")
+    role = user_data.get("role", "order_manager")
+    name = user_data.get("name", "")
+    
+    if not email or not password:
+        raise HTTPException(status_code=400, detail="Email and password required")
+    
+    # Check if user exists
+    existing = await db.admin_users.find_one({"email": email})
+    if existing:
+        raise HTTPException(status_code=400, detail="User with this email already exists")
+    
+    password_hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+    
+    new_user = {
+        "id": f"admin_{uuid.uuid4().hex[:8]}",
+        "email": email,
+        "name": name,
+        "password_hash": password_hash,
+        "role": role,
+        "is_active": True,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.admin_users.insert_one(new_user)
+    await log_admin_activity(admin.get("email", "super_admin"), "user_created", f"Created admin user: {email}", {"role": role})
+    
+    del new_user["password_hash"]
+    return {"message": "Admin user created", "user": new_user}
+
+@api_router.put("/admin/users/{user_id}")
+async def update_admin_user(user_id: str, updates: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Update an admin user"""
+    if admin.get("role") != "super_admin":
+        raise HTTPException(status_code=403, detail="Only super admin can update users")
+    
+    # Don't allow password update through this endpoint
+    if "password" in updates:
+        del updates["password"]
+    if "password_hash" in updates:
+        del updates["password_hash"]
+    
+    await db.admin_users.update_one({"id": user_id}, {"$set": updates})
+    await log_admin_activity(admin.get("email", "super_admin"), "user_updated", f"Updated admin user: {user_id}")
+    
+    return {"message": "User updated"}
+
+@api_router.delete("/admin/users/{user_id}")
+async def delete_admin_user(user_id: str, admin: dict = Depends(get_admin_user)):
+    """Delete an admin user"""
+    if admin.get("role") != "super_admin":
+        raise HTTPException(status_code=403, detail="Only super admin can delete users")
+    
+    user = await db.admin_users.find_one({"id": user_id}, {"_id": 0})
+    if user:
+        await db.admin_users.delete_one({"id": user_id})
+        await log_admin_activity(admin.get("email", "super_admin"), "user_deleted", f"Deleted admin user: {user.get('email')}")
+    
+    return {"message": "User deleted"}
+
+@api_router.get("/admin/roles")
+async def get_admin_roles(admin: dict = Depends(get_admin_user)):
+    """Get available admin roles"""
+    return ADMIN_ROLES
 
 # ============= Admin Dashboard Stats =============
 @api_router.get("/admin/dashboard")

@@ -646,6 +646,11 @@ const AdminPanel = () => {
           <CMSTab />
         )}
 
+        {/* Security Tab */}
+        {activeTab === 'security' && (
+          <SecurityTab />
+        )}
+
         {/* Settings Tab */}
         {activeTab === 'settings' && (
           <SettingsTab
@@ -656,6 +661,9 @@ const AdminPanel = () => {
           />
         )}
       </div>
+
+      {/* GST Calculator Widget */}
+      <GSTCalculator />
 
       {/* Mobile Bottom Navigation */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 bg-dheet-black border-t border-ash-grey/20 flex justify-around py-2 z-50">

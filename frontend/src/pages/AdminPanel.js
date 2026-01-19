@@ -1671,6 +1671,9 @@ const SettingsTab = ({ brandSettings, storeSettings, onSaveBrand, onSaveStore })
     if (activeSection === 'recovery') {
       fetchAbandonedCarts();
     }
+    if (activeSection === 'payment') {
+      fetchPaymentSettings();
+    }
   }, [activeSection]);
 
   const fetchEmailSettings = async () => {

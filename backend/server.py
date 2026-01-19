@@ -2135,18 +2135,75 @@ async def get_logo_settings(admin: dict = Depends(get_admin_user)):
             "show_in_footer": True,
             "alt_text": "THE DHEET CLUB"
         }
-        await db.settings.insert_one(dict(settings))
-        settings = await db.settings.find_one({"type": "logo"}, {"_id": 0})
     return settings
 
 @api_router.put("/admin/logo-settings")
 async def update_logo_settings(settings: Dict[str, Any], admin: dict = Depends(get_admin_user)):
-    """Update logo settings"""
+    """Update logo settings only"""
     settings["type"] = "logo"
     await db.settings.update_one({"type": "logo"}, {"$set": settings}, upsert=True)
+    await log_admin_activity(admin.get("email", "super_admin"), "logo_updated", "Logo settings updated")
     return {"message": "Logo settings updated"}
 
-# Public logo
+@api_router.get("/admin/favicon-settings")
+async def get_favicon_settings(admin: dict = Depends(get_admin_user)):
+    """Get favicon settings only"""
+    settings = await db.settings.find_one({"type": "favicon"}, {"_id": 0})
+    if not settings:
+        settings = {
+            "type": "favicon",
+            "favicon_url": "https://customer-assets.emergentagent.com/job_ecommerce-cms-1/artifacts/jfuixmqc_The%20Dheet%20Club%20Icon.png",
+            "size": 32,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }
+    return settings
+
+@api_router.put("/admin/favicon-settings")
+async def update_favicon_settings(settings: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Update favicon settings only"""
+    settings["type"] = "favicon"
+    settings["updated_at"] = datetime.now(timezone.utc).isoformat()
+    await db.settings.update_one({"type": "favicon"}, {"$set": settings}, upsert=True)
+    await log_admin_activity(admin.get("email", "super_admin"), "favicon_updated", "Favicon updated")
+    return {"message": "Favicon settings updated", "cache_bust": settings["updated_at"]}
+
+@api_router.post("/admin/favicon-upload")
+async def upload_favicon(file: UploadFile = File(...), admin: dict = Depends(get_admin_user)):
+    """Upload favicon image"""
+    # Validate file type
+    allowed_types = ['image/png', 'image/jpeg', 'image/jpg', 'image/x-icon', 'image/svg+xml', 'image/vnd.microsoft.icon']
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="Invalid file type. Allowed: PNG, JPG, ICO, SVG")
+    
+    # Read file content
+    content = await file.read()
+    
+    # Validate file size (max 512KB)
+    if len(content) > 512 * 1024:
+        raise HTTPException(status_code=400, detail="File too large. Max 512KB")
+    
+    # Generate unique filename
+    ext = file.filename.split('.')[-1] if '.' in file.filename else 'png'
+    filename = f"favicon_{uuid.uuid4().hex[:8]}.{ext}"
+    
+    # For now, we'll encode as base64 data URL (in production, upload to cloud storage)
+    import base64
+    data_url = f"data:{file.content_type};base64,{base64.b64encode(content).decode()}"
+    
+    # Save to settings
+    settings = {
+        "type": "favicon",
+        "favicon_url": data_url,
+        "original_filename": file.filename,
+        "size": 32,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.settings.update_one({"type": "favicon"}, {"$set": settings}, upsert=True)
+    await log_admin_activity(admin.get("email", "super_admin"), "favicon_uploaded", f"Favicon uploaded: {file.filename}")
+    
+    return {"message": "Favicon uploaded", "favicon_url": data_url, "cache_bust": settings["updated_at"]}
+
+# Public endpoints
 @api_router.get("/logo")
 async def get_logo():
     """Get logo for frontend"""
@@ -2154,17 +2211,27 @@ async def get_logo():
     if not settings:
         return {
             "logo_url": "https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png",
-            "favicon_url": "https://customer-assets.emergentagent.com/job_ecommerce-cms-1/artifacts/jfuixmqc_The%20Dheet%20Club%20Icon.png",
             "header_desktop_width": 120,
             "header_tablet_width": 100,
             "header_mobile_width": 80,
             "footer_width": 100,
-            "checkout_width": 80,
             "about_page_width": 180,
             "auth_page_width": 100,
             "show_in_header": True,
             "show_in_footer": True,
             "alt_text": "THE DHEET CLUB"
+        }
+    return settings
+
+@api_router.get("/favicon")
+async def get_favicon():
+    """Get favicon for frontend"""
+    settings = await db.settings.find_one({"type": "favicon"}, {"_id": 0, "type": 0})
+    if not settings:
+        return {
+            "favicon_url": "https://customer-assets.emergentagent.com/job_ecommerce-cms-1/artifacts/jfuixmqc_The%20Dheet%20Club%20Icon.png",
+            "size": 32,
+            "updated_at": None
         }
     return settings
 

@@ -1908,8 +1908,12 @@ async def get_logo():
         return {
             "logo_url": "https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png",
             "header_desktop_width": 120,
+            "header_tablet_width": 100,
             "header_mobile_width": 80,
             "footer_width": 100,
+            "checkout_width": 80,
+            "about_page_width": 180,
+            "auth_page_width": 100,
             "show_in_header": True,
             "show_in_footer": True,
             "alt_text": "THE DHEET CLUB"

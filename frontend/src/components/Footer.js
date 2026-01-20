@@ -20,12 +20,14 @@ const Footer = () => {
   const [brandInfo, setBrandInfo] = useState(null);
   const [logoSettings, setLogoSettings] = useState(null);
   const [cmsPages, setCmsPages] = useState([]);
+  const [copyright, setCopyright] = useState({ text: '', enabled: true });
   const navigate = useNavigate();
 
   useEffect(() => {
     fetchBrandInfo();
     fetchLogoSettings();
     fetchCMSPages();
+    fetchCopyright();
   }, []);
 
   const fetchBrandInfo = async () => {
@@ -53,6 +55,15 @@ const Footer = () => {
       setCmsPages(response.data.filter(p => p.show_in_footer));
     } catch (error) {
       console.error('Failed to fetch CMS pages:', error);
+    }
+  };
+
+  const fetchCopyright = async () => {
+    try {
+      const response = await axios.get(`${API}/copyright`);
+      setCopyright(response.data);
+    } catch (error) {
+      console.error('Failed to fetch copyright:', error);
     }
   };
 

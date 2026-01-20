@@ -292,9 +292,52 @@ A comprehensive typography management system with premium fonts:
 
 ---
 
+### Multi-Category & Color Variants System ✅ (Jan 20, 2026)
+
+**Multi-Category Product Assignment:**
+- Products can belong to multiple categories simultaneously
+- Category chips display on product cards in admin with remove (×) button
+- "+ Add" dropdown to add additional categories
+- Products appear in ALL assigned categories on homepage/shop
+- Backward compatible: `category` (single) and `categories` (array) fields
+
+**Enhanced Category Management:**
+- Full CRUD operations (Create, Read, Update, Delete)
+- Inline editing for name, slug, description
+- Status toggle (Active/Inactive)
+- Up/Down arrows for reordering display order
+- "Add Category" form with auto-generated slug
+- Accessed via Products tab → Categories button
+
+**Color Variants with Stock per Size/Color:**
+- Color variants: `[{id, name, hex, images, stock: {S: 5, M: 10, ...}}]`
+- Stock tracked per size AND color combination
+- Quick select from 10 preset colors (Black, White, Navy, Grey, Red, Green, Blue, Beige, Olive, Maroon)
+- Custom color picker for hex codes
+- Color swatches (small circles) display on frontend product cards
+- "Manage Colors & Stock" modal for existing products
+- "+ Add Color Variants" link on product cards
+
+**Key Files:**
+- `/app/frontend/src/components/admin/EnhancedProductModal.js` - Multi-category and color variants UI
+- `/app/frontend/src/components/admin/CategoryManagement.js` - Full category CRUD and reorder
+- `/app/frontend/src/pages/AdminPanel.js` - ColorManagerModal, ProductCard with swatches
+- `/app/frontend/src/pages/Home.js` - Color swatches on product cards (lines 290-302)
+
+**APIs:**
+- `GET /api/admin/categories` - Get all categories with display order
+- `POST /api/admin/categories` - Create new category
+- `PUT /api/admin/categories/{id}` - Update category
+- `DELETE /api/admin/categories/{id}` - Delete category
+- `PUT /api/admin/categories/reorder` - Reorder categories (FIXED route order)
+- `GET /api/categories` - Public: active categories
+- `GET /api/products?category=X` - Filter by category (multi-category support)
+
+---
+
 ## Admin Panel Navigation (Updated)
 1. Dashboard - Analytics & KPIs
-2. Products - Product management
+2. Products - Product management (with Category Management sub-panel)
 3. Orders - Order management
 4. Returns - Returns processing
 5. Coupons - Discount codes
@@ -303,18 +346,19 @@ A comprehensive typography management system with premium fonts:
 8. Homepage - Homepage CMS
 9. CMS - Content management
 10. Branding - Logo, Favicon, Colors
-11. **Typography** - Font control (NEW)
+11. **Typography** - Font control
 12. Security - Password, Admin Users, Activity Logs
 13. Settings - Store settings, Announcements, etc.
 
 ---
 
 ## Testing Status
-- **Backend:** 87/87 tests passed (iterations 10-14)
+- **Backend:** 102/102 tests passed (iterations 10-15)
 - **Frontend:** All UI components verified working
 - **Test Files:** 
   - `/app/tests/test_typography_panel.py` (15 tests)
   - `/app/tests/test_global_search_lazy_image.py`
+  - `/app/tests/test_multi_category_color_variants.py` (15 tests)
 
 ---
 
@@ -324,7 +368,7 @@ A comprehensive typography management system with premium fonts:
 **Status:** Structure created, migration needed
 - Router directory exists: `/app/backend/routers/`
 - Files created but not active: `admin/typography.py`, `public/typography.py`
-- **Action Required:** Migrate endpoints from server.py (4735 lines) to modular routers
+- **Action Required:** Migrate endpoints from server.py (4700+ lines) to modular routers
 
 ### P2 - Deployment
 - User has 51 credits reserved

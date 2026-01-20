@@ -139,20 +139,11 @@ const Header = () => {
               style={{ 
                 filter: 'none',
                 imageRendering: 'auto',
-                '--logo-mobile-width': `${logoSettings?.header_mobile_width || 80}px`,
-                '--logo-desktop-width': `${logoSettings?.header_desktop_width || 120}px`,
-                width: 'var(--logo-mobile-width)',
-                height: 'auto'
+                maxHeight: `${headerSettings.logo_max_height_mobile}px`,
+                width: 'auto'
               }}
               data-testid="header-logo-image"
             />
-            <style>{`
-              @media (min-width: 768px) {
-                [data-testid="header-logo-image"] {
-                  width: var(--logo-desktop-width) !important;
-                }
-              }
-            `}</style>
           </Link>
 
           {/* Desktop Navigation */}

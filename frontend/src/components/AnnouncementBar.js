@@ -81,6 +81,9 @@ const AnnouncementBar = ({ onHeightChange }) => {
   }
 
   const currentMessage = activeMessages[currentIndex];
+  const barHeight = settings.height || 40;
+  const fontSizeDesktop = settings.font_size_desktop || 14;
+  const fontSizeMobile = settings.font_size_mobile || 12;
 
   const MessageContent = () => (
     <span className="text-center">
@@ -107,8 +110,22 @@ const AnnouncementBar = ({ onHeightChange }) => {
       onMouseLeave={() => setIsHovered(false)}
       data-testid="announcement-bar"
     >
+      <style>{`
+        @media (min-width: 768px) {
+          [data-testid="announcement-bar-content"] {
+            font-size: ${fontSizeDesktop}px !important;
+          }
+          [data-testid="announcement-bar-inner"] {
+            min-height: ${barHeight}px !important;
+          }
+        }
+      `}</style>
       <div className="max-w-[1400px] mx-auto px-4 md:px-8 relative">
-        <div className="flex items-center justify-center py-2.5 min-h-[40px]">
+        <div 
+          className="flex items-center justify-center py-2.5"
+          style={{ minHeight: `${barHeight}px` }}
+          data-testid="announcement-bar-inner"
+        >
           {/* Previous Arrow - Only show if multiple messages */}
           {activeMessages.length > 1 && (
             <button 
@@ -121,7 +138,11 @@ const AnnouncementBar = ({ onHeightChange }) => {
           )}
 
           {/* Message with animation */}
-          <div className="text-xs sm:text-sm tracking-wide uppercase overflow-hidden">
+          <div 
+            className="tracking-wide uppercase overflow-hidden"
+            style={{ fontSize: `${fontSizeMobile}px` }}
+            data-testid="announcement-bar-content"
+          >
             <div 
               className="transition-opacity duration-300"
               key={currentIndex}

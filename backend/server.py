@@ -575,6 +575,176 @@ async def get_product(product_id: str):
         raise HTTPException(status_code=404, detail="Product not found")
     return product
 
+# ============= Global Search API =============
+@api_router.get("/search")
+async def global_search(q: str = "", limit: int = 20):
+    """Global search across products, categories, collections, and CMS pages"""
+    if not q or len(q) < 2:
+        return {"products": [], "categories": [], "collections": [], "pages": []}
+    
+    query = q.lower().strip()
+    results = {"products": [], "categories": [], "collections": [], "pages": []}
+    
+    # Search Products (name, description, tags, SKU)
+    products = await db.products.find({"status": {"$ne": "hidden"}}, {"_id": 0}).to_list(500)
+    for p in products:
+        name = p.get('name', '').lower()
+        desc = p.get('description', '').lower()
+        tags = ' '.join(p.get('tags', [])).lower()
+        sku = p.get('sku', '').lower()
+        collection = p.get('collection', '').lower()
+        category = p.get('category', '').lower()
+        
+        if query in name or query in desc or query in tags or query in sku or query in collection or query in category:
+            results["products"].append({
+                "id": p['id'],
+                "name": p['name'],
+                "price": p.get('price', 0),
+                "sale_price": p.get('sale_price'),
+                "image": p.get('images', [''])[0],
+                "collection": p.get('collection', ''),
+                "category": p.get('category', '')
+            })
+            if len(results["products"]) >= limit:
+                break
+    
+    # Search Categories
+    categories = await db.categories.find({}, {"_id": 0}).to_list(100)
+    for c in categories:
+        name = c.get('name', '').lower()
+        desc = c.get('description', '').lower()
+        if query in name or query in desc:
+            results["categories"].append({
+                "id": c.get('id', c.get('slug', '')),
+                "name": c['name'],
+                "slug": c.get('slug', ''),
+                "image": c.get('image', '')
+            })
+    
+    # Search Collections
+    collections = await db.collections.find({"is_active": True}, {"_id": 0}).to_list(50)
+    for col in collections:
+        name = col.get('name', '').lower()
+        desc = col.get('description', '').lower()
+        if query in name or query in desc:
+            results["collections"].append({
+                "id": col.get('id', col.get('slug', '')),
+                "name": col['name'],
+                "slug": col.get('slug', ''),
+                "image": col.get('image', '')
+            })
+    
+    # Search CMS Pages
+    pages = await db.cms_pages.find({"is_published": True}, {"_id": 0}).to_list(50)
+    for page in pages:
+        title = page.get('title', '').lower()
+        content = page.get('content', '').lower()
+        if query in title or query in content:
+            results["pages"].append({
+                "id": page.get('id', ''),
+                "title": page['title'],
+                "slug": page.get('slug', '')
+            })
+    
+    return results
+
+@api_router.get("/search/suggestions")
+async def search_suggestions(q: str = ""):
+    """Get quick search suggestions for autocomplete"""
+    if not q or len(q) < 2:
+        return []
+    
+    query = q.lower().strip()
+    suggestions = []
+    
+    # Get product name suggestions
+    products = await db.products.find(
+        {"status": {"$ne": "hidden"}, "name": {"$regex": query, "$options": "i"}},
+        {"_id": 0, "name": 1, "id": 1, "images": 1}
+    ).limit(5).to_list(5)
+    
+    for p in products:
+        suggestions.append({
+            "type": "product",
+            "text": p['name'],
+            "id": p['id'],
+            "image": p.get('images', [''])[0],
+            "url": f"/product/{p['id']}"
+        })
+    
+    # Get category suggestions
+    categories = await db.categories.find(
+        {"name": {"$regex": query, "$options": "i"}},
+        {"_id": 0, "name": 1, "slug": 1}
+    ).limit(3).to_list(3)
+    
+    for c in categories:
+        suggestions.append({
+            "type": "category",
+            "text": c['name'],
+            "url": f"/shop?category={c.get('slug', c['name'].lower())}"
+        })
+    
+    # Get collection suggestions
+    collections = await db.collections.find(
+        {"is_active": True, "name": {"$regex": query, "$options": "i"}},
+        {"_id": 0, "name": 1, "slug": 1}
+    ).limit(3).to_list(3)
+    
+    for col in collections:
+        suggestions.append({
+            "type": "collection",
+            "text": col['name'],
+            "url": f"/shop?collection={col.get('slug', col['name'].lower())}"
+        })
+    
+    return suggestions[:10]
+
+# Admin Search
+@api_router.get("/admin/search")
+async def admin_search(q: str = "", admin: dict = Depends(get_admin_user)):
+    """Admin global search across all entities"""
+    if not q or len(q) < 2:
+        return {"products": [], "orders": [], "customers": [], "pages": []}
+    
+    query = q.lower().strip()
+    results = {"products": [], "orders": [], "customers": [], "pages": []}
+    
+    # Search Products
+    products = await db.products.find({}, {"_id": 0}).to_list(100)
+    for p in products:
+        if query in p.get('name', '').lower() or query in p.get('sku', '').lower() or query in p.get('id', '').lower():
+            results["products"].append({"id": p['id'], "name": p['name'], "sku": p.get('sku', ''), "status": p.get('status', 'active')})
+            if len(results["products"]) >= 10:
+                break
+    
+    # Search Orders
+    orders = await db.orders.find({}, {"_id": 0}).to_list(500)
+    for o in orders:
+        order_id = o.get('id', '').lower()
+        customer_name = o.get('address', {}).get('full_name', '').lower()
+        customer_email = o.get('user_email', '').lower()
+        if query in order_id or query in customer_name or query in customer_email:
+            results["orders"].append({"id": o['id'], "customer": o.get('address', {}).get('full_name', ''), "total": o.get('total_amount', 0), "status": o.get('status', '')})
+            if len(results["orders"]) >= 10:
+                break
+    
+    # Search Customers
+    users = await db.users.find({}, {"_id": 0, "password": 0}).to_list(500)
+    for u in users:
+        if query in u.get('name', '').lower() or query in u.get('email', '').lower():
+            results["customers"].append({"id": u.get('id', ''), "name": u.get('name', ''), "email": u.get('email', '')})
+            if len(results["customers"]) >= 10:
+                break
+    
+    # Search CMS Pages
+    pages = await db.cms_pages.find({}, {"_id": 0}).to_list(50)
+    for page in pages:
+        if query in page.get('title', '').lower() or query in page.get('slug', '').lower():
+            results["pages"].append({"id": page.get('id', ''), "title": page['title'], "slug": page.get('slug', '')})
+    
+    return results
+
 @api_router.get("/collections")
 async def get_collections():
     db_products = await db.products.find({"status": {"$ne": "hidden"}}, {"_id": 0, "collection": 1}).to_list(1000)

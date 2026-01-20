@@ -34,7 +34,9 @@
     "bestseller": true,
     "newDrop": false,
     "limited": true,
-    "type": "minimal"
+    "type": "minimal",
+    "total_stock": 85,
+    "low_stock_warning": false
   },
   {
     "id": "prod_002",
@@ -70,7 +72,9 @@
     "bestseller": false,
     "newDrop": true,
     "limited": false,
-    "type": "typography"
+    "type": "typography",
+    "total_stock": 70,
+    "low_stock_warning": false
   },
   {
     "id": "prod_003",
@@ -106,7 +110,9 @@
     "bestseller": true,
     "newDrop": false,
     "limited": false,
-    "type": "typography"
+    "type": "typography",
+    "total_stock": 58,
+    "low_stock_warning": false
   },
   {
     "id": "prod_004",
@@ -140,7 +146,9 @@
     "bestseller": false,
     "newDrop": true,
     "limited": true,
-    "type": "minimal"
+    "type": "minimal",
+    "total_stock": 28,
+    "low_stock_warning": false
   },
   {
     "id": "prod_005",
@@ -176,7 +184,9 @@
     "bestseller": true,
     "newDrop": false,
     "limited": false,
-    "type": "typography"
+    "type": "typography",
+    "total_stock": 78,
+    "low_stock_warning": false
   },
   {
     "id": "prod_006",
@@ -212,6 +222,8 @@
     "bestseller": false,
     "newDrop": true,
     "limited": false,
-    "type": "minimal"
+    "type": "minimal",
+    "total_stock": 88,
+    "low_stock_warning": false
   }
 ]

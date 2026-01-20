@@ -1059,8 +1059,20 @@ const ProductsTab = ({ products, categories, sizes, productSearch, setProductSea
   );
 };
 
-const ProductCard = ({ product, categories, onUpdate, onDelete, onDuplicate, onImageUpload, uploadingImage }) => {
-  const totalStock = product.total_stock || sum(Object.values(product.stock || {}));
+const ProductCard = ({ product, categories, onUpdate, onDelete, onDuplicate, onImageUpload, uploadingImage, onOpenColorManager }) => {
+  // Calculate total stock including color variants
+  const calculateTotalStock = () => {
+    if (product.color_variants && product.color_variants.length > 0) {
+      return product.color_variants.reduce((total, variant) => {
+        return total + Object.values(variant.stock || {}).reduce((a, b) => a + b, 0);
+      }, 0);
+    }
+    return product.total_stock || sum(Object.values(product.stock || {}));
+  };
+  
+  const totalStock = calculateTotalStock();
+  const hasColorVariants = product.color_variants && product.color_variants.length > 0;
+  const productCategories = product.categories || (product.category ? [product.category] : []);
   
   return (
     <div className={`border ${product.low_stock_warning ? 'border-yellow-500/50' : 'border-ash-grey/20'} bg-ash-grey/5 p-4`} data-testid={`product-${product.id}`}>
@@ -1092,6 +1104,26 @@ const ProductCard = ({ product, categories, onUpdate, onDelete, onDuplicate, onI
               <input type="file" accept="image/*" onChange={(e) => onImageUpload(e, product.id)} className="hidden" disabled={uploadingImage} />
             </label>
           </div>
+          
+          {/* Color Swatches Display */}
+          {hasColorVariants && (
+            <div className="mt-2">
+              <p className="text-xs text-ash-grey mb-1">Colors:</p>
+              <div className="flex flex-wrap gap-1">
+                {product.color_variants.slice(0, 5).map((variant, idx) => (
+                  <div
+                    key={idx}
+                    className="w-5 h-5 rounded-full border border-ash-grey/30"
+                    style={{ backgroundColor: variant.hex || '#000' }}
+                    title={`${variant.name} (${Object.values(variant.stock || {}).reduce((a, b) => a + b, 0)} units)`}
+                  />
+                ))}
+                {product.color_variants.length > 5 && (
+                  <span className="text-xs text-ash-grey">+{product.color_variants.length - 5}</span>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Info */}
@@ -1106,9 +1138,43 @@ const ProductCard = ({ product, categories, onUpdate, onDelete, onDuplicate, onI
             <span className="text-ash-grey text-xs">SKU:</span>
             <input type="text" defaultValue={product.sku || product.id} onBlur={(e) => onUpdate(product.id, { sku: e.target.value })} className="text-xs bg-transparent border-b border-transparent hover:border-ash-grey/30 focus:border-bone-white focus:outline-none" />
           </div>
-          <select value={product.category || product.collection || ''} onChange={(e) => onUpdate(product.id, { category: e.target.value, collection: e.target.value })} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-sm text-bone-white mb-2">
-            {categories.map(cat => <option key={cat.id} value={cat.name}>{cat.name}</option>)}
-          </select>
+          
+          {/* Multi-Category Display */}
+          <div className="mb-2">
+            <p className="text-xs text-ash-grey mb-1">Categories:</p>
+            <div className="flex flex-wrap gap-1">
+              {productCategories.map((cat, idx) => (
+                <span 
+                  key={idx} 
+                  className="bg-bone-white/10 text-bone-white text-xs px-2 py-0.5 rounded cursor-pointer hover:bg-bone-white/20"
+                  onClick={() => {
+                    const newCats = productCategories.filter(c => c !== cat);
+                    onUpdate(product.id, { categories: newCats, category: newCats[0] || '' });
+                  }}
+                  title="Click to remove"
+                >
+                  {cat} ×
+                </span>
+              ))}
+              <select 
+                value="" 
+                onChange={(e) => {
+                  if (e.target.value && !productCategories.includes(e.target.value)) {
+                    const newCats = [...productCategories, e.target.value];
+                    onUpdate(product.id, { categories: newCats, category: newCats[0] });
+                  }
+                  e.target.value = '';
+                }} 
+                className="bg-ash-grey/10 border border-ash-grey/20 px-2 py-0.5 text-xs text-bone-white"
+              >
+                <option value="">+ Add</option>
+                {categories.filter(cat => !productCategories.includes(cat.name)).map(cat => (
+                  <option key={cat.id} value={cat.name}>{cat.name}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          
           <textarea defaultValue={product.description || ''} onBlur={(e) => onUpdate(product.id, { description: e.target.value })} placeholder="Description..." rows={2} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-sm text-bone-white placeholder:text-ash-grey" />
         </div>
 
@@ -1144,24 +1210,57 @@ const ProductCard = ({ product, categories, onUpdate, onDelete, onDuplicate, onI
           </div>
         </div>
 
-        {/* Stock */}
+        {/* Stock - Show differently for color variants */}
         <div className="md:col-span-2">
           <div className="flex items-center justify-between mb-2">
-            <p className="text-xs text-ash-grey uppercase">Stock ({totalStock})</p>
+            <p className="text-xs text-ash-grey uppercase">
+              Stock ({totalStock})
+              {hasColorVariants && <span className="ml-1 text-blue-400">• {product.color_variants.length} colors</span>}
+            </p>
           </div>
-          <div className="grid grid-cols-5 gap-1">
-            {(product.sizes || ['S', 'M', 'L', 'XL', 'XXL']).map((size) => (
-              <div key={size} className="text-center">
-                <p className="text-xs text-ash-grey mb-1">{size}</p>
-                <input
-                  type="number"
-                  defaultValue={product.stock?.[size] || 0}
-                  onBlur={(e) => onUpdate(product.id, { stock: { ...product.stock, [size]: parseInt(e.target.value) || 0 } })}
-                  className="w-full bg-ash-grey/10 border border-ash-grey/20 px-1 py-1 text-xs text-center"
-                />
+          
+          {hasColorVariants ? (
+            <div className="space-y-1">
+              {product.color_variants.slice(0, 3).map((variant, idx) => (
+                <div key={idx} className="flex items-center gap-2 text-xs">
+                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: variant.hex }} />
+                  <span className="text-ash-grey">{variant.name}:</span>
+                  <span className="text-bone-white">{Object.values(variant.stock || {}).reduce((a, b) => a + b, 0)}</span>
+                </div>
+              ))}
+              {product.color_variants.length > 3 && (
+                <p className="text-xs text-ash-grey">+{product.color_variants.length - 3} more colors</p>
+              )}
+              <button
+                onClick={() => onOpenColorManager && onOpenColorManager(product)}
+                className="mt-2 text-xs text-blue-400 hover:text-blue-300 underline"
+              >
+                Manage Colors & Stock
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-5 gap-1">
+                {(product.sizes || ['S', 'M', 'L', 'XL', 'XXL']).map((size) => (
+                  <div key={size} className="text-center">
+                    <p className="text-xs text-ash-grey mb-1">{size}</p>
+                    <input
+                      type="number"
+                      defaultValue={product.stock?.[size] || 0}
+                      onBlur={(e) => onUpdate(product.id, { stock: { ...product.stock, [size]: parseInt(e.target.value) || 0 } })}
+                      className="w-full bg-ash-grey/10 border border-ash-grey/20 px-1 py-1 text-xs text-center"
+                    />
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+              <button
+                onClick={() => onOpenColorManager && onOpenColorManager(product)}
+                className="mt-2 text-xs text-blue-400 hover:text-blue-300"
+              >
+                + Add Color Variants
+              </button>
+            </>
+          )}
           <div className="mt-2 text-xs flex items-center gap-2">
             <span className="text-ash-grey">Low stock at:</span>
             <input type="number" defaultValue={product.low_stock_threshold || 5} onBlur={(e) => onUpdate(product.id, { low_stock_threshold: parseInt(e.target.value) || 5 })} className="w-12 bg-ash-grey/10 px-2 py-1 text-center" />

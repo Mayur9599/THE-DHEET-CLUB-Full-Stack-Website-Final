@@ -2517,6 +2517,193 @@ const CategoryModal = ({ category, sizes, onSave, onClose }) => {
   );
 };
 
+// Color Manager Modal for editing color variants
+const ColorManagerModal = ({ product, sizes, onSave, onClose }) => {
+  const [variants, setVariants] = useState(product.color_variants || []);
+  const [expanded, setExpanded] = useState(null);
+
+  const defaultColors = [
+    { name: 'Black', hex: '#000000' },
+    { name: 'White', hex: '#FFFFFF' },
+    { name: 'Navy', hex: '#1E3A5F' },
+    { name: 'Grey', hex: '#6B7280' },
+    { name: 'Red', hex: '#DC2626' },
+    { name: 'Green', hex: '#16A34A' },
+    { name: 'Blue', hex: '#2563EB' },
+    { name: 'Beige', hex: '#D4C5B5' },
+    { name: 'Olive', hex: '#6B7F59' },
+    { name: 'Maroon', hex: '#7F1D1D' },
+  ];
+
+  const addVariant = () => {
+    const newVariant = {
+      id: `color_${Date.now()}`,
+      name: '',
+      hex: '#000000',
+      images: [],
+      stock: sizes.reduce((acc, size) => ({ ...acc, [size]: 0 }), {})
+    };
+    setVariants([...variants, newVariant]);
+    setExpanded(newVariant.id);
+  };
+
+  const updateVariant = (id, updates) => {
+    setVariants(variants.map(v => v.id === id ? { ...v, ...updates } : v));
+  };
+
+  const removeVariant = (id) => {
+    setVariants(variants.filter(v => v.id !== id));
+    if (expanded === id) setExpanded(null);
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/80 z-50 flex items-start justify-center p-4 overflow-y-auto">
+      <div className="bg-dheet-black border border-ash-grey/20 w-full max-w-3xl my-8">
+        <div className="flex items-center justify-between p-4 border-b border-ash-grey/20">
+          <div>
+            <h2 className="font-syne font-bold text-xl uppercase">Color Variants</h2>
+            <p className="text-sm text-ash-grey">{product.name}</p>
+          </div>
+          <button onClick={onClose} className="text-ash-grey hover:text-bone-white"><X className="w-6 h-6" /></button>
+        </div>
+        
+        <div className="p-4 space-y-4 max-h-[70vh] overflow-y-auto">
+          {/* Add Color Button */}
+          <button
+            onClick={addVariant}
+            className="w-full flex items-center justify-center gap-2 border border-dashed border-ash-grey/30 p-4 text-ash-grey hover:text-bone-white hover:border-bone-white"
+          >
+            <Plus className="w-5 h-5" /> Add Color Variant
+          </button>
+
+          {/* Color Variants List */}
+          {variants.map((variant, idx) => (
+            <div key={variant.id} className="border border-ash-grey/20">
+              {/* Header */}
+              <div
+                onClick={() => setExpanded(expanded === variant.id ? null : variant.id)}
+                className="flex items-center justify-between p-3 cursor-pointer hover:bg-ash-grey/10"
+              >
+                <div className="flex items-center gap-3">
+                  <div
+                    className="w-8 h-8 rounded border border-ash-grey/30"
+                    style={{ backgroundColor: variant.hex }}
+                  />
+                  <div>
+                    <span className="font-medium">{variant.name || `Color ${idx + 1}`}</span>
+                    <span className="text-xs text-ash-grey ml-2">
+                      ({Object.values(variant.stock || {}).reduce((a, b) => a + b, 0)} units)
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={(e) => { e.stopPropagation(); removeVariant(variant.id); }}
+                    className="text-red-400 hover:text-red-300 p-1"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                  {expanded === variant.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                </div>
+              </div>
+
+              {/* Expanded Content */}
+              {expanded === variant.id && (
+                <div className="p-4 border-t border-ash-grey/20 space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input
+                      label="Color Name"
+                      value={variant.name}
+                      onChange={(v) => updateVariant(variant.id, { name: v })}
+                      placeholder="e.g., Midnight Black"
+                    />
+                    <div>
+                      <label className="block text-xs text-ash-grey uppercase mb-2">Hex Color</label>
+                      <div className="flex gap-2">
+                        <input
+                          type="color"
+                          value={variant.hex}
+                          onChange={(e) => updateVariant(variant.id, { hex: e.target.value })}
+                          className="w-10 h-10 border border-ash-grey/20 cursor-pointer"
+                        />
+                        <input
+                          type="text"
+                          value={variant.hex}
+                          onChange={(e) => updateVariant(variant.id, { hex: e.target.value })}
+                          className="flex-1 bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-sm text-bone-white uppercase"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Quick Color Selection */}
+                  <div>
+                    <label className="block text-xs text-ash-grey uppercase mb-2">Quick Select</label>
+                    <div className="flex flex-wrap gap-2">
+                      {defaultColors.map(color => (
+                        <button
+                          key={color.name}
+                          type="button"
+                          onClick={() => updateVariant(variant.id, { name: color.name, hex: color.hex })}
+                          className={`w-8 h-8 rounded border-2 ${variant.name === color.name ? 'border-bone-white' : 'border-ash-grey/30'}`}
+                          style={{ backgroundColor: color.hex }}
+                          title={color.name}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Stock by Size */}
+                  <div>
+                    <label className="block text-xs text-ash-grey uppercase mb-2">Stock by Size</label>
+                    <div className="grid grid-cols-5 md:grid-cols-7 gap-3">
+                      {sizes.map(size => (
+                        <div key={size}>
+                          <label className="block text-center text-xs font-medium mb-1 text-ash-grey">{size}</label>
+                          <input
+                            type="number"
+                            min="0"
+                            value={variant.stock?.[size] || 0}
+                            onChange={(e) => updateVariant(variant.id, {
+                              stock: { ...variant.stock, [size]: parseInt(e.target.value) || 0 }
+                            })}
+                            className="w-full bg-ash-grey/10 border border-ash-grey/20 px-2 py-1.5 text-sm text-center text-bone-white"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+
+          {variants.length === 0 && (
+            <div className="text-center py-8 text-ash-grey text-sm">
+              No color variants added. Click "Add Color Variant" to start.
+            </div>
+          )}
+        </div>
+
+        <div className="flex gap-4 p-4 border-t border-ash-grey/20">
+          <button
+            onClick={() => onSave(variants)}
+            className="flex-1 bg-bone-white text-dheet-black px-8 py-4 text-sm font-bold uppercase hover:bg-sand-beige"
+          >
+            Save Changes
+          </button>
+          <button
+            onClick={onClose}
+            className="px-8 py-4 border border-ash-grey/30 text-ash-grey text-sm font-bold uppercase hover:border-bone-white hover:text-bone-white"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const CollectionModal = ({ collection, onSave, onClose }) => {
   const [data, setData] = useState(collection || { name: '', slug: '', description: '', is_active: true, display_order: 0, type: 'manual' });
   return (

@@ -558,7 +558,11 @@ async def get_products(
     if collection:
         products = [p for p in products if p.get('collection') == collection or collection in p.get('collections', [])]
     if category:
-        products = [p for p in products if p.get('category') == category or p.get('collection') == category]
+        # Support multi-category: check both single category field and categories array
+        products = [p for p in products if 
+                   p.get('category') == category or 
+                   p.get('collection') == category or
+                   category in p.get('categories', [])]
     if featured is not None:
         products = [p for p in products if p.get('featured') == featured]
     if bestseller is not None:

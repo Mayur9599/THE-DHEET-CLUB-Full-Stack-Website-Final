@@ -123,7 +123,8 @@ class AdminLogin(BaseModel):
 class ProductCreate(BaseModel):
     name: str
     collection: str = ""
-    category: str = "Oversized T-Shirts"
+    category: str = "Oversized T-Shirts"  # Primary category (backward compatible)
+    categories: List[str] = []  # Multiple categories support
     collections: List[str] = []  # Multiple collections
     fit_type: str = "Oversized"
     price: int
@@ -136,10 +137,12 @@ class ProductCreate(BaseModel):
     philosophy: str = ""
     care: str = ""
     sizes: List[str] = ["S", "M", "L", "XL", "XXL"]
-    stock: Dict[str, int] = {}
+    stock: Dict[str, int] = {}  # Legacy: Simple stock by size
     low_stock_threshold: int = 5  # Warning when stock falls below
     images: List[str] = []
-    color_variants: List[Dict[str, Any]] = []  # [{color: "Black", images: [...], stock: {...}}]
+    # Enhanced color variants with stock per size/color
+    # Structure: [{name: "Black", hex: "#000000", images: [], stock: {S: 5, M: 10, ...}}]
+    color_variants: List[Dict[str, Any]] = []
     featured: bool = False
     bestseller: bool = False
     limited: bool = False

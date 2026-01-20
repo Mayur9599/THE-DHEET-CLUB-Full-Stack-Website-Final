@@ -555,9 +555,6 @@ const AdminPanel = () => {
     { id: 'settings', label: 'Settings', icon: Settings }
   ];
 
-  // Global search state
-  const [searchOpen, setSearchOpen] = useState(false);
-
   // Keyboard shortcut for global search
   useEffect(() => {
     const handleKeyDown = (e) => {

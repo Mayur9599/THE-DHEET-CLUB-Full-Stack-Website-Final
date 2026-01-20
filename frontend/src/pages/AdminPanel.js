@@ -574,6 +574,7 @@ const AdminPanel = () => {
     { id: 'homepage', label: 'Homepage', icon: Home },
     { id: 'cms', label: 'CMS', icon: Layers },
     { id: 'branding', label: 'Branding', icon: Palette },
+    { id: 'typography', label: 'Typography', icon: Type },
     { id: 'security', label: 'Security', icon: Shield },
     { id: 'settings', label: 'Settings', icon: Settings }
   ];

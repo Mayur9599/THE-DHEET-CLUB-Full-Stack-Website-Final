@@ -200,11 +200,17 @@ const Footer = () => {
           </div>
         </div>
 
-        {/* Brand Name */}
+        {/* Copyright Section */}
         <div className="mt-12 sm:mt-16 pt-8 border-t border-ash-grey/20 text-center">
-          <p className="text-xs sm:text-sm text-ash-grey uppercase tracking-widest">
-            {brandInfo?.brand_name || "The Dheet Club"}
-          </p>
+          {copyright.enabled && copyright.text ? (
+            <p className="text-xs sm:text-sm text-ash-grey uppercase tracking-widest" data-testid="footer-copyright">
+              {copyright.text}
+            </p>
+          ) : (
+            <p className="text-xs sm:text-sm text-ash-grey uppercase tracking-widest">
+              {brandInfo?.brand_name || "The Dheet Club"}
+            </p>
+          )}
         </div>
       </div>
     </footer>

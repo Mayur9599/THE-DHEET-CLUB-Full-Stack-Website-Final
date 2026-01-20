@@ -2508,7 +2508,7 @@ async def create_expense(data: Dict[str, Any], admin: dict = Depends(get_admin_u
         "notes": data.get("notes", ""),
         "created_at": datetime.now(timezone.utc).isoformat()
     }
-    await db.expenses.insert_one(expense)
+    await db.expenses.insert_one({**expense})
     await log_admin_activity(admin.get("email", "super_admin"), "expense_created", f"₹{expense['amount']} in {expense['category_name']}")
     return expense
 

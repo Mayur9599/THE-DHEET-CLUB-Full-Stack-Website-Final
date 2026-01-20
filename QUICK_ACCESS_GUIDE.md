@@ -2,7 +2,7 @@
 
 ## 🎯 Admin Panel
 
-**URL:** https://ecommerce-cms-2.preview.emergentagent.com/admin
+**URL:** https://font-manager-1.preview.emergentagent.com/admin
 
 ### What You Can Do:
 1. **Update Stock** - Change quantity for each size directly
@@ -235,8 +235,8 @@ sudo supervisorctl restart backend
 
 ## 📱 Access Points
 
-- **Website:** https://ecommerce-cms-2.preview.emergentagent.com
-- **Admin Panel:** https://ecommerce-cms-2.preview.emergentagent.com/admin
+- **Website:** https://font-manager-1.preview.emergentagent.com
+- **Admin Panel:** https://font-manager-1.preview.emergentagent.com/admin
 - **Product File:** `/app/backend/data/products.json`
 - **Full Guide:** `/app/PRODUCT_MANAGEMENT_GUIDE.md`
 

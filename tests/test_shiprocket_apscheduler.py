@@ -6,7 +6,7 @@ import pytest
 import requests
 import os
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://ecommerce-cms-2.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://font-manager-1.preview.emergentagent.com').rstrip('/')
 ADMIN_PASSWORD = "Mayuronkarstore@9"
 
 

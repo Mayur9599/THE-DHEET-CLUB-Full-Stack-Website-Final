@@ -1,10 +1,16 @@
 """
 Public routers package
+Non-authenticated endpoints accessible to all users
 """
 from fastapi import APIRouter
+from .typography import router as typography_router
 from ..deps import db
 
+# Create main public router
 public_router = APIRouter()
+
+# Include sub-routers
+public_router.include_router(typography_router)
 
 @public_router.get("/homepage")
 async def get_public_homepage():

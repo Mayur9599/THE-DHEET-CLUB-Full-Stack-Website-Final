@@ -57,11 +57,21 @@ Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a men's s
 
 **Announcement Bar Settings:**
 - Enable/disable announcement bar
-- Multiple messages support
-- Auto-scroll with configurable speed
+- Multi-message support with auto-scroll
+- Navigation arrows (desktop) / dots indicator (mobile)
+- Dismiss button with session storage persistence
+- **Size Adjuster:** Bar height (30-60px), font size desktop (10-18px), font size mobile (8-16px)
 - Background/text color customization
-- Live preview
+- Live preview in admin panel
 - Endpoints: `/api/admin/announcement-settings`, `/api/announcement`
+
+**Frontend Announcement Bar (Jan 20, 2026):**
+- Displays above header when enabled
+- Shows admin-configured messages with links
+- Auto-scrolls with configurable speed (pauses on hover)
+- Responsive design with mobile dots indicator
+- Dynamic height adjustment pushes header down
+- Session-based dismiss (resets on new session)
 
 ---
 

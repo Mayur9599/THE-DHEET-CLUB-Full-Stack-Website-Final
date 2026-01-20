@@ -288,6 +288,22 @@ const SectionRenderer = ({ section, products }) => {
                   <p className="text-xs sm:text-sm uppercase tracking-widest" style={{ color: content.subheading_color || '#7A7A7A' }}>
                     {product.collection}
                   </p>
+                  {/* Color Swatches */}
+                  {product.color_variants && product.color_variants.length > 0 && (
+                    <div className="flex items-center gap-1.5 py-1">
+                      {product.color_variants.slice(0, 5).map((variant, idx) => (
+                        <div
+                          key={idx}
+                          className="w-4 h-4 sm:w-5 sm:h-5 rounded-full border border-gray-300 shadow-sm"
+                          style={{ backgroundColor: variant.hex || '#000' }}
+                          title={variant.name}
+                        />
+                      ))}
+                      {product.color_variants.length > 5 && (
+                        <span className="text-xs text-gray-500">+{product.color_variants.length - 5}</span>
+                      )}
+                    </div>
+                  )}
                   <p className="text-base sm:text-lg font-medium" style={{ color: content.heading_color || '#0E0E0E' }}>
                     ₹{product.price}
                   </p>

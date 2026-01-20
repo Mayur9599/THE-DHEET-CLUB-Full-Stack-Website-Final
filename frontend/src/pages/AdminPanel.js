@@ -15,6 +15,8 @@ import GSTCalculator from '../components/admin/GSTCalculator';
 import HomepageCMS from '../components/admin/HomepageCMS';
 import GlobalSearch, { GlobalSearchTrigger } from '../components/admin/GlobalSearch';
 import TypographyPanel from '../components/admin/TypographyPanel';
+import EnhancedProductModal from '../components/admin/EnhancedProductModal';
+import CategoryManagement from '../components/admin/CategoryManagement';
 import { ExpenseManagement, CopyrightSettings, GridSettings, AnnouncementSettings, HeaderSettings } from '../components/admin/SettingsModules';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;

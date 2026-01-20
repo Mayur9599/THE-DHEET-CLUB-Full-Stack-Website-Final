@@ -652,6 +652,11 @@ const AdminPanel = () => {
           <ExpenseManagement />
         )}
 
+        {/* Homepage Tab */}
+        {activeTab === 'homepage' && (
+          <HomepageCMS />
+        )}
+
         {/* CMS Tab */}
         {activeTab === 'cms' && (
           <CMSTab />

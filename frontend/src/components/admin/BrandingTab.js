@@ -445,6 +445,112 @@ const BrandingTab = () => {
         </button>
       </div>
 
+      {/* ============ BRAND COLORS SECTION ============ */}
+      <div className="bg-ash-grey/10 border border-ash-grey/20 p-6">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-6 h-6 rounded-full bg-gradient-to-br from-dheet-black via-bone-white to-sand-beige" />
+          <h3 className="font-syne font-bold text-lg uppercase">Default Brand Colors</h3>
+        </div>
+        
+        <p className="text-sm text-ash-grey mb-6">
+          These are the website's default color codes. Use these for consistency across all settings.
+        </p>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {/* Dheet Black */}
+          <div className="group">
+            <div 
+              className="h-20 rounded-t border border-ash-grey/30 flex items-center justify-center cursor-pointer transition-transform hover:scale-105"
+              style={{ backgroundColor: '#0E0E0E' }}
+              onClick={() => {navigator.clipboard.writeText('#0E0E0E'); toast.success('Copied #0E0E0E');}}
+              title="Click to copy"
+            >
+              <span className="text-bone-white text-xs opacity-0 group-hover:opacity-100 transition-opacity">Click to copy</span>
+            </div>
+            <div className="bg-dheet-black/30 border border-t-0 border-ash-grey/30 p-3 rounded-b">
+              <p className="font-bold text-sm">Dheet Black</p>
+              <p className="text-xs text-ash-grey font-mono">#0E0E0E</p>
+              <p className="text-xs text-ash-grey mt-1">Primary dark / Background</p>
+            </div>
+          </div>
+
+          {/* Bone White */}
+          <div className="group">
+            <div 
+              className="h-20 rounded-t border border-ash-grey/30 flex items-center justify-center cursor-pointer transition-transform hover:scale-105"
+              style={{ backgroundColor: '#EDE9E2' }}
+              onClick={() => {navigator.clipboard.writeText('#EDE9E2'); toast.success('Copied #EDE9E2');}}
+              title="Click to copy"
+            >
+              <span className="text-dheet-black text-xs opacity-0 group-hover:opacity-100 transition-opacity">Click to copy</span>
+            </div>
+            <div className="bg-dheet-black/30 border border-t-0 border-ash-grey/30 p-3 rounded-b">
+              <p className="font-bold text-sm">Bone White</p>
+              <p className="text-xs text-ash-grey font-mono">#EDE9E2</p>
+              <p className="text-xs text-ash-grey mt-1">Primary light / Text</p>
+            </div>
+          </div>
+
+          {/* Ash Grey */}
+          <div className="group">
+            <div 
+              className="h-20 rounded-t border border-ash-grey/30 flex items-center justify-center cursor-pointer transition-transform hover:scale-105"
+              style={{ backgroundColor: '#7A7A7A' }}
+              onClick={() => {navigator.clipboard.writeText('#7A7A7A'); toast.success('Copied #7A7A7A');}}
+              title="Click to copy"
+            >
+              <span className="text-bone-white text-xs opacity-0 group-hover:opacity-100 transition-opacity">Click to copy</span>
+            </div>
+            <div className="bg-dheet-black/30 border border-t-0 border-ash-grey/30 p-3 rounded-b">
+              <p className="font-bold text-sm">Ash Grey</p>
+              <p className="text-xs text-ash-grey font-mono">#7A7A7A</p>
+              <p className="text-xs text-ash-grey mt-1">Secondary / Muted text</p>
+            </div>
+          </div>
+
+          {/* Sand Beige */}
+          <div className="group">
+            <div 
+              className="h-20 rounded-t border border-ash-grey/30 flex items-center justify-center cursor-pointer transition-transform hover:scale-105"
+              style={{ backgroundColor: '#CFC6B8' }}
+              onClick={() => {navigator.clipboard.writeText('#CFC6B8'); toast.success('Copied #CFC6B8');}}
+              title="Click to copy"
+            >
+              <span className="text-dheet-black text-xs opacity-0 group-hover:opacity-100 transition-opacity">Click to copy</span>
+            </div>
+            <div className="bg-dheet-black/30 border border-t-0 border-ash-grey/30 p-3 rounded-b">
+              <p className="font-bold text-sm">Sand Beige</p>
+              <p className="text-xs text-ash-grey font-mono">#CFC6B8</p>
+              <p className="text-xs text-ash-grey mt-1">Accent / Hover states</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Copy All */}
+        <div className="mt-6 flex flex-wrap gap-2">
+          <button
+            onClick={() => {
+              const colors = 'Dheet Black: #0E0E0E\nBone White: #EDE9E2\nAsh Grey: #7A7A7A\nSand Beige: #CFC6B8';
+              navigator.clipboard.writeText(colors);
+              toast.success('All color codes copied!');
+            }}
+            className="bg-bone-white/10 border border-ash-grey/30 px-4 py-2 text-sm hover:bg-bone-white/20 transition-colors"
+          >
+            📋 Copy All Colors
+          </button>
+          <button
+            onClick={() => {
+              const css = ':root {\n  --dheet-black: #0E0E0E;\n  --bone-white: #EDE9E2;\n  --ash-grey: #7A7A7A;\n  --sand-beige: #CFC6B8;\n}';
+              navigator.clipboard.writeText(css);
+              toast.success('CSS variables copied!');
+            }}
+            className="bg-bone-white/10 border border-ash-grey/30 px-4 py-2 text-sm hover:bg-bone-white/20 transition-colors"
+          >
+            🎨 Copy as CSS Variables
+          </button>
+        </div>
+      </div>
+
       {/* Info Note */}
       <div className="bg-blue-500/10 border border-blue-500/30 p-4 text-sm">
         <p className="font-bold mb-2">Note:</p>
@@ -452,6 +558,7 @@ const BrandingTab = () => {
           <li>Logo and Favicon are managed separately - changing one does NOT affect the other</li>
           <li>Favicon updates apply instantly to the browser tab</li>
           <li>For best results, use a square PNG image for favicon</li>
+          <li>Click on any color swatch to copy its hex code</li>
         </ul>
       </div>
     </div>

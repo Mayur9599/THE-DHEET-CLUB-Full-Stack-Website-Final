@@ -163,6 +163,16 @@ const Header = () => {
 
           {/* Right Icons */}
           <div className="flex items-center gap-3 md:gap-4">
+            {/* Search Button */}
+            <button 
+              onClick={() => setSearchOpen(true)}
+              className="p-1 text-dheet-black hover:text-ash-grey transition-colors"
+              data-testid="header-search-btn"
+              aria-label="Search"
+            >
+              <Search className="w-5 h-5" />
+            </button>
+
             {user ? (
               <div className="hidden md:flex items-center gap-4 text-dheet-black">
                 <Link to="/wishlist" className="relative p-1" data-testid="header-wishlist-link">

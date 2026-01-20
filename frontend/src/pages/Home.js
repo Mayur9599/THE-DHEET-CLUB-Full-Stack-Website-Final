@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { HomeSEO } from '../components/SEO';
+import LazyImage from '../components/LazyImage';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 

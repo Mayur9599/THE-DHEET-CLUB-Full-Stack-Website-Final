@@ -80,3 +80,7 @@ agenthub/agents/youtube/db
 android-sdk/ -e 
 # Environment files - ALLOWED for Emergent deployment
 # (Emergent platform requires .env files in repo for Kubernetes auto-configuration)
+-e 
+# Environment files
+*.env
+*.env.*

@@ -623,7 +623,7 @@ const AdminPanel = () => {
         )}
 
         {/* Products Tab */}
-        {activeTab === 'products' && (
+        {activeTab === 'products' && !showCategoryManagement && (
           <ProductsTab
             products={products}
             categories={categories}
@@ -639,9 +639,23 @@ const AdminPanel = () => {
             onDuplicate={handleDuplicateProduct}
             onImageUpload={handleImageUpload}
             uploadingImage={uploadingImage}
-            onManageCategories={() => setShowCategoryModal(true)}
+            onManageCategories={() => setShowCategoryManagement(true)}
             onManageSizes={() => setShowSizeModal(true)}
+            onOpenColorManager={(product) => setColorManagerProduct(product)}
           />
+        )}
+
+        {/* Category Management View */}
+        {activeTab === 'products' && showCategoryManagement && (
+          <div className="space-y-4">
+            <button 
+              onClick={() => setShowCategoryManagement(false)}
+              className="flex items-center gap-2 text-ash-grey hover:text-bone-white text-sm"
+            >
+              ← Back to Products
+            </button>
+            <CategoryManagement token={localStorage.getItem('admin_token')} />
+          </div>
         )}
 
         {/* Orders Tab */}

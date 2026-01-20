@@ -268,12 +268,13 @@ const SectionRenderer = ({ section, products }) => {
                 className="group"
               >
                 <div className="relative overflow-hidden aspect-[3/4] bg-sand-beige/20 mb-4 sm:mb-6">
-                  <img 
+                  <LazyImage 
                     src={product.images?.[0]} 
                     alt={product.name}
-                    className="w-full h-full object-cover group-hover:opacity-90 transition-opacity duration-500"
-                    loading="lazy"
+                    className="w-full h-full"
+                    style={{}}
                   />
+                  <div className="absolute inset-0 bg-transparent group-hover:bg-black/5 transition-colors duration-300" />
                   {product.limited && (
                     <span className="absolute top-2 sm:top-4 left-2 sm:left-4 bg-dheet-black text-bone-white px-2 sm:px-4 py-1 sm:py-2 text-[10px] sm:text-xs uppercase tracking-widest font-bold">
                       Limited

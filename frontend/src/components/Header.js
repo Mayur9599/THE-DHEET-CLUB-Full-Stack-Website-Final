@@ -18,11 +18,23 @@ const Header = () => {
   const [shopDropdownOpen, setShopDropdownOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [logoSettings, setLogoSettings] = useState(null);
+  const [headerSettings, setHeaderSettings] = useState({
+    height_desktop: 80,
+    height_mobile: 64,
+    logo_max_height_desktop: 40,
+    logo_max_height_mobile: 32,
+    padding_x_desktop: 32,
+    padding_x_mobile: 16,
+    sticky: true,
+    background_color: '#EDE9E2',
+    text_color: '#0E0E0E'
+  });
   const navigate = useNavigate();
   const dropdownRef = useRef(null);
 
   useEffect(() => {
     fetchLogoSettings();
+    fetchHeaderSettings();
   }, []);
 
   const fetchLogoSettings = async () => {
@@ -31,6 +43,15 @@ const Header = () => {
       setLogoSettings(response.data);
     } catch (error) {
       console.error('Failed to fetch logo settings:', error);
+    }
+  };
+
+  const fetchHeaderSettings = async () => {
+    try {
+      const response = await axios.get(`${API}/header-settings`);
+      setHeaderSettings(prev => ({ ...prev, ...response.data }));
+    } catch (error) {
+      console.error('Failed to fetch header settings:', error);
     }
   };
 

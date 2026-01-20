@@ -719,6 +719,23 @@ const AdminPanel = () => {
         )}
       </div>
 
+      {/* Mobile Header with Search */}
+      <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-ash-grey/20">
+        <h1 className="font-syne font-bold text-lg uppercase">Admin</h1>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setSearchOpen(true)}
+            className="p-2 hover:bg-ash-grey/20 transition-colors"
+            data-testid="mobile-search-trigger"
+          >
+            <Search className="w-5 h-5 text-ash-grey" />
+          </button>
+          <button onClick={handleLogout} className="p-2 text-ash-grey hover:text-bone-white">
+            <LogOut className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+
       {/* GST Calculator Widget */}
       <GSTCalculator />
 

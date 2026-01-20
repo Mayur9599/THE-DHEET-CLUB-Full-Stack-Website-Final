@@ -7,7 +7,7 @@ import requests
 import os
 import uuid
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://ecommerce-cms-1.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://ecommerce-cms-2.preview.emergentagent.com').rstrip('/')
 ADMIN_PASSWORD = "Mayuronkarstore@9"
 
 

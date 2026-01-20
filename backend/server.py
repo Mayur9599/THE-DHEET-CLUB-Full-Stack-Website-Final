@@ -3561,7 +3561,7 @@ from fastapi.responses import Response
 @api_router.get("/sitemap.xml")
 async def generate_sitemap():
     """Generate dynamic sitemap.xml"""
-    base_url = os.environ.get('FRONTEND_URL', 'https://ecommerce-cms-1.preview.emergentagent.com')
+    base_url = os.environ.get('FRONTEND_URL', 'https://ecommerce-cms-2.preview.emergentagent.com')
     
     # Static pages
     static_pages = [
@@ -3624,7 +3624,7 @@ async def generate_sitemap():
 @api_router.get("/robots.txt")
 async def robots_txt():
     """Generate robots.txt"""
-    base_url = os.environ.get('FRONTEND_URL', 'https://ecommerce-cms-1.preview.emergentagent.com')
+    base_url = os.environ.get('FRONTEND_URL', 'https://ecommerce-cms-2.preview.emergentagent.com')
     content = f"""User-agent: *
 Allow: /
 Disallow: /admin

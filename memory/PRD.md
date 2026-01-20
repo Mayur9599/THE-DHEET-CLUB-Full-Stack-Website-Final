@@ -15,45 +15,53 @@ Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a men's s
 
 ## Phase Completion Status
 
-### ✅ Phase 1-6: COMPLETE (See previous PRD)
+### ✅ Phase 1-6: COMPLETE (Shiprocket removal, courier-agnostic system, CMS, logo system)
 
 ### ✅ Phase 7: Admin Security & Operations (Jan 19, 2026)
+- Password Management (view, change, reset)
+- Role-Based Access Control (RBAC) - 4 admin roles
+- Activity Logging
+- GST & Margin Calculator Widget
 
-**Password Management:**
-- Current password display in admin panel
-- Change password with verification
-- Password reset flow (token-based)
+### ✅ Phase 8: Dynamic Admin Settings (Jan 20, 2026)
 
-**Role-Based Access Control (RBAC):**
-- 4 Admin Roles: Super Admin, Order Manager, Product Manager, Content Manager
-- Create/Edit/Delete admin users
-- Activate/Deactivate users
-- Role-specific permissions
+**Expense Management & P/L System:**
+- Custom expense categories (user-definable)
+- Monthly expense tracking
+- Profit/Loss calculations from orders and expenses
+- Expense breakdown by category
+- Endpoints: `/api/admin/expense-categories`, `/api/admin/expenses`, `/api/admin/profit-loss`
 
-**Activity Logging:**
-- All admin actions logged
-- Login tracking
-- User management audit trail
-- Activity summary dashboard
+**Copyright Settings:**
+- Dynamic footer copyright management
+- Auto or manual year mode
+- Brand name customization
+- Custom format support with placeholders
+- Live preview
+- Endpoints: `/api/admin/copyright-settings`, `/api/copyright`
 
-**API Endpoints:**
-- `GET /api/admin/current-password` - View current password
-- `PUT /api/admin/change-password` - Change password
-- `POST /api/admin/reset-password-request` - Request reset token
-- `POST /api/admin/reset-password` - Reset with token
-- `GET /api/admin/users` - List admin users
-- `POST /api/admin/users` - Create admin user
-- `PUT/DELETE /api/admin/users/{id}` - Update/Delete user
-- `GET /api/admin/roles` - List available roles
-- `GET /api/admin/activity-logs` - View activity logs
-- `GET /api/admin/activity-logs/summary` - Activity summary
+**Grid View Presets:**
+- Standard options: 2-col, 3-col, 4-col
+- Device-specific presets (desktop, tablet, mobile)
+- Visual preset previews
+- Endpoints: `/api/admin/grid-settings`, `/api/grid-settings`
 
-### ✅ GST & Margin Calculator Widget (Jan 19, 2026)
-- Floating widget accessible on all admin pages
-- Inputs: Cost Price, Selling Price, Shipping Cost, GST Rate
-- Outputs: GST Amount, Price without GST, Gross Profit, Net Profit, Margin %, Markup %
-- Collapsible and minimizable
-- Clear all function
+**Header Size Adjuster:**
+- Dynamic header height (desktop/mobile)
+- Logo max height settings
+- Horizontal padding controls
+- Sticky header toggle
+- Background/text color customization
+- Live preview
+- Endpoints: `/api/admin/header-settings`, `/api/header-settings`
+
+**Announcement Bar Settings:**
+- Enable/disable announcement bar
+- Multiple messages support
+- Auto-scroll with configurable speed
+- Background/text color customization
+- Live preview
+- Endpoints: `/api/admin/announcement-settings`, `/api/announcement`
 
 ---
 
@@ -64,18 +72,38 @@ Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a men's s
 4. Returns - Returns processing
 5. Coupons - Discount codes
 6. Delivery - Delivery partners
-7. CMS - Content management (Pages, Banners, Sale, Hero SEO, Logo)
-8. **Security** - Password, Admin Users, Activity Logs
-9. Settings - Brand, Store, Payment, Contact, Email
+7. **Expenses** - Expense Management & P/L
+8. CMS - Content management
+9. Branding - Logo & Favicon
+10. Security - Password, Admin Users, Activity Logs
+11. Settings - Brand, Store, Payment, Contact, Email, Cart Recovery, Copyright, Grid, Header, Announcements
 
 ---
 
-## Key Files Updated
-- `/app/backend/server.py` - Added RBAC, activity logging, password management APIs
-- `/app/frontend/src/pages/AdminPanel.js` - Added SecurityTab component
-- `/app/frontend/src/components/admin/GSTCalculator.js` - New floating calculator widget
+## Key Files Updated (Jan 20, 2026)
+- `/app/backend/server.py` - Added expense, copyright, grid, header, announcement APIs
+- `/app/frontend/src/pages/AdminPanel.js` - Added Expenses tab, integrated SettingsModules
+- `/app/frontend/src/components/admin/SettingsModules.js` - New: CopyrightSettings, GridSettings, HeaderSettings, AnnouncementSettings, ExpenseManagement components
+- `/app/frontend/src/components/Header.js` - Updated to use dynamic header settings
+
+---
+
+## Testing Status
+- **Backend:** 25/25 tests passed (iteration 10)
+- **Frontend:** All UI components verified working
 
 ---
 
 ## Credentials
-- Admin Password: `Mayuronkarstore@9` (can be changed in Security tab)
+- Admin Password: `Mayuronkarstore@9`
+
+---
+
+## Upcoming Tasks
+1. **Dynamic Homepage CMS:** Hero section, announcement bar on frontend, banners
+2. **Lazy loading & Performance:** Product grid lazy loading
+3. **Backend Refactoring:** Break server.py into APIRouter modules
+
+## Future/Backlog
+- Deployment (51 credits reserved)
+- AdminPanel.js state management optimization

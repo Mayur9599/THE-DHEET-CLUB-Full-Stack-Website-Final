@@ -2680,7 +2680,7 @@ const ColorManagerModal = ({ product, sizes, onSave, onClose }) => {
 
           {variants.length === 0 && (
             <div className="text-center py-8 text-ash-grey text-sm">
-              No color variants added. Click "Add Color Variant" to start.
+              No color variants added. Click &quot;Add Color Variant&quot; to start.
             </div>
           )}
         </div>

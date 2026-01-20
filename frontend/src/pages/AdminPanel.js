@@ -85,7 +85,7 @@ const AdminPanel = () => {
     price: 0, mrp: 0, sale_price: null, description: '', fabric: '', gsm: null, fit: '',
     philosophy: '', care: '', sizes: ['S', 'M', 'L', 'XL', 'XXL'],
     stock: { S: 0, M: 0, L: 0, XL: 0, XXL: 0 }, color_variants: [], low_stock_threshold: 5,
-    images: [], color_variants: [], featured: false, bestseller: false, limited: false,
+    images: [], featured: false, bestseller: false, limited: false,
     new_arrival: false, status: 'active', sku: '', meta_title: '', meta_description: '',
     slug: '', taxable: true, tax_rate: 18, free_shipping: false, weight: null
   });

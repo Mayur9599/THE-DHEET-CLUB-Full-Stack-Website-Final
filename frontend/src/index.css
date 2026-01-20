@@ -130,3 +130,125 @@ html.lenis, html.lenis body {
     -webkit-tap-highlight-color: transparent;
   }
 }
+
+/* ============================================
+   ADMIN PANEL DROPDOWN FIX
+   Ensures all dropdown text is readable (black)
+   Works across Desktop, Tablet, and Mobile
+   ============================================ */
+
+/* Target all select elements in admin panel */
+[data-testid="admin-panel"] select,
+[data-testid="admin-panel"] select option {
+  color: #000000 !important;
+  background-color: #ffffff !important;
+}
+
+/* Native HTML select and option elements - global fix */
+select option {
+  color: #000000 !important;
+  background-color: #ffffff !important;
+}
+
+/* Target optgroup labels */
+select optgroup {
+  color: #000000 !important;
+  background-color: #f5f5f5 !important;
+  font-weight: 600;
+}
+
+/* Hover state for options */
+select option:hover,
+select option:focus {
+  color: #000000 !important;
+  background-color: #e5e5e5 !important;
+}
+
+/* Selected/checked option */
+select option:checked {
+  color: #000000 !important;
+  background-color: #d4d4d4 !important;
+}
+
+/* Disabled options */
+select option:disabled {
+  color: #999999 !important;
+  background-color: #f0f0f0 !important;
+}
+
+/* Admin-specific dropdown styling */
+.bg-dheet-black select option,
+.bg-ash-grey\/10 select option,
+.bg-ash-grey\/20 select option {
+  color: #000000 !important;
+  background-color: #ffffff !important;
+}
+
+/* Fix for Firefox dropdown menus */
+@-moz-document url-prefix() {
+  select option {
+    color: #000000 !important;
+    background-color: #ffffff !important;
+  }
+}
+
+/* Fix for WebKit browsers (Chrome, Safari, Edge) */
+@media screen and (-webkit-min-device-pixel-ratio: 0) {
+  select option {
+    color: #000000 !important;
+    background-color: #ffffff !important;
+  }
+}
+
+/* Ensure select elements within modals also have readable options */
+[role="dialog"] select option,
+.fixed select option,
+.modal select option {
+  color: #000000 !important;
+  background-color: #ffffff !important;
+}
+
+/* Custom dropdown component overrides */
+[data-radix-popper-content-wrapper] [role="option"],
+[data-radix-popper-content-wrapper] [role="listbox"],
+[cmdk-item],
+.dropdown-menu,
+.dropdown-content {
+  color: #000000 !important;
+}
+
+/* Shadcn/UI Select component fixes */
+[data-radix-select-viewport] [data-radix-select-item],
+[data-state="checked"],
+[data-highlighted] {
+  color: #000000 !important;
+}
+
+/* Form select elements in any dark background container */
+.min-h-screen.bg-dheet-black select option {
+  color: #000000 !important;
+  background-color: #ffffff !important;
+}
+
+/* Responsive: Ensure fix applies to all screen sizes */
+@media (max-width: 768px) {
+  select option {
+    color: #000000 !important;
+    background-color: #ffffff !important;
+    font-size: 16px; /* Prevents zoom on iOS */
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  select option {
+    color: #000000 !important;
+    background-color: #ffffff !important;
+  }
+}
+
+@media (min-width: 1025px) {
+  select option {
+    color: #000000 !important;
+    background-color: #ffffff !important;
+  }
+}

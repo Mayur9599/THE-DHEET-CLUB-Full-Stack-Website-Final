@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import axios from 'axios';
 import SearchBar from './SearchBar';
+import AnnouncementBar from './AnnouncementBar';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -18,6 +19,7 @@ const Header = () => {
   const [shopDropdownOpen, setShopDropdownOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [logoSettings, setLogoSettings] = useState(null);
+  const [announcementHeight, setAnnouncementHeight] = useState(0);
   const [headerSettings, setHeaderSettings] = useState({
     height_desktop: 80,
     height_mobile: 64,

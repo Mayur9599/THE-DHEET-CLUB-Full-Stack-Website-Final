@@ -319,6 +319,9 @@ const Header = () => {
           </div>
         )}
       </div>
+
+      {/* Search Overlay */}
+      <SearchBar isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
     </header>
   );
 };

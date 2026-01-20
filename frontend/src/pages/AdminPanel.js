@@ -39,6 +39,7 @@ const AdminPanel = () => {
   const [password, setPassword] = useState('');
   const [loginLoading, setLoginLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [searchOpen, setSearchOpen] = useState(false);
   
   // All data states
   const [dashboardData, setDashboardData] = useState(null);

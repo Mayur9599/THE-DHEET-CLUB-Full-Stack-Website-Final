@@ -1067,6 +1067,7 @@ const ProductsTab = ({ products, categories, sizes, productSearch, setProductSea
               onDuplicate={onDuplicate}
               onImageUpload={onImageUpload}
               uploadingImage={uploadingImage}
+              onOpenColorManager={onOpenColorManager}
             />
           ))
         )}

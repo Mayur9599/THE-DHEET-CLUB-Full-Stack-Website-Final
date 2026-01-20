@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -12,6 +12,11 @@ const AnnouncementBar = ({ onHeightChange }) => {
   const [isHovered, setIsHovered] = useState(false);
   const intervalRef = useRef(null);
 
+  // Compute active messages first
+  const activeMessages = useMemo(() => {
+    return settings?.messages?.filter(m => m.is_active && m.text) || [];
+  }, [settings]);
+
   useEffect(() => {
     fetchSettings();
   }, []);
@@ -19,7 +24,7 @@ const AnnouncementBar = ({ onHeightChange }) => {
   useEffect(() => {
     // Report height to parent for header positioning
     if (onHeightChange) {
-      if (!settings?.enabled || dismissed || !activeMessages.length) {
+      if (!settings?.enabled || dismissed || activeMessages.length === 0) {
         onHeightChange(0);
       } else {
         onHeightChange(settings.height || 40);
@@ -40,7 +45,7 @@ const AnnouncementBar = ({ onHeightChange }) => {
         clearInterval(intervalRef.current);
       }
     };
-  }, [settings, isHovered]);
+  }, [settings, isHovered, activeMessages.length]);
 
   const fetchSettings = async () => {
     try {
@@ -50,8 +55,6 @@ const AnnouncementBar = ({ onHeightChange }) => {
       console.error('Failed to fetch announcement settings:', error);
     }
   };
-
-  const activeMessages = settings?.messages?.filter(m => m.is_active && m.text) || [];
 
   const handlePrev = () => {
     setCurrentIndex(prev => (prev - 1 + activeMessages.length) % activeMessages.length);

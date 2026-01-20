@@ -70,19 +70,21 @@ const AdminPanel = () => {
   // Modals
   const [showAddProduct, setShowAddProduct] = useState(false);
   const [showCategoryModal, setShowCategoryModal] = useState(false);
+  const [showCategoryManagement, setShowCategoryManagement] = useState(false);
   const [showCollectionModal, setShowCollectionModal] = useState(false);
   const [showSizeModal, setShowSizeModal] = useState(false);
   const [showCouponModal, setShowCouponModal] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [selectedReturn, setSelectedReturn] = useState(null);
   const [editingItem, setEditingItem] = useState(null);
+  const [colorManagerProduct, setColorManagerProduct] = useState(null);
   
   // New product form
   const [newProduct, setNewProduct] = useState({
-    name: '', collection: '', category: 'Oversized T-Shirts', fit_type: 'Oversized',
+    name: '', collection: '', category: 'Oversized T-Shirts', categories: [], fit_type: 'Oversized',
     price: 0, mrp: 0, sale_price: null, description: '', fabric: '', gsm: null, fit: '',
     philosophy: '', care: '', sizes: ['S', 'M', 'L', 'XL', 'XXL'],
-    stock: { S: 0, M: 0, L: 0, XL: 0, XXL: 0 }, low_stock_threshold: 5,
+    stock: { S: 0, M: 0, L: 0, XL: 0, XXL: 0 }, color_variants: [], low_stock_threshold: 5,
     images: [], color_variants: [], featured: false, bestseller: false, limited: false,
     new_arrival: false, status: 'active', sku: '', meta_title: '', meta_description: '',
     slug: '', taxable: true, tax_rate: 18, free_shipping: false, weight: null

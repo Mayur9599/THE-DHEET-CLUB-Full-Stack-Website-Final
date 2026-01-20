@@ -2003,6 +2003,13 @@ async def create_category(category: CategoryCreate, admin: dict = Depends(get_ad
     await db.categories.insert_one(cat_doc)
     return {"message": "Category created", "category": {k: v for k, v in cat_doc.items() if k != '_id'}}
 
+# IMPORTANT: Reorder endpoint must be defined BEFORE {category_id} routes to avoid route conflict
+@api_router.put("/admin/categories/reorder")
+async def reorder_categories(order: List[Dict[str, Any]], admin: dict = Depends(get_admin_user)):
+    for item in order:
+        await db.categories.update_one({"id": item['id']}, {"$set": {"display_order": item['display_order']}})
+    return {"message": "Categories reordered"}
+
 @api_router.put("/admin/categories/{category_id}")
 async def update_category(category_id: str, updates: CategoryUpdate, admin: dict = Depends(get_admin_user)):
     update_data = {k: v for k, v in updates.dict().items() if v is not None}
@@ -2014,12 +2021,6 @@ async def update_category(category_id: str, updates: CategoryUpdate, admin: dict
 async def delete_category(category_id: str, admin: dict = Depends(get_admin_user)):
     await db.categories.delete_one({"id": category_id})
     return {"message": "Category deleted"}
-
-@api_router.put("/admin/categories/reorder")
-async def reorder_categories(order: List[Dict[str, Any]], admin: dict = Depends(get_admin_user)):
-    for item in order:
-        await db.categories.update_one({"id": item['id']}, {"$set": {"display_order": item['display_order']}})
-    return {"message": "Categories reordered"}
 
 # ============= Admin Collection Management =============
 @api_router.get("/admin/collections")

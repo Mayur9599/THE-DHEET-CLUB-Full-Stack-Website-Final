@@ -654,7 +654,7 @@ const AdminPanel = () => {
             >
               ← Back to Products
             </button>
-            <CategoryManagement token={localStorage.getItem('admin_token')} />
+            <CategoryManagement token={localStorage.getItem('adminToken')} />
           </div>
         )}
 

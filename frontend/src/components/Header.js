@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShoppingCart, Heart, User, Menu, X, ChevronDown } from 'lucide-react';
+import { ShoppingCart, Heart, User, Menu, X, ChevronDown, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import axios from 'axios';
+import SearchBar from './SearchBar';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -15,6 +16,7 @@ const Header = () => {
   const { cartCount, wishlist } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [shopDropdownOpen, setShopDropdownOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [logoSettings, setLogoSettings] = useState(null);
   const navigate = useNavigate();
   const dropdownRef = useRef(null);

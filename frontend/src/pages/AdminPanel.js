@@ -821,6 +821,19 @@ const AdminPanel = () => {
         />
       )}
 
+      {/* Color Manager Modal */}
+      {colorManagerProduct && (
+        <ColorManagerModal
+          product={colorManagerProduct}
+          sizes={sizes.filter(s => s.is_active).map(s => s.name)}
+          onSave={(colorVariants) => {
+            handleUpdateProduct(colorManagerProduct.id, { color_variants: colorVariants });
+            setColorManagerProduct(null);
+          }}
+          onClose={() => setColorManagerProduct(null)}
+        />
+      )}
+
       {selectedOrder && (
         <OrderModal
           order={selectedOrder}

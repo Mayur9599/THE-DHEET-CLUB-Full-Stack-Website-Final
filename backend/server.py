@@ -2468,7 +2468,7 @@ async def create_expense_category(data: Dict[str, Any], admin: dict = Depends(ge
         "description": data.get("description", ""),
         "created_at": datetime.now(timezone.utc).isoformat()
     }
-    await db.expense_categories.insert_one(category)
+    await db.expense_categories.insert_one({**category})
     await log_admin_activity(admin.get("email", "super_admin"), "expense_category_created", f"Created: {category['name']}")
     return category
 

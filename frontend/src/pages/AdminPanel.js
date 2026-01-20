@@ -577,32 +577,6 @@ const AdminPanel = () => {
     { id: 'settings', label: 'Settings', icon: Settings }
   ];
 
-  // Keyboard shortcut for global search
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        setSearchOpen(true);
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  // Listen for admin navigation events from global search
-  useEffect(() => {
-    const handleAdminNavigate = (e) => {
-      const { tab, section } = e.detail;
-      if (tab) setActiveTab(tab);
-      // Handle section navigation for settings tab
-      if (section && tab === 'settings') {
-        // This will be handled by the settings tab component
-      }
-    };
-    window.addEventListener('adminNavigate', handleAdminNavigate);
-    return () => window.removeEventListener('adminNavigate', handleAdminNavigate);
-  }, []);
-
   return (
     <div className="min-h-screen bg-dheet-black text-bone-white pb-20 md:pb-8" data-testid="admin-panel">
       {/* Global Search Modal */}

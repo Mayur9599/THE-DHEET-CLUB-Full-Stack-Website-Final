@@ -554,14 +554,49 @@ const AdminPanel = () => {
     { id: 'settings', label: 'Settings', icon: Settings }
   ];
 
+  // Global search state
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  // Keyboard shortcut for global search
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // Listen for admin navigation events from global search
+  useEffect(() => {
+    const handleAdminNavigate = (e) => {
+      const { tab, section } = e.detail;
+      if (tab) setActiveTab(tab);
+      // Handle section navigation for settings tab
+      if (section && tab === 'settings') {
+        // This will be handled by the settings tab component
+      }
+    };
+    window.addEventListener('adminNavigate', handleAdminNavigate);
+    return () => window.removeEventListener('adminNavigate', handleAdminNavigate);
+  }, []);
+
   return (
     <div className="min-h-screen bg-dheet-black text-bone-white pb-20 md:pb-8" data-testid="admin-panel">
+      {/* Global Search Modal */}
+      <GlobalSearch isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
+
       {/* Top Header - Desktop */}
       <div className="hidden md:flex items-center justify-between px-6 py-4 border-b border-ash-grey/20">
         <h1 className="font-syne font-bold text-2xl uppercase tracking-tight">Admin Panel</h1>
-        <button onClick={handleLogout} className="flex items-center gap-2 text-ash-grey hover:text-bone-white transition-colors text-sm" data-testid="admin-logout-button">
-          <LogOut className="w-4 h-4" /> Logout
-        </button>
+        <div className="flex items-center gap-4">
+          <GlobalSearchTrigger onClick={() => setSearchOpen(true)} />
+          <button onClick={handleLogout} className="flex items-center gap-2 text-ash-grey hover:text-bone-white transition-colors text-sm" data-testid="admin-logout-button">
+            <LogOut className="w-4 h-4" /> Logout
+          </button>
+        </div>
       </div>
 
       {/* Desktop Navigation */}

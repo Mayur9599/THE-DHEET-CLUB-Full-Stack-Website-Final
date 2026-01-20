@@ -777,4 +777,271 @@ export const ExpenseManagement = () => {
   );
 };
 
-export default { CopyrightSettings, AnnouncementSettings, GridSettings, ExpenseManagement };
+// ============= Header Size Adjuster =============
+export const HeaderSettings = () => {
+  const [settings, setSettings] = useState({
+    height_desktop: 70,
+    height_mobile: 60,
+    logo_max_height_desktop: 40,
+    logo_max_height_mobile: 32,
+    padding_x_desktop: 32,
+    padding_x_mobile: 16,
+    sticky: true,
+    transparent_on_home: false,
+    background_color: '#0E0E0E',
+    text_color: '#EDE9E2'
+  });
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    fetchSettings();
+  }, []);
+
+  const fetchSettings = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/header-settings`);
+      setSettings(response.data);
+    } catch (error) {
+      console.error('Failed to fetch header settings:', error);
+    }
+  };
+
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      await axios.put(`${API}/admin/header-settings`, settings);
+      toast.success('Header settings saved');
+    } catch (error) {
+      toast.error('Failed to save settings');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="bg-ash-grey/10 border border-ash-grey/20 p-6" data-testid="header-settings">
+      <h3 className="font-syne font-bold text-lg uppercase mb-6">Header Size & Appearance</h3>
+      
+      {/* Height Settings */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        <div>
+          <label className="block text-xs text-ash-grey uppercase mb-2">Header Height - Desktop (px)</label>
+          <div className="flex items-center gap-4">
+            <input 
+              type="range" 
+              min="50" 
+              max="120" 
+              value={settings.height_desktop}
+              onChange={(e) => setSettings({...settings, height_desktop: parseInt(e.target.value)})}
+              className="flex-1"
+            />
+            <input 
+              type="number" 
+              value={settings.height_desktop}
+              onChange={(e) => setSettings({...settings, height_desktop: parseInt(e.target.value) || 70})}
+              className="w-20 bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-sm text-center"
+            />
+          </div>
+        </div>
+        <div>
+          <label className="block text-xs text-ash-grey uppercase mb-2">Header Height - Mobile (px)</label>
+          <div className="flex items-center gap-4">
+            <input 
+              type="range" 
+              min="40" 
+              max="100" 
+              value={settings.height_mobile}
+              onChange={(e) => setSettings({...settings, height_mobile: parseInt(e.target.value)})}
+              className="flex-1"
+            />
+            <input 
+              type="number" 
+              value={settings.height_mobile}
+              onChange={(e) => setSettings({...settings, height_mobile: parseInt(e.target.value) || 60})}
+              className="w-20 bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-sm text-center"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Logo Size Settings */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        <div>
+          <label className="block text-xs text-ash-grey uppercase mb-2">Logo Max Height - Desktop (px)</label>
+          <div className="flex items-center gap-4">
+            <input 
+              type="range" 
+              min="20" 
+              max="80" 
+              value={settings.logo_max_height_desktop}
+              onChange={(e) => setSettings({...settings, logo_max_height_desktop: parseInt(e.target.value)})}
+              className="flex-1"
+            />
+            <input 
+              type="number" 
+              value={settings.logo_max_height_desktop}
+              onChange={(e) => setSettings({...settings, logo_max_height_desktop: parseInt(e.target.value) || 40})}
+              className="w-20 bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-sm text-center"
+            />
+          </div>
+        </div>
+        <div>
+          <label className="block text-xs text-ash-grey uppercase mb-2">Logo Max Height - Mobile (px)</label>
+          <div className="flex items-center gap-4">
+            <input 
+              type="range" 
+              min="16" 
+              max="60" 
+              value={settings.logo_max_height_mobile}
+              onChange={(e) => setSettings({...settings, logo_max_height_mobile: parseInt(e.target.value)})}
+              className="flex-1"
+            />
+            <input 
+              type="number" 
+              value={settings.logo_max_height_mobile}
+              onChange={(e) => setSettings({...settings, logo_max_height_mobile: parseInt(e.target.value) || 32})}
+              className="w-20 bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-sm text-center"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Padding Settings */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        <div>
+          <label className="block text-xs text-ash-grey uppercase mb-2">Horizontal Padding - Desktop (px)</label>
+          <div className="flex items-center gap-4">
+            <input 
+              type="range" 
+              min="16" 
+              max="64" 
+              value={settings.padding_x_desktop}
+              onChange={(e) => setSettings({...settings, padding_x_desktop: parseInt(e.target.value)})}
+              className="flex-1"
+            />
+            <input 
+              type="number" 
+              value={settings.padding_x_desktop}
+              onChange={(e) => setSettings({...settings, padding_x_desktop: parseInt(e.target.value) || 32})}
+              className="w-20 bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-sm text-center"
+            />
+          </div>
+        </div>
+        <div>
+          <label className="block text-xs text-ash-grey uppercase mb-2">Horizontal Padding - Mobile (px)</label>
+          <div className="flex items-center gap-4">
+            <input 
+              type="range" 
+              min="8" 
+              max="32" 
+              value={settings.padding_x_mobile}
+              onChange={(e) => setSettings({...settings, padding_x_mobile: parseInt(e.target.value)})}
+              className="flex-1"
+            />
+            <input 
+              type="number" 
+              value={settings.padding_x_mobile}
+              onChange={(e) => setSettings({...settings, padding_x_mobile: parseInt(e.target.value) || 16})}
+              className="w-20 bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-sm text-center"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Toggle Options */}
+      <div className="space-y-4 mb-6">
+        <label className="flex items-center gap-3 cursor-pointer">
+          <input 
+            type="checkbox" 
+            checked={settings.sticky}
+            onChange={(e) => setSettings({...settings, sticky: e.target.checked})}
+            className="w-5 h-5 accent-bone-white"
+          />
+          <span>Sticky Header (stays visible on scroll)</span>
+        </label>
+        <label className="flex items-center gap-3 cursor-pointer">
+          <input 
+            type="checkbox" 
+            checked={settings.transparent_on_home}
+            onChange={(e) => setSettings({...settings, transparent_on_home: e.target.checked})}
+            className="w-5 h-5 accent-bone-white"
+          />
+          <span>Transparent Header on Homepage</span>
+        </label>
+      </div>
+
+      {/* Color Settings */}
+      <div className="grid grid-cols-2 gap-4 mb-6">
+        <div>
+          <label className="block text-xs text-ash-grey uppercase mb-2">Background Color</label>
+          <div className="flex gap-2">
+            <input 
+              type="color" 
+              value={settings.background_color}
+              onChange={(e) => setSettings({...settings, background_color: e.target.value})}
+              className="w-10 h-10 cursor-pointer"
+            />
+            <input 
+              type="text" 
+              value={settings.background_color}
+              onChange={(e) => setSettings({...settings, background_color: e.target.value})}
+              className="flex-1 bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-sm font-mono"
+            />
+          </div>
+        </div>
+        <div>
+          <label className="block text-xs text-ash-grey uppercase mb-2">Text/Icon Color</label>
+          <div className="flex gap-2">
+            <input 
+              type="color" 
+              value={settings.text_color}
+              onChange={(e) => setSettings({...settings, text_color: e.target.value})}
+              className="w-10 h-10 cursor-pointer"
+            />
+            <input 
+              type="text" 
+              value={settings.text_color}
+              onChange={(e) => setSettings({...settings, text_color: e.target.value})}
+              className="flex-1 bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-sm font-mono"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Preview */}
+      <div className="mb-6">
+        <p className="text-xs text-ash-grey uppercase mb-2">Preview</p>
+        <div 
+          className="flex items-center justify-between"
+          style={{ 
+            height: `${settings.height_desktop}px`,
+            padding: `0 ${settings.padding_x_desktop}px`,
+            backgroundColor: settings.background_color,
+            color: settings.text_color
+          }}
+        >
+          <div 
+            className="bg-bone-white/20" 
+            style={{ height: `${settings.logo_max_height_desktop}px`, width: `${settings.logo_max_height_desktop * 2.5}px` }}
+          />
+          <div className="flex items-center gap-4">
+            <span className="text-sm">SHOP</span>
+            <span className="text-sm">ABOUT</span>
+            <div className="w-5 h-5 rounded-full bg-current opacity-50" />
+          </div>
+        </div>
+      </div>
+
+      <button 
+        onClick={handleSave}
+        disabled={loading}
+        className="bg-bone-white text-dheet-black px-6 py-3 text-sm font-bold uppercase hover:bg-sand-beige disabled:opacity-50 flex items-center gap-2"
+      >
+        <Save className="w-4 h-4" />
+        {loading ? 'Saving...' : 'Save Header Settings'}
+      </button>
+    </div>
+  );
+};
+
+export default { CopyrightSettings, AnnouncementSettings, GridSettings, ExpenseManagement, HeaderSettings };

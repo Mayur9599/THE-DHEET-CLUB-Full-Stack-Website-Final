@@ -2436,6 +2436,54 @@ async def get_public_grid_settings():
         }
     return settings
 
+# ============= Header Settings =============
+@api_router.get("/admin/header-settings")
+async def get_header_settings(admin: dict = Depends(get_admin_user)):
+    """Get header size settings"""
+    settings = await db.settings.find_one({"type": "header"}, {"_id": 0})
+    if not settings:
+        settings = {
+            "type": "header",
+            "height_desktop": 70,
+            "height_mobile": 60,
+            "logo_max_height_desktop": 40,
+            "logo_max_height_mobile": 32,
+            "padding_x_desktop": 32,
+            "padding_x_mobile": 16,
+            "sticky": True,
+            "transparent_on_home": False,
+            "background_color": "#0E0E0E",
+            "text_color": "#EDE9E2"
+        }
+    return settings
+
+@api_router.put("/admin/header-settings")
+async def update_header_settings(settings: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Update header settings"""
+    settings["type"] = "header"
+    await db.settings.update_one({"type": "header"}, {"$set": settings}, upsert=True)
+    await log_admin_activity(admin.get("email", "super_admin"), "header_updated", "Header settings updated")
+    return {"message": "Header settings updated"}
+
+@api_router.get("/header-settings")
+async def get_public_header_settings():
+    """Get header settings for frontend"""
+    settings = await db.settings.find_one({"type": "header"}, {"_id": 0, "type": 0})
+    if not settings:
+        return {
+            "height_desktop": 70,
+            "height_mobile": 60,
+            "logo_max_height_desktop": 40,
+            "logo_max_height_mobile": 32,
+            "padding_x_desktop": 32,
+            "padding_x_mobile": 16,
+            "sticky": True,
+            "transparent_on_home": False,
+            "background_color": "#0E0E0E",
+            "text_color": "#EDE9E2"
+        }
+    return settings
+
 # ============= Expense Management =============
 @api_router.get("/admin/expense-categories")
 async def get_expense_categories(admin: dict = Depends(get_admin_user)):

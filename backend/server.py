@@ -164,6 +164,7 @@ class ProductUpdate(BaseModel):
     name: Optional[str] = None
     collection: Optional[str] = None
     category: Optional[str] = None
+    categories: Optional[List[str]] = None  # Multiple categories support
     collections: Optional[List[str]] = None
     fit_type: Optional[str] = None
     price: Optional[int] = None
@@ -179,7 +180,7 @@ class ProductUpdate(BaseModel):
     stock: Optional[Dict[str, int]] = None
     low_stock_threshold: Optional[int] = None
     images: Optional[List[str]] = None
-    color_variants: Optional[List[Dict[str, Any]]] = None
+    color_variants: Optional[List[Dict[str, Any]]] = None  # Enhanced with stock per color/size
     featured: Optional[bool] = None
     bestseller: Optional[bool] = None
     limited: Optional[bool] = None

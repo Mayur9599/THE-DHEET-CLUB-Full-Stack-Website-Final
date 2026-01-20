@@ -89,44 +89,52 @@ const Header = () => {
   };
 
   return (
-    <header 
-      className={`${headerSettings.sticky ? 'fixed' : 'relative'} top-0 left-0 w-full z-50 border-b border-ash-grey/20`}
-      data-testid="header"
-      style={{ 
-        minHeight: 'auto',
-        backgroundColor: headerSettings.background_color || '#EDE9E2'
-      }}
-    >
-      <div 
-        className="max-w-[1400px] mx-auto"
-        style={{
-          paddingLeft: `${headerSettings.padding_x_mobile}px`,
-          paddingRight: `${headerSettings.padding_x_mobile}px`
+    <>
+      {/* Announcement Bar - Above Header */}
+      <div className={`${headerSettings.sticky ? 'fixed' : 'relative'} top-0 left-0 w-full z-[60]`}>
+        <AnnouncementBar onHeightChange={setAnnouncementHeight} />
+      </div>
+
+      {/* Main Header */}
+      <header 
+        className={`${headerSettings.sticky ? 'fixed' : 'relative'} left-0 w-full z-50 border-b border-ash-grey/20`}
+        data-testid="header"
+        style={{ 
+          minHeight: 'auto',
+          backgroundColor: headerSettings.background_color || '#EDE9E2',
+          top: headerSettings.sticky ? `${announcementHeight}px` : 0
         }}
       >
-        <style>{`
-          @media (min-width: 768px) {
-            [data-testid="header"] > div {
-              padding-left: ${headerSettings.padding_x_desktop}px !important;
-              padding-right: ${headerSettings.padding_x_desktop}px !important;
-            }
-            [data-testid="header-inner"] {
-              height: ${headerSettings.height_desktop}px !important;
-            }
-            [data-testid="header-logo-image"] {
-              max-height: ${headerSettings.logo_max_height_desktop}px !important;
-              width: auto !important;
-            }
-          }
-        `}</style>
         <div 
-          className="flex items-center justify-between"
-          data-testid="header-inner"
-          style={{ 
-            height: `${headerSettings.height_mobile}px`,
-            color: headerSettings.text_color || '#0E0E0E'
+          className="max-w-[1400px] mx-auto"
+          style={{
+            paddingLeft: `${headerSettings.padding_x_mobile}px`,
+            paddingRight: `${headerSettings.padding_x_mobile}px`
           }}
         >
+          <style>{`
+            @media (min-width: 768px) {
+              [data-testid="header"] > div {
+                padding-left: ${headerSettings.padding_x_desktop}px !important;
+                padding-right: ${headerSettings.padding_x_desktop}px !important;
+              }
+              [data-testid="header-inner"] {
+                height: ${headerSettings.height_desktop}px !important;
+              }
+              [data-testid="header-logo-image"] {
+                max-height: ${headerSettings.logo_max_height_desktop}px !important;
+                width: auto !important;
+              }
+            }
+          `}</style>
+          <div 
+            className="flex items-center justify-between"
+            data-testid="header-inner"
+            style={{ 
+              height: `${headerSettings.height_mobile}px`,
+              color: headerSettings.text_color || '#0E0E0E'
+            }}
+          >
           
           {/* Logo - Primary Brand Element */}
           <Link 

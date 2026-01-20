@@ -2453,7 +2453,9 @@ async def get_expense_categories(admin: dict = Depends(get_admin_user)):
             {"id": "exp_cat_7", "name": "Returns & Refunds", "description": "Return processing costs"},
             {"id": "exp_cat_8", "name": "Miscellaneous", "description": "Other expenses"}
         ]
-        await db.expense_categories.insert_many(defaults)
+        # Insert without modifying original list
+        for cat in defaults:
+            await db.expense_categories.insert_one({**cat})
         return defaults
     return categories
 

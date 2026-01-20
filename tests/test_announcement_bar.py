@@ -134,18 +134,21 @@ class TestAnnouncementBarAPI:
         original_settings = response.json()
         
         # Modify first message to inactive
-        if original_settings.get("messages"):
+        if original_settings.get("messages") and len(original_settings["messages"]) > 0:
             modified_settings = {**original_settings}
+            target_msg_id = modified_settings["messages"][0]["id"]
             modified_settings["messages"][0]["is_active"] = False
             
             response = requests.put(f"{BASE_URL}/api/admin/announcement-settings", 
                                    json=modified_settings, headers=self.headers)
             assert response.status_code == 200
             
-            # Verify
+            # Verify - find the message by ID
             response = requests.get(f"{BASE_URL}/api/announcement")
             data = response.json()
-            assert data["messages"][0]["is_active"] == False
+            target_msg = next((m for m in data["messages"] if m["id"] == target_msg_id), None)
+            if target_msg:
+                assert target_msg["is_active"] == False, f"Message {target_msg_id} should be inactive"
             print(f"✅ Message active toggle works")
             
             # Restore

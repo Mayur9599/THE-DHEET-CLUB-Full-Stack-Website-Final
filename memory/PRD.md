@@ -91,16 +91,18 @@ Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a men's s
 ---
 
 ## Key Files Updated (Jan 20, 2026)
-- `/app/backend/server.py` - Added expense, copyright, grid, header, announcement APIs
+- `/app/backend/server.py` - Added expense, copyright, grid, header, announcement APIs with size settings
 - `/app/frontend/src/pages/AdminPanel.js` - Added Expenses tab, integrated SettingsModules
-- `/app/frontend/src/components/admin/SettingsModules.js` - New: CopyrightSettings, GridSettings, HeaderSettings, AnnouncementSettings, ExpenseManagement components
-- `/app/frontend/src/components/Header.js` - Updated to use dynamic header settings
+- `/app/frontend/src/components/admin/SettingsModules.js` - CopyrightSettings, GridSettings, HeaderSettings, AnnouncementSettings (with size adjusters), ExpenseManagement components
+- `/app/frontend/src/components/Header.js` - Updated to use dynamic header settings and include AnnouncementBar
+- `/app/frontend/src/components/AnnouncementBar.js` - **NEW:** Public-facing announcement bar with dismiss, navigation, auto-scroll
 
 ---
 
 ## Testing Status
-- **Backend:** 25/25 tests passed (iteration 10)
+- **Backend:** 31/31 tests passed (iteration 10 + 11)
 - **Frontend:** All UI components verified working
+- **Test Files:** `/app/tests/test_announcement_bar.py`
 
 ---
 

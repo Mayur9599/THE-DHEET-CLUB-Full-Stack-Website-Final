@@ -1831,7 +1831,7 @@ const SettingsTab = ({ brandSettings, storeSettings, onSaveBrand, onSaveStore })
       
       {/* Section Tabs */}
       <div className="flex gap-4 border-b border-ash-grey/20 overflow-x-auto">
-        {['branding', 'brand', 'store', 'payment', 'contact', 'addresses', 'email', 'recovery'].map(section => (
+        {['branding', 'brand', 'store', 'payment', 'contact', 'addresses', 'email', 'recovery', 'copyright', 'grid', 'announcements'].map(section => (
           <button key={section} onClick={() => setActiveSection(section)} className={`pb-3 px-2 text-sm uppercase whitespace-nowrap ${activeSection === section ? 'text-bone-white border-b-2 border-bone-white' : 'text-ash-grey'}`}>
             {section === 'recovery' ? 'Cart Recovery' : section}
           </button>
@@ -1840,6 +1840,15 @@ const SettingsTab = ({ brandSettings, storeSettings, onSaveBrand, onSaveStore })
 
       {/* Branding Settings */}
       {activeSection === 'branding' && <BrandingTab />}
+
+      {/* Copyright Settings */}
+      {activeSection === 'copyright' && <CopyrightSettings />}
+
+      {/* Grid Settings */}
+      {activeSection === 'grid' && <GridSettings />}
+
+      {/* Announcement Settings */}
+      {activeSection === 'announcements' && <AnnouncementSettings />}
 
       {/* Brand Settings */}
       {activeSection === 'brand' && (

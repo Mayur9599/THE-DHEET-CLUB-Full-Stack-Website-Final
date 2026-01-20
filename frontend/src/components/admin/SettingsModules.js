@@ -341,12 +341,85 @@ export const AnnouncementSettings = () => {
             )}
           </div>
 
+          {/* Size Adjuster */}
+          <div className="border-t border-ash-grey/20 pt-6">
+            <h4 className="text-sm uppercase text-ash-grey mb-4">Size Settings</h4>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+              <div>
+                <label className="block text-xs text-ash-grey uppercase mb-2">Bar Height (px)</label>
+                <div className="flex items-center gap-3">
+                  <input 
+                    type="range" 
+                    min="30" 
+                    max="60" 
+                    value={settings.height || 40}
+                    onChange={(e) => setSettings({...settings, height: parseInt(e.target.value)})}
+                    className="flex-1"
+                  />
+                  <input 
+                    type="number" 
+                    value={settings.height || 40}
+                    onChange={(e) => setSettings({...settings, height: parseInt(e.target.value) || 40})}
+                    className="w-16 bg-ash-grey/10 border border-ash-grey/20 px-2 py-1 text-sm text-center"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs text-ash-grey uppercase mb-2">Font Size - Desktop (px)</label>
+                <div className="flex items-center gap-3">
+                  <input 
+                    type="range" 
+                    min="10" 
+                    max="18" 
+                    value={settings.font_size_desktop || 14}
+                    onChange={(e) => setSettings({...settings, font_size_desktop: parseInt(e.target.value)})}
+                    className="flex-1"
+                  />
+                  <input 
+                    type="number" 
+                    value={settings.font_size_desktop || 14}
+                    onChange={(e) => setSettings({...settings, font_size_desktop: parseInt(e.target.value) || 14})}
+                    className="w-16 bg-ash-grey/10 border border-ash-grey/20 px-2 py-1 text-sm text-center"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs text-ash-grey uppercase mb-2">Font Size - Mobile (px)</label>
+                <div className="flex items-center gap-3">
+                  <input 
+                    type="range" 
+                    min="8" 
+                    max="16" 
+                    value={settings.font_size_mobile || 12}
+                    onChange={(e) => setSettings({...settings, font_size_mobile: parseInt(e.target.value)})}
+                    className="flex-1"
+                  />
+                  <input 
+                    type="number" 
+                    value={settings.font_size_mobile || 12}
+                    onChange={(e) => setSettings({...settings, font_size_mobile: parseInt(e.target.value) || 12})}
+                    className="w-16 bg-ash-grey/10 border border-ash-grey/20 px-2 py-1 text-sm text-center"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* Preview */}
-          <div 
-            className="p-3 text-center text-sm"
-            style={{ backgroundColor: settings.background_color, color: settings.text_color }}
-          >
-            {settings.messages.filter(m => m.is_active).map(m => m.text).join(' • ') || 'No active messages'}
+          <div>
+            <p className="text-xs text-ash-grey uppercase mb-2">Preview</p>
+            <div 
+              className="text-center flex items-center justify-center"
+              style={{ 
+                backgroundColor: settings.background_color, 
+                color: settings.text_color,
+                minHeight: `${settings.height || 40}px`,
+                fontSize: `${settings.font_size_desktop || 14}px`
+              }}
+            >
+              {settings.messages.filter(m => m.is_active).map(m => m.text).join(' • ') || 'No active messages'}
+            </div>
           </div>
         </div>
       )}

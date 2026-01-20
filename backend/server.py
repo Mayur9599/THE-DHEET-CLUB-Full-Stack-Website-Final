@@ -2286,6 +2286,296 @@ async def get_hero_content():
     settings["categories"] = categories
     return settings
 
+# ============= Copyright Settings =============
+@api_router.get("/admin/copyright-settings")
+async def get_copyright_settings(admin: dict = Depends(get_admin_user)):
+    """Get copyright settings"""
+    settings = await db.settings.find_one({"type": "copyright"}, {"_id": 0})
+    if not settings:
+        settings = {
+            "type": "copyright",
+            "enabled": True,
+            "year_mode": "auto",  # auto or manual
+            "manual_year": 2026,
+            "brand_name": "THE DHEET CLUB",
+            "custom_text": "",  # Optional custom format
+            "show_all_rights": True
+        }
+    return settings
+
+@api_router.put("/admin/copyright-settings")
+async def update_copyright_settings(settings: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Update copyright settings"""
+    settings["type"] = "copyright"
+    await db.settings.update_one({"type": "copyright"}, {"$set": settings}, upsert=True)
+    await log_admin_activity(admin.get("email", "super_admin"), "copyright_updated", "Copyright settings updated")
+    return {"message": "Copyright settings updated"}
+
+@api_router.get("/copyright")
+async def get_copyright():
+    """Get copyright text for frontend"""
+    settings = await db.settings.find_one({"type": "copyright"}, {"_id": 0, "type": 0})
+    if not settings:
+        settings = {
+            "enabled": True,
+            "year_mode": "auto",
+            "manual_year": 2026,
+            "brand_name": "THE DHEET CLUB",
+            "custom_text": "",
+            "show_all_rights": True
+        }
+    
+    if not settings.get("enabled", True):
+        return {"text": "", "enabled": False}
+    
+    # Determine year
+    if settings.get("year_mode") == "manual":
+        year = settings.get("manual_year", 2026)
+    else:
+        year = datetime.now(timezone.utc).year
+    
+    # Build copyright text
+    brand = settings.get("brand_name", "THE DHEET CLUB")
+    
+    if settings.get("custom_text"):
+        text = settings["custom_text"].replace("{year}", str(year)).replace("{brand}", brand)
+    else:
+        text = f"© {year} {brand}"
+        if settings.get("show_all_rights", True):
+            text += ". All rights reserved."
+    
+    return {"text": text, "enabled": True, "year": year, "brand": brand}
+
+# ============= Announcement Bar Settings =============
+@api_router.get("/admin/announcement-settings")
+async def get_announcement_settings(admin: dict = Depends(get_admin_user)):
+    """Get announcement bar settings"""
+    settings = await db.settings.find_one({"type": "announcement"}, {"_id": 0})
+    if not settings:
+        settings = {
+            "type": "announcement",
+            "enabled": False,
+            "messages": [
+                {"id": "ann_1", "text": "Free Shipping on orders above ₹999", "link": "", "is_active": True}
+            ],
+            "background_color": "#0E0E0E",
+            "text_color": "#EDE9E2",
+            "auto_scroll": True,
+            "scroll_speed": 5,
+            "show_on_pages": ["all"]  # all, home, shop, product
+        }
+    return settings
+
+@api_router.put("/admin/announcement-settings")
+async def update_announcement_settings(settings: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Update announcement bar settings"""
+    settings["type"] = "announcement"
+    await db.settings.update_one({"type": "announcement"}, {"$set": settings}, upsert=True)
+    await log_admin_activity(admin.get("email", "super_admin"), "announcement_updated", "Announcement bar updated")
+    return {"message": "Announcement settings updated"}
+
+@api_router.get("/announcement")
+async def get_announcement():
+    """Get active announcement for frontend"""
+    settings = await db.settings.find_one({"type": "announcement"}, {"_id": 0, "type": 0})
+    if not settings or not settings.get("enabled", False):
+        return {"enabled": False, "messages": []}
+    
+    active_messages = [m for m in settings.get("messages", []) if m.get("is_active", True)]
+    return {
+        "enabled": True,
+        "messages": active_messages,
+        "background_color": settings.get("background_color", "#0E0E0E"),
+        "text_color": settings.get("text_color", "#EDE9E2"),
+        "auto_scroll": settings.get("auto_scroll", True),
+        "scroll_speed": settings.get("scroll_speed", 5)
+    }
+
+# ============= Grid Preset Settings =============
+@api_router.get("/admin/grid-settings")
+async def get_grid_settings(admin: dict = Depends(get_admin_user)):
+    """Get grid preset settings"""
+    settings = await db.settings.find_one({"type": "grid"}, {"_id": 0})
+    if not settings:
+        settings = {
+            "type": "grid",
+            "presets": {
+                "compact": {"columns_desktop": 4, "columns_tablet": 3, "columns_mobile": 2, "gap": 12, "image_ratio": "3:4"},
+                "balanced": {"columns_desktop": 3, "columns_tablet": 2, "columns_mobile": 2, "gap": 16, "image_ratio": "4:5"},
+                "spacious": {"columns_desktop": 2, "columns_tablet": 2, "columns_mobile": 1, "gap": 24, "image_ratio": "1:1"},
+                "gallery": {"columns_desktop": 4, "columns_tablet": 3, "columns_mobile": 2, "gap": 8, "image_ratio": "1:1"}
+            },
+            "active_preset_desktop": "balanced",
+            "active_preset_tablet": "balanced",
+            "active_preset_mobile": "compact"
+        }
+    return settings
+
+@api_router.put("/admin/grid-settings")
+async def update_grid_settings(settings: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Update grid settings"""
+    settings["type"] = "grid"
+    await db.settings.update_one({"type": "grid"}, {"$set": settings}, upsert=True)
+    await log_admin_activity(admin.get("email", "super_admin"), "grid_updated", "Grid settings updated")
+    return {"message": "Grid settings updated"}
+
+@api_router.get("/grid-settings")
+async def get_public_grid_settings():
+    """Get grid settings for frontend"""
+    settings = await db.settings.find_one({"type": "grid"}, {"_id": 0, "type": 0})
+    if not settings:
+        return {
+            "presets": {
+                "compact": {"columns_desktop": 4, "columns_tablet": 3, "columns_mobile": 2, "gap": 12, "image_ratio": "3:4"},
+                "balanced": {"columns_desktop": 3, "columns_tablet": 2, "columns_mobile": 2, "gap": 16, "image_ratio": "4:5"},
+                "spacious": {"columns_desktop": 2, "columns_tablet": 2, "columns_mobile": 1, "gap": 24, "image_ratio": "1:1"}
+            },
+            "active_preset_desktop": "balanced",
+            "active_preset_tablet": "balanced",
+            "active_preset_mobile": "compact"
+        }
+    return settings
+
+# ============= Expense Management =============
+@api_router.get("/admin/expense-categories")
+async def get_expense_categories(admin: dict = Depends(get_admin_user)):
+    """Get expense categories"""
+    categories = await db.expense_categories.find({}, {"_id": 0}).to_list(100)
+    if not categories:
+        # Default categories
+        defaults = [
+            {"id": "exp_cat_1", "name": "Inventory/Stock Purchase", "description": "Product purchasing costs"},
+            {"id": "exp_cat_2", "name": "Shipping & Logistics", "description": "Delivery partner costs"},
+            {"id": "exp_cat_3", "name": "Marketing & Ads", "description": "Advertising spend"},
+            {"id": "exp_cat_4", "name": "Platform Fees", "description": "Payment gateway, hosting fees"},
+            {"id": "exp_cat_5", "name": "Salaries & Wages", "description": "Employee costs"},
+            {"id": "exp_cat_6", "name": "Rent & Utilities", "description": "Office/warehouse costs"},
+            {"id": "exp_cat_7", "name": "Returns & Refunds", "description": "Return processing costs"},
+            {"id": "exp_cat_8", "name": "Miscellaneous", "description": "Other expenses"}
+        ]
+        await db.expense_categories.insert_many(defaults)
+        return defaults
+    return categories
+
+@api_router.post("/admin/expense-categories")
+async def create_expense_category(data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Create expense category"""
+    category = {
+        "id": f"exp_cat_{uuid.uuid4().hex[:8]}",
+        "name": data.get("name", ""),
+        "description": data.get("description", ""),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.expense_categories.insert_one(category)
+    await log_admin_activity(admin.get("email", "super_admin"), "expense_category_created", f"Created: {category['name']}")
+    return category
+
+@api_router.put("/admin/expense-categories/{cat_id}")
+async def update_expense_category(cat_id: str, data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Update expense category"""
+    await db.expense_categories.update_one({"id": cat_id}, {"$set": {"name": data.get("name"), "description": data.get("description")}})
+    return {"message": "Category updated"}
+
+@api_router.delete("/admin/expense-categories/{cat_id}")
+async def delete_expense_category(cat_id: str, admin: dict = Depends(get_admin_user)):
+    """Delete expense category"""
+    await db.expense_categories.delete_one({"id": cat_id})
+    await db.expenses.delete_many({"category_id": cat_id})
+    return {"message": "Category deleted"}
+
+@api_router.get("/admin/expenses")
+async def get_expenses(admin: dict = Depends(get_admin_user), month: int = None, year: int = None):
+    """Get expenses"""
+    query = {}
+    if month and year:
+        query["month"] = month
+        query["year"] = year
+    expenses = await db.expenses.find(query, {"_id": 0}).sort([("year", -1), ("month", -1)]).to_list(500)
+    return expenses
+
+@api_router.post("/admin/expenses")
+async def create_expense(data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Create expense entry"""
+    expense = {
+        "id": f"exp_{uuid.uuid4().hex[:8]}",
+        "category_id": data.get("category_id"),
+        "category_name": data.get("category_name", ""),
+        "amount": float(data.get("amount", 0)),
+        "month": data.get("month"),
+        "year": data.get("year"),
+        "notes": data.get("notes", ""),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.expenses.insert_one(expense)
+    await log_admin_activity(admin.get("email", "super_admin"), "expense_created", f"₹{expense['amount']} in {expense['category_name']}")
+    return expense
+
+@api_router.put("/admin/expenses/{exp_id}")
+async def update_expense(exp_id: str, data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Update expense"""
+    await db.expenses.update_one({"id": exp_id}, {"$set": {
+        "amount": float(data.get("amount", 0)),
+        "notes": data.get("notes", "")
+    }})
+    return {"message": "Expense updated"}
+
+@api_router.delete("/admin/expenses/{exp_id}")
+async def delete_expense(exp_id: str, admin: dict = Depends(get_admin_user)):
+    """Delete expense"""
+    await db.expenses.delete_one({"id": exp_id})
+    return {"message": "Expense deleted"}
+
+@api_router.get("/admin/profit-loss")
+async def get_profit_loss(admin: dict = Depends(get_admin_user), month: int = None, year: int = None):
+    """Get profit/loss summary"""
+    now = datetime.now(timezone.utc)
+    target_month = month or now.month
+    target_year = year or now.year
+    
+    # Get orders for the month
+    start_date = f"{target_year}-{target_month:02d}-01"
+    if target_month == 12:
+        end_date = f"{target_year + 1}-01-01"
+    else:
+        end_date = f"{target_year}-{target_month + 1:02d}-01"
+    
+    orders = await db.orders.find({
+        "created_at": {"$gte": start_date, "$lt": end_date},
+        "status": {"$in": ["confirmed", "shipped", "delivered"]}
+    }, {"_id": 0}).to_list(1000)
+    
+    gross_revenue = sum(o.get("total_amount", 0) for o in orders)
+    total_orders = len(orders)
+    
+    # Calculate GST (assuming 18% included in price)
+    gst_collected = sum((o.get("total_amount", 0) * 18) / 118 for o in orders)
+    
+    # Get expenses for the month
+    expenses = await db.expenses.find({"month": target_month, "year": target_year}, {"_id": 0}).to_list(500)
+    total_expenses = sum(e.get("amount", 0) for e in expenses)
+    
+    # Calculate by category
+    expense_by_category = {}
+    for e in expenses:
+        cat = e.get("category_name", "Other")
+        expense_by_category[cat] = expense_by_category.get(cat, 0) + e.get("amount", 0)
+    
+    net_revenue = gross_revenue - gst_collected
+    net_profit = net_revenue - total_expenses
+    
+    return {
+        "month": target_month,
+        "year": target_year,
+        "gross_revenue": round(gross_revenue, 2),
+        "gst_collected": round(gst_collected, 2),
+        "net_revenue": round(net_revenue, 2),
+        "total_expenses": round(total_expenses, 2),
+        "expense_by_category": expense_by_category,
+        "net_profit": round(net_profit, 2),
+        "total_orders": total_orders,
+        "is_profit": net_profit >= 0
+    }
+
 # ============= Logo & Favicon Settings (Separate) =============
 @api_router.get("/admin/logo-settings")
 async def get_logo_settings(admin: dict = Depends(get_admin_user)):

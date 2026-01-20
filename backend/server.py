@@ -2362,6 +2362,9 @@ async def get_announcement_settings(admin: dict = Depends(get_admin_user)):
             "text_color": "#EDE9E2",
             "auto_scroll": True,
             "scroll_speed": 5,
+            "height": 40,
+            "font_size_desktop": 14,
+            "font_size_mobile": 12,
             "show_on_pages": ["all"]  # all, home, shop, product
         }
     return settings
@@ -2388,7 +2391,10 @@ async def get_announcement():
         "background_color": settings.get("background_color", "#0E0E0E"),
         "text_color": settings.get("text_color", "#EDE9E2"),
         "auto_scroll": settings.get("auto_scroll", True),
-        "scroll_speed": settings.get("scroll_speed", 5)
+        "scroll_speed": settings.get("scroll_speed", 5),
+        "height": settings.get("height", 40),
+        "font_size_desktop": settings.get("font_size_desktop", 14),
+        "font_size_mobile": settings.get("font_size_mobile", 12)
     }
 
 # ============= Grid Preset Settings =============

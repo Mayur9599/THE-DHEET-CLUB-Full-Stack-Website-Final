@@ -759,7 +759,7 @@ const AdminPanel = () => {
 
       {/* Modals */}
       {showAddProduct && (
-        <AddProductModal
+        <EnhancedProductModal
           product={newProduct}
           setProduct={setNewProduct}
           categories={categories}
@@ -768,6 +768,7 @@ const AdminPanel = () => {
           onClose={() => { setShowAddProduct(false); resetNewProduct(); }}
           onImageUpload={handleImageUpload}
           uploadingImage={uploadingImage}
+          isEdit={false}
         />
       )}
 

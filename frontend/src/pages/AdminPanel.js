@@ -996,7 +996,7 @@ const StatCard = ({ icon: Icon, label, value, alert, alertType = 'error', sub, h
 );
 
 // ============= Products Tab =============
-const ProductsTab = ({ products, categories, sizes, productSearch, setProductSearch, productFilter, setProductFilter, fetchProducts, onAdd, onUpdate, onDelete, onDuplicate, onImageUpload, uploadingImage, onManageCategories, onManageSizes }) => {
+const ProductsTab = ({ products, categories, sizes, productSearch, setProductSearch, productFilter, setProductFilter, fetchProducts, onAdd, onUpdate, onDelete, onDuplicate, onImageUpload, uploadingImage, onManageCategories, onManageSizes, onOpenColorManager }) => {
   return (
     <div className="space-y-6" data-testid="products-tab">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

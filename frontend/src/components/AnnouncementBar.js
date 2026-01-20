@@ -22,10 +22,10 @@ const AnnouncementBar = ({ onHeightChange }) => {
       if (!settings?.enabled || dismissed || !activeMessages.length) {
         onHeightChange(0);
       } else {
-        onHeightChange(40); // Default announcement bar height
+        onHeightChange(settings.height || 40);
       }
     }
-  }, [settings, dismissed, onHeightChange]);
+  }, [settings, dismissed, onHeightChange, activeMessages.length]);
 
   useEffect(() => {
     // Auto-scroll messages

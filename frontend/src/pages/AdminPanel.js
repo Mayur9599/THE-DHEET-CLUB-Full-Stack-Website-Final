@@ -497,6 +497,28 @@ const AdminPanel = () => {
     }
   };
 
+  // Keyboard shortcut for global search - must be before any returns
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // Listen for admin navigation events from global search
+  useEffect(() => {
+    const handleAdminNavigate = (e) => {
+      const { tab, section } = e.detail;
+      if (tab) setActiveTab(tab);
+    };
+    window.addEventListener('adminNavigate', handleAdminNavigate);
+    return () => window.removeEventListener('adminNavigate', handleAdminNavigate);
+  }, []);
+
   // Login Screen
   if (!isAuthenticated) {
     return (

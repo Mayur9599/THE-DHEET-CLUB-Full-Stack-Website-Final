@@ -44,8 +44,10 @@ JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 24 * 30
 ADMIN_SESSION_TIMEOUT_MINUTES = 60  # Auto-logout after 60 mins inactivity
 
-# Admin Config
-ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'Mayuronkarstore@9')
+# Admin Config - ADMIN_PASSWORD must be set in .env
+ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD')
+if not ADMIN_PASSWORD:
+    raise ValueError("ADMIN_PASSWORD environment variable must be set")
 
 # ============= SECURITY: Rate Limiting =============
 class RateLimiter:

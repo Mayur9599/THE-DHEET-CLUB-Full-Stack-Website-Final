@@ -135,50 +135,104 @@ Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a men's s
 2. Products - Product management (with Category Management)
 3. Orders - Order management
 4. Returns - Returns processing
-5. Coupons - Discount codes
+5. Coupons - Discount codes + QR Campaigns
 6. Delivery - Delivery partners
 7. Expenses - Expense Management & P/L
-8. **GST & Accounting** - Invoicing, GSTR, Bank Reconciliation (NEW)
-9. Homepage - Homepage CMS
-10. CMS - Content management
-11. Branding - Logo, Favicon, Colors
-12. Typography - Font control
-13. Security - Password, Admin Users, Activity Logs
-14. Settings - Store settings, Announcements, etc.
+8. **GST & Accounting** - Invoicing, GSTR, Bank Reconciliation
+9. **Marketing** - Visual Banner Builder (NEW)
+10. Homepage - Homepage CMS
+11. CMS - Content management
+12. Branding - Logo, Favicon, Colors
+13. Typography - Font control
+14. Security - Password, Admin Users, Activity Logs
+15. Settings - Store settings, Announcements, etc.
 
 ---
 
-## Pending Tasks (P0)
+## ✅ Phase 10: Visual Banner Builder & QR Campaigns (Jan 21, 2026)
 
-### Visual Banner Builder
-- Form-based positioning with live preview
-- Container controls (height, width, units: px/% /vh/vw)
-- Text & CTA positioning (X, Y, Z axes)
-- 9-point anchor selector
-- Device-wise layouts (Desktop/Tablet/Mobile)
+### Visual Banner Builder (P0 - COMPLETE)
+- **Marketing Tab**: Dedicated admin section for banner management
+- **Form-based Editor** with side-by-side live preview
+- **Container Controls**:
+  - Height, Width, Min/Max Height settings
+  - Units: px, %, vh, vw, auto
+  - Background color picker
+  - Device-specific layouts (Desktop/Tablet/Mobile)
+- **Media System**:
+  - Direct image/video upload via `/api/admin/banner-media/upload`
+  - Image/Video toggle
+  - Object-fit and focal point controls
+  - Lazy load option
+  - Video: autoplay (muted), loop, poster support
+- **Text Elements**:
+  - Heading & Subheading with 9-point anchor selector
+  - X/Y offset controls for precise positioning
+  - Font family, size, weight, color per device
+  - Text transform (uppercase, lowercase, capitalize)
+- **Smart CTA System**:
+  - CTA Types: None, Collection, Product (Bestselling/Latest), Custom Page, External URL
+  - Auto-generated internal URLs
+  - Button text, colors, hover states
+  - Device-specific visibility
+- **APIs**:
+  - `GET/POST /api/admin/banners` - Banner CRUD
+  - `PUT /api/admin/banners/{id}` - Update banner
+  - `DELETE /api/admin/banners/{id}` - Delete banner
+  - `POST /api/admin/banner-media/upload` - Media upload
+  - `GET /api/banners` - Public active banners
 
-### Direct Media Upload System
-- Admin uploads images/videos directly
-- Device-wise media support
-- Auto storage, rename, validation
-- Media controls: object-fit, focal point, lazy load
-- Video: autoplay (muted), loop, poster
+### QR Discount Coupon System (P1 - COMPLETE)
+- **QR Campaigns Tab**: Under Coupons > QR Campaigns
+- **Campaign Management**:
+  - Create campaigns with discount type (% or flat)
+  - Max discount cap, min cart value
+  - Validity dates (from/until)
+  - Auto-generate N unique codes
+  - Custom code prefix (e.g., SUM123456)
+- **Security Options**:
+  - Single use: Each code usable once
+  - Lock to first scanner: Prevents sharing
+  - One per customer: One redemption per customer per campaign
+  - Registration required: Must be logged in
+- **Code Management**:
+  - View all codes with status (Available/Locked/Redeemed)
+  - Filter by status
+  - Generate QR image for each code
+  - Download all codes as CSV
+  - Track locked-to email and redemption time
+- **Public Redemption APIs**:
+  - `POST /api/qr-code/scan` - Validate and lock code
+  - `POST /api/qr-code/redeem` - Apply discount at checkout
+- **Admin APIs**:
+  - `GET/POST /api/admin/qr-campaigns` - Campaign CRUD
+  - `GET /api/admin/qr-campaigns/{id}` - Campaign with codes
+  - `DELETE /api/admin/qr-campaigns/{id}` - Delete campaign
+  - `GET /api/admin/qr-campaigns/{id}/qr-image/{code_id}` - QR image
+  - `GET /api/admin/qr-campaigns/{id}/download-all` - CSV export
 
-### Smart CTA System
-- CTA types: Collection, Product, Custom page, External, None
-- Auto-generate internal URLs
-- Device-wise visibility
+### GST Accounting Enhancements (Complete)
+- **Purchase Invoices**: Full UI with supplier GSTIN, ITC tracking
+- **Credit Notes**: Complete with GST reversal display
+- **GSTR Reports**: GSTR-1 & GSTR-3B with period selectors
+- **Bank Reconciliation**: Statement upload, transaction status
 
-### QR Discount Coupon System
-- QR campaign management
-- Customer-locked, single-use coupons
-- Secure QR URLs: /qr-reward/{token}
-- Bulk QR export (PNG/PDF)
-- Usage tracking
+---
 
-### Centralized Branding
-- Consolidate to single Branding page
-- Remove duplicate APIs/DB fields
+## Pending Tasks
+
+### Dynamic Typography Integration (P1)
+- Connect Typography Panel settings to frontend components
+- Apply CSS variables or context-based font styling
+- Currently: TypographyPanel complete, frontend not consuming settings
+
+### Backend Refactoring (P1)
+- Break down 4700+ line `server.py` into modular routers
+- Directory structure exists: `/app/backend/routers/`
+- Router modules need logic migration
+
+### Deployment (P2)
+- Final deployment after feature completion
 
 ---
 
@@ -188,6 +242,7 @@ Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a men's s
 ---
 
 ## Testing Status
-- Backend: 117/117 tests passed (iterations 10-15)
+- Backend: 23/23 tests passed (iteration 17) for QR Campaigns & GST
+- Visual Banner Builder: 9/9 backend tests passed (iteration 16)
 - Frontend: All UI components verified
-- Test Reports: `/app/test_reports/iteration_15.json`
+- Test Reports: `/app/test_reports/iteration_17.json`

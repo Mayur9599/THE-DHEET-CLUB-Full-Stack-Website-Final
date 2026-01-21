@@ -3851,12 +3851,142 @@ async def restore_homepage_version(version_id: str, admin: dict = Depends(get_ad
 
 @api_router.get("/homepage")
 async def get_public_homepage():
-    """Get homepage sections for public frontend"""
+    """Get homepage sections for public frontend - supports both old and new format"""
+    # Check for new Homepage Manager sections first
+    new_sections = await db.homepage_manager_sections.find({"is_active": True}, {"_id": 0}).sort("priority", 1).to_list(100)
+    if new_sections:
+        return new_sections
+    
+    # Fallback to old format sections
     sections = await db.homepage_sections.find({"enabled": True}, {"_id": 0}).sort("order", 1).to_list(100)
     if not sections:
-        # Return defaults for first-time setup
         return get_default_homepage_sections()
     return sections
+
+# ============= NEW Homepage Manager APIs (Single Source of Truth) =============
+@api_router.get("/homepage/sections")
+async def get_homepage_manager_sections():
+    """Get all homepage sections for frontend - NEW FORMAT from Homepage Manager"""
+    sections = await db.homepage_manager_sections.find({"is_active": True}, {"_id": 0}).sort("priority", 1).to_list(100)
+    return sections
+
+@api_router.get("/admin/homepage/sections")
+async def admin_get_homepage_manager_sections(admin: dict = Depends(get_admin_user)):
+    """Get all homepage sections for admin including inactive"""
+    sections = await db.homepage_manager_sections.find({}, {"_id": 0}).sort("priority", 1).to_list(100)
+    return sections
+
+@api_router.put("/admin/homepage/sections")
+async def admin_update_all_homepage_sections(data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Save all homepage sections at once (bulk save from Homepage Manager)"""
+    sections = data.get("sections", [])
+    
+    # Clear existing and insert all new
+    await db.homepage_manager_sections.delete_many({})
+    
+    for idx, section in enumerate(sections):
+        section["priority"] = idx
+        section["updated_at"] = datetime.now(timezone.utc).isoformat()
+        await db.homepage_manager_sections.insert_one({**section})
+    
+    await log_admin_activity(admin.get("email", "super_admin"), "homepage_sections_updated", f"Updated {len(sections)} sections")
+    return {"message": f"Saved {len(sections)} sections"}
+
+@api_router.post("/admin/homepage/section")
+async def admin_create_homepage_section(data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Create a single new homepage section"""
+    section_id = data.get("id") or f"section_{uuid.uuid4().hex[:12]}"
+    
+    # Get highest priority
+    highest = await db.homepage_manager_sections.find_one(sort=[("priority", -1)])
+    priority = (highest.get("priority", 0) + 1) if highest else 0
+    
+    data["id"] = section_id
+    data["priority"] = priority
+    data["created_at"] = datetime.now(timezone.utc).isoformat()
+    data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    
+    await db.homepage_manager_sections.insert_one({**data})
+    await log_admin_activity(admin.get("email", "super_admin"), "homepage_section_created", f"Created: {data.get('name', section_id)}")
+    
+    return {"message": "Section created", "section_id": section_id}
+
+@api_router.put("/admin/homepage/section/{section_id}")
+async def admin_update_single_section(section_id: str, data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Update a single homepage section"""
+    data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    await db.homepage_manager_sections.update_one({"id": section_id}, {"$set": data}, upsert=True)
+    await log_admin_activity(admin.get("email", "super_admin"), "homepage_section_updated", f"Updated: {section_id}")
+    return {"message": "Section updated"}
+
+@api_router.delete("/admin/homepage/section/{section_id}")
+async def admin_delete_homepage_section(section_id: str, admin: dict = Depends(get_admin_user)):
+    """Delete a homepage section"""
+    await db.homepage_manager_sections.delete_one({"id": section_id})
+    await log_admin_activity(admin.get("email", "super_admin"), "homepage_section_deleted", f"Deleted: {section_id}")
+    return {"message": "Section deleted"}
+
+@api_router.post("/admin/homepage/media/upload")
+async def upload_homepage_media(file: UploadFile = File(...), type: str = Form("image"), device: str = Form("desktop")):
+    """Upload media (image/video) for homepage sections"""
+    if not file:
+        raise HTTPException(status_code=400, detail="No file provided")
+    
+    # Validate file type
+    content_type = file.content_type or ""
+    is_video = content_type.startswith("video/") or file.filename.endswith(('.mp4', '.webm', '.mov'))
+    is_image = content_type.startswith("image/") or file.filename.endswith(('.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg'))
+    
+    if not is_video and not is_image:
+        raise HTTPException(status_code=400, detail="File must be an image or video")
+    
+    # Size limits
+    max_size = 50 * 1024 * 1024 if is_video else 10 * 1024 * 1024
+    contents = await file.read()
+    if len(contents) > max_size:
+        raise HTTPException(status_code=400, detail=f"File too large. Max: {50 if is_video else 10}MB")
+    
+    # Generate unique filename
+    ext = Path(file.filename).suffix.lower() if file.filename else ('.mp4' if is_video else '.jpg')
+    filename = f"homepage_{device}_{uuid.uuid4().hex[:12]}{ext}"
+    
+    # Save to uploads directory
+    upload_dir = ROOT_DIR / "uploads" / "homepage"
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    
+    file_path = upload_dir / filename
+    with open(file_path, "wb") as f:
+        f.write(contents)
+    
+    # Generate URL
+    url = f"{os.environ.get('REACT_APP_BACKEND_URL', '')}/api/uploads/homepage/{filename}"
+    
+    return {
+        "url": url,
+        "filename": filename,
+        "type": "video" if is_video else "image",
+        "size": len(contents),
+        "device": device
+    }
+
+@api_router.get("/uploads/homepage/{filename}")
+async def serve_homepage_media(filename: str):
+    """Serve uploaded homepage media files"""
+    from fastapi.responses import FileResponse
+    file_path = ROOT_DIR / "uploads" / "homepage" / filename
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="File not found")
+    
+    # Determine content type
+    ext = file_path.suffix.lower()
+    content_types = {
+        '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
+        '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml',
+        '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime'
+    }
+    content_type = content_types.get(ext, 'application/octet-stream')
+    
+    return FileResponse(file_path, media_type=content_type)
 
 # ============= Expense Management =============
 @api_router.get("/admin/expense-categories")

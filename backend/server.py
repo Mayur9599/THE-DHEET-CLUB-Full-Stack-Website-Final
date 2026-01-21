@@ -2441,6 +2441,341 @@ async def delete_coupon(coupon_id: str, admin: dict = Depends(get_admin_user)):
     await db.coupons.delete_one({"id": coupon_id})
     return {"message": "Coupon deleted"}
 
+# ============= QR Discount Coupon Campaigns =============
+import qrcode
+import io
+import base64
+
+@api_router.get("/admin/qr-campaigns")
+async def get_qr_campaigns(admin: dict = Depends(get_admin_user)):
+    """Get all QR coupon campaigns"""
+    campaigns = await db.qr_campaigns.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    
+    # Compute stats for each campaign
+    for campaign in campaigns:
+        codes = await db.qr_codes.find({"campaign_id": campaign["id"]}, {"_id": 0}).to_list(10000)
+        campaign["total_codes"] = len(codes)
+        campaign["redeemed_codes"] = len([c for c in codes if c.get("is_redeemed")])
+        campaign["locked_codes"] = len([c for c in codes if c.get("locked_to_customer")])
+    
+    return campaigns
+
+@api_router.post("/admin/qr-campaigns")
+async def create_qr_campaign(data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Create a new QR coupon campaign with auto-generated codes"""
+    import random
+    import string
+    
+    campaign_id = f"qrc_{str(uuid.uuid4())[:8]}"
+    num_codes = data.get("num_codes", 100)
+    
+    campaign = {
+        "id": campaign_id,
+        "name": data.get("name", "New Campaign"),
+        "description": data.get("description", ""),
+        "discount_type": data.get("discount_type", "percentage"),  # percentage or flat
+        "discount_value": data.get("discount_value", 10),
+        "max_discount_cap": data.get("max_discount_cap"),
+        "min_cart_value": data.get("min_cart_value", 0),
+        "valid_from": data.get("valid_from"),
+        "valid_until": data.get("valid_until"),
+        "one_per_customer": data.get("one_per_customer", True),
+        "single_use": data.get("single_use", True),  # Each QR code can only be used once
+        "lock_to_first_scanner": data.get("lock_to_first_scanner", True),  # Lock QR to first customer who scans
+        "require_registration": data.get("require_registration", True),  # Must be logged in to use
+        "is_active": data.get("is_active", True),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_by": admin.get("email", "admin")
+    }
+    
+    await db.qr_campaigns.insert_one({**campaign})
+    
+    # Generate QR codes
+    codes = []
+    code_prefix = data.get("code_prefix", "QR")
+    for i in range(num_codes):
+        code_id = f"qcd_{str(uuid.uuid4())[:8]}"
+        code_value = f"{code_prefix}{random.randint(100000, 999999)}"
+        
+        qr_code = {
+            "id": code_id,
+            "campaign_id": campaign_id,
+            "code": code_value,
+            "is_redeemed": False,
+            "locked_to_customer": None,
+            "locked_to_email": None,
+            "locked_at": None,
+            "redeemed_at": None,
+            "redeemed_order_id": None,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        codes.append(qr_code)
+    
+    if codes:
+        await db.qr_codes.insert_many([{**c} for c in codes])
+    
+    await log_admin_activity(admin.get("email", "admin"), "qr_campaign_created", f"Created QR campaign '{campaign['name']}' with {num_codes} codes")
+    
+    return {"message": "Campaign created", "campaign": campaign, "codes_generated": num_codes}
+
+@api_router.get("/admin/qr-campaigns/{campaign_id}")
+async def get_qr_campaign(campaign_id: str, admin: dict = Depends(get_admin_user)):
+    """Get campaign details with all codes"""
+    campaign = await db.qr_campaigns.find_one({"id": campaign_id}, {"_id": 0})
+    if not campaign:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+    
+    codes = await db.qr_codes.find({"campaign_id": campaign_id}, {"_id": 0}).to_list(10000)
+    campaign["codes"] = codes
+    campaign["total_codes"] = len(codes)
+    campaign["redeemed_codes"] = len([c for c in codes if c.get("is_redeemed")])
+    campaign["locked_codes"] = len([c for c in codes if c.get("locked_to_customer")])
+    
+    return campaign
+
+@api_router.put("/admin/qr-campaigns/{campaign_id}")
+async def update_qr_campaign(campaign_id: str, data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Update campaign settings"""
+    data.pop("id", None)
+    data.pop("codes", None)
+    data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    
+    await db.qr_campaigns.update_one({"id": campaign_id}, {"$set": data})
+    updated = await db.qr_campaigns.find_one({"id": campaign_id}, {"_id": 0})
+    return {"message": "Campaign updated", "campaign": updated}
+
+@api_router.delete("/admin/qr-campaigns/{campaign_id}")
+async def delete_qr_campaign(campaign_id: str, admin: dict = Depends(get_admin_user)):
+    """Delete campaign and all its codes"""
+    await db.qr_codes.delete_many({"campaign_id": campaign_id})
+    await db.qr_campaigns.delete_one({"id": campaign_id})
+    return {"message": "Campaign and all codes deleted"}
+
+@api_router.post("/admin/qr-campaigns/{campaign_id}/generate-more")
+async def generate_more_codes(campaign_id: str, data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Generate additional codes for a campaign"""
+    import random
+    
+    campaign = await db.qr_campaigns.find_one({"id": campaign_id}, {"_id": 0})
+    if not campaign:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+    
+    num_codes = data.get("num_codes", 50)
+    code_prefix = data.get("code_prefix", "QR")
+    
+    codes = []
+    for i in range(num_codes):
+        code_id = f"qcd_{str(uuid.uuid4())[:8]}"
+        code_value = f"{code_prefix}{random.randint(100000, 999999)}"
+        
+        qr_code = {
+            "id": code_id,
+            "campaign_id": campaign_id,
+            "code": code_value,
+            "is_redeemed": False,
+            "locked_to_customer": None,
+            "locked_to_email": None,
+            "locked_at": None,
+            "redeemed_at": None,
+            "redeemed_order_id": None,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        codes.append(qr_code)
+    
+    if codes:
+        await db.qr_codes.insert_many([{**c} for c in codes])
+    
+    return {"message": f"{num_codes} codes generated", "codes_generated": num_codes}
+
+@api_router.get("/admin/qr-campaigns/{campaign_id}/qr-image/{code_id}")
+async def get_qr_code_image(campaign_id: str, code_id: str, admin: dict = Depends(get_admin_user)):
+    """Generate QR code image for a specific code"""
+    code = await db.qr_codes.find_one({"id": code_id, "campaign_id": campaign_id}, {"_id": 0})
+    if not code:
+        raise HTTPException(status_code=404, detail="Code not found")
+    
+    # Generate QR code URL - this should point to your frontend
+    # Frontend URL will handle the redemption flow
+    base_url = os.environ.get("FRONTEND_URL", "https://your-store.com")
+    qr_url = f"{base_url}/redeem-qr?code={code['code']}"
+    
+    # Generate QR image
+    qr = qrcode.QRCode(version=1, box_size=10, border=4)
+    qr.add_data(qr_url)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="black", back_color="white")
+    
+    # Convert to base64
+    buffer = io.BytesIO()
+    img.save(buffer, format="PNG")
+    img_base64 = base64.b64encode(buffer.getvalue()).decode()
+    
+    return {"qr_image": f"data:image/png;base64,{img_base64}", "code": code["code"], "url": qr_url}
+
+@api_router.get("/admin/qr-campaigns/{campaign_id}/download-all")
+async def download_all_qr_codes(campaign_id: str, admin: dict = Depends(get_admin_user)):
+    """Get all codes as CSV for printing/distribution"""
+    campaign = await db.qr_campaigns.find_one({"id": campaign_id}, {"_id": 0})
+    if not campaign:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+    
+    codes = await db.qr_codes.find({"campaign_id": campaign_id}, {"_id": 0}).to_list(10000)
+    base_url = os.environ.get("FRONTEND_URL", "https://your-store.com")
+    
+    csv_data = "Code,URL,Status,Locked To,Redeemed At\n"
+    for code in codes:
+        status = "Redeemed" if code.get("is_redeemed") else ("Locked" if code.get("locked_to_customer") else "Available")
+        locked_to = code.get("locked_to_email", "")
+        redeemed_at = code.get("redeemed_at", "")
+        url = f"{base_url}/redeem-qr?code={code['code']}"
+        csv_data += f"{code['code']},{url},{status},{locked_to},{redeemed_at}\n"
+    
+    return {"csv": csv_data, "campaign_name": campaign["name"], "total_codes": len(codes)}
+
+# Public QR Code Redemption APIs
+@api_router.post("/qr-code/scan")
+async def scan_qr_code(data: Dict[str, Any]):
+    """Scan/validate a QR code (locks it to customer if applicable)"""
+    code_value = data.get("code")
+    customer_id = data.get("customer_id")
+    customer_email = data.get("email")
+    
+    if not code_value:
+        raise HTTPException(status_code=400, detail="Code is required")
+    
+    # Find the code
+    qr_code = await db.qr_codes.find_one({"code": code_value}, {"_id": 0})
+    if not qr_code:
+        return {"valid": False, "message": "Invalid code"}
+    
+    # Get campaign
+    campaign = await db.qr_campaigns.find_one({"id": qr_code["campaign_id"]}, {"_id": 0})
+    if not campaign:
+        return {"valid": False, "message": "Campaign not found"}
+    
+    # Check if campaign is active
+    if not campaign.get("is_active"):
+        return {"valid": False, "message": "This campaign has ended"}
+    
+    # Check validity dates
+    now = datetime.now(timezone.utc)
+    if campaign.get("valid_from"):
+        valid_from = datetime.fromisoformat(campaign["valid_from"].replace("Z", "+00:00"))
+        if now < valid_from:
+            return {"valid": False, "message": "This campaign hasn't started yet"}
+    
+    if campaign.get("valid_until"):
+        valid_until = datetime.fromisoformat(campaign["valid_until"].replace("Z", "+00:00"))
+        if now > valid_until:
+            return {"valid": False, "message": "This code has expired"}
+    
+    # Check if already redeemed
+    if qr_code.get("is_redeemed"):
+        return {"valid": False, "message": "This code has already been used"}
+    
+    # Check if locked to another customer
+    if qr_code.get("locked_to_customer") and qr_code["locked_to_customer"] != customer_id:
+        return {"valid": False, "message": "This code is locked to another customer"}
+    
+    # Lock to customer if applicable
+    if campaign.get("lock_to_first_scanner") and not qr_code.get("locked_to_customer") and customer_id:
+        await db.qr_codes.update_one(
+            {"id": qr_code["id"]},
+            {"$set": {
+                "locked_to_customer": customer_id,
+                "locked_to_email": customer_email,
+                "locked_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+    
+    # Return discount info
+    discount_text = f"{campaign['discount_value']}%" if campaign["discount_type"] == "percentage" else f"₹{campaign['discount_value']}"
+    
+    return {
+        "valid": True,
+        "code": code_value,
+        "campaign_name": campaign["name"],
+        "discount_type": campaign["discount_type"],
+        "discount_value": campaign["discount_value"],
+        "max_discount_cap": campaign.get("max_discount_cap"),
+        "min_cart_value": campaign.get("min_cart_value", 0),
+        "discount_text": discount_text,
+        "message": f"You got {discount_text} off!",
+        "locked_to_you": qr_code.get("locked_to_customer") == customer_id or (campaign.get("lock_to_first_scanner") and customer_id)
+    }
+
+@api_router.post("/qr-code/redeem")
+async def redeem_qr_code(data: Dict[str, Any]):
+    """Redeem a QR code during checkout"""
+    code_value = data.get("code")
+    customer_id = data.get("customer_id")
+    order_id = data.get("order_id")
+    cart_total = data.get("cart_total", 0)
+    
+    if not code_value:
+        raise HTTPException(status_code=400, detail="Code is required")
+    
+    # Find the code
+    qr_code = await db.qr_codes.find_one({"code": code_value}, {"_id": 0})
+    if not qr_code:
+        return {"success": False, "message": "Invalid code"}
+    
+    # Get campaign
+    campaign = await db.qr_campaigns.find_one({"id": qr_code["campaign_id"]}, {"_id": 0})
+    if not campaign:
+        return {"success": False, "message": "Campaign not found"}
+    
+    # Validate all conditions
+    if not campaign.get("is_active"):
+        return {"success": False, "message": "This campaign has ended"}
+    
+    if qr_code.get("is_redeemed"):
+        return {"success": False, "message": "This code has already been used"}
+    
+    if qr_code.get("locked_to_customer") and qr_code["locked_to_customer"] != customer_id:
+        return {"success": False, "message": "This code is locked to another customer"}
+    
+    # Check minimum cart value
+    min_cart = campaign.get("min_cart_value", 0)
+    if cart_total < min_cart:
+        return {"success": False, "message": f"Minimum cart value of ₹{min_cart} required"}
+    
+    # Check one per customer
+    if campaign.get("one_per_customer") and customer_id:
+        existing = await db.qr_codes.find_one({
+            "campaign_id": campaign["id"],
+            "is_redeemed": True,
+            "locked_to_customer": customer_id
+        })
+        if existing:
+            return {"success": False, "message": "You have already used a code from this campaign"}
+    
+    # Calculate discount
+    if campaign["discount_type"] == "percentage":
+        discount = (cart_total * campaign["discount_value"]) / 100
+        if campaign.get("max_discount_cap"):
+            discount = min(discount, campaign["max_discount_cap"])
+    else:
+        discount = campaign["discount_value"]
+    
+    # Mark as redeemed
+    await db.qr_codes.update_one(
+        {"id": qr_code["id"]},
+        {"$set": {
+            "is_redeemed": True,
+            "redeemed_at": datetime.now(timezone.utc).isoformat(),
+            "redeemed_order_id": order_id,
+            "locked_to_customer": customer_id,
+            "discount_applied": discount
+        }}
+    )
+    
+    return {
+        "success": True,
+        "discount": discount,
+        "message": f"Discount of ₹{discount:.0f} applied!"
+    }
+
 # ============= Admin Delivery Partners =============
 @api_router.get("/admin/delivery-partners")
 async def get_delivery_partners(admin: dict = Depends(get_admin_user)):

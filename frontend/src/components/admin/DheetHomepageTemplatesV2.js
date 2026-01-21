@@ -19,21 +19,47 @@ import {
   Home, Upload, Save, RefreshCw, Eye, EyeOff, GripVertical, ChevronUp, ChevronDown,
   Image as ImageIcon, Video, Type, ShoppingBag, Star, FileText, Megaphone,
   Sparkles, Zap, BookOpen, Check, X, ExternalLink, Plus, Trash2, Play, Pause,
-  AlertTriangle, Info, Layers, Tag, Gift, Clock, Shield
+  AlertTriangle, Info, Layers, Tag, Gift, Clock, Shield, Link, FolderOpen, DollarSign, Package, Search
 } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-// Input sanitization for security
-const sanitizeInput = (value) => {
+// Input sanitization for security - ONLY sanitize on save, not during typing
+// This prevents issues with spacebar and punctuation while editing
+const sanitizeForSave = (value) => {
   if (typeof value !== 'string') return value;
   return value
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#x27;')
-    .trim();
+    .replace(/>/g, '&gt;');
 };
+
+// Decode sanitized content for display in editor
+const decodeForEdit = (value) => {
+  if (typeof value !== 'string') return value;
+  return value
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;/g, "'");
+};
+
+// ============= CTA LINK TYPES =============
+const CTA_LINK_TYPES = {
+  custom: { id: 'custom', label: 'Custom URL', icon: Link },
+  category: { id: 'category', label: 'Product Category', icon: FolderOpen },
+  price_range: { id: 'price_range', label: 'Price Range', icon: DollarSign },
+  products: { id: 'products', label: 'Selected Products', icon: Package }
+};
+
+// Pre-defined price ranges
+const PRICE_RANGES = [
+  { id: 'under_499', label: 'Under ₹499', min: 0, max: 499 },
+  { id: 'under_999', label: 'Under ₹999', min: 0, max: 999 },
+  { id: '999_1499', label: '₹999 - ₹1,499', min: 999, max: 1499 },
+  { id: '1499_1999', label: '₹1,499 - ₹1,999', min: 1499, max: 1999 },
+  { id: 'above_1999', label: 'Above ₹1,999', min: 1999, max: 99999 },
+  { id: 'custom', label: 'Custom Range', min: 0, max: 0 }
+];
 
 // ============= HOMEPAGE VARIANTS =============
 const HOMEPAGE_VARIANTS = {

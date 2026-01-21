@@ -1075,7 +1075,7 @@ const BannerEditor = ({ content, onChange }) => {
         <input
           type="text"
           value={content.headline || ''}
-          onChange={(e) => onChange({ ...content, headline: sanitizeInput(e.target.value) })}
+          onChange={(e) => onChange({ ...content, headline: e.target.value })}
           className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
         />
       </div>
@@ -1084,36 +1084,35 @@ const BannerEditor = ({ content, onChange }) => {
         <input
           type="text"
           value={content.subheadline || ''}
-          onChange={(e) => onChange({ ...content, subheadline: sanitizeInput(e.target.value) })}
+          onChange={(e) => onChange({ ...content, subheadline: e.target.value })}
           className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
         />
       </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="block text-xs text-ash-grey uppercase mb-2">CTA Text</label>
-          <input
-            type="text"
-            value={content.ctaText || ''}
-            onChange={(e) => onChange({ ...content, ctaText: sanitizeInput(e.target.value) })}
-            className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
-          />
-        </div>
-        <div>
-          <label className="block text-xs text-ash-grey uppercase mb-2">CTA Link</label>
-          <input
-            type="text"
-            value={content.ctaLink || ''}
-            onChange={(e) => onChange({ ...content, ctaLink: sanitizeInput(e.target.value) })}
-            className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
-          />
-        </div>
+      <div>
+        <label className="block text-xs text-ash-grey uppercase mb-2">CTA Button Text</label>
+        <input
+          type="text"
+          value={content.ctaText || ''}
+          onChange={(e) => onChange({ ...content, ctaText: e.target.value })}
+          className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
+        />
       </div>
+      
+      {/* CTA Link Selector for Banner */}
+      <CTALinkSelector
+        value={content.ctaLink || '/shop'}
+        onChange={(link) => onChange({ ...content, ctaLink: link })}
+        ctaConfig={content.ctaConfig || {}}
+        onConfigChange={(config) => onChange({ ...content, ctaConfig: config })}
+      />
+      
       <div>
         <label className="block text-xs text-ash-grey uppercase mb-2">Banner Style</label>
         <div className="flex gap-2">
           {['dark', 'light', 'gradient'].map(style => (
             <button
               key={style}
+              type="button"
               onClick={() => onChange({ ...content, style })}
               className={`flex-1 py-2 text-sm font-bold uppercase ${
                 content.style === style ? 'bg-bone-white text-dheet-black' : 'bg-ash-grey/10 text-ash-grey'

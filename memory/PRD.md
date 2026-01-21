@@ -5,11 +5,38 @@ Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a fast fa
 
 ## Tech Stack
 - **Frontend:** React, Tailwind CSS, react-helmet-async
-- **Backend:** FastAPI, Motor (async MongoDB), bcrypt
+- **Backend:** FastAPI, Motor (async MongoDB), bcrypt, pyotp
 - **Database:** MongoDB
 - **Auth:** JWT, Emergent-managed Google OAuth
 - **Payments:** Razorpay (admin-configurable test/live mode)
 - **Email:** Resend
+
+---
+
+## ✅ Phase 11: Homepage System V2 + Security Hardening (Jan 21, 2026)
+
+### Hero Carousel Feature - COMPLETE
+- Multi-slide hero carousel with autoplay
+- Add/remove/reorder slides via drag
+- Per-slide: headline, subheadline, CTA, media (image/video), overlay
+- Carousel settings: autoplay toggle, speed, dots, arrows
+- **Migration logic**: Automatically converts old single-hero format to new carousel format
+
+### Add Section Feature - COMPLETE  
+- "Add Section" button opens modal with all available sections
+- Categories: Core, Products, Promotional, Trust & Social, Content, SEO
+- Already-added sections greyed out with "Already added" label
+- One-click add for any available section
+
+### Security Hardening - COMPLETE (Backend)
+- Rate limiting middleware
+- XSS input sanitization  
+- Security headers (HSTS, X-Content-Type, X-Frame-Options)
+- Login attempt tracking with account lockout
+- 2FA support via pyotp (backend logic ready, UI pending)
+
+### Bug Fix
+- **Fixed:** Hero Carousel Editor showing "HERO SLIDES (0)" - Now correctly loads existing slides
 
 ---
 

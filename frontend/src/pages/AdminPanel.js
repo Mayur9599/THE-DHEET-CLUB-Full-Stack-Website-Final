@@ -714,7 +714,7 @@ const AdminPanel = () => {
 
         {/* Homepage Tab - SINGLE SOURCE OF TRUTH for frontend homepage */}
         {activeTab === 'homepage' && (
-          <DheetHomepageTemplates token={localStorage.getItem('adminToken')} />
+          <DheetHomepageTemplatesV2 token={localStorage.getItem('adminToken')} />
         )}
 
         {/* CMS Tab */}

@@ -131,41 +131,39 @@ Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a men's s
 ---
 
 ## Admin Panel Navigation (REFACTORED - Jan 21, 2026)
-**14 tabs total - DEDUPLICATED, Single Source of Truth**
+**15 tabs total - DEDUPLICATED, Single Source of Truth**
 
 1. Dashboard - Analytics & KPIs
 2. Products - Product management (with Category Management)
 3. Orders - Order management
 4. Returns - Returns processing
-5. **Campaigns** - ALL promotions consolidated:
+5. **Banners** - SINGLE SOURCE OF TRUTH for all banners:
+   - Homepage banners, Campaign banners, Page banners, Popup banners
+   - Full editor: Container, Media, Spacing, Text, CTA, Overlay, Visibility
+   - Direct uploads (JPG, PNG, WEBP, SVG, MP4, WEBM)
+   - Responsive settings per device (Desktop/Tablet/Mobile)
+6. **Campaigns** - Discount promotions only:
    - Discount Coupons
    - QR Campaigns
-   - Visual Banners
-6. Delivery - Delivery partners
-7. Expenses - Expense Management & P/L
-8. GST & Accounting - Invoicing, GSTR, Bank Reconciliation
-9. Homepage - Homepage CMS
-10. CMS - Content management
-11. **Branding** - SINGLE SOURCE for all brand assets:
-    - Brand Identity (Name, Tagline)
-    - Logo Upload & Sizing
-    - Favicon
-    - Social Links
-    - Contact Info
-12. Typography - Font control
-13. Security - Password, Admin Users, Activity Logs
-14. **Settings** - Store operations ONLY (no branding):
-    - Store Config
-    - Payments
-    - Emails
-    - Appearance
-    - Announcements
+   - (Visual Banners removed - use Banner Manager)
+7. Delivery - Delivery partners
+8. Expenses - Expense Management & P/L
+9. GST & Accounting - Invoicing, GSTR, Bank Reconciliation
+10. Homepage - Section ordering and layout (assigns banners from Banner Manager)
+11. CMS - Content management (assigns banners from Banner Manager)
+12. **Branding** - SINGLE SOURCE for all brand assets
+13. Typography - Font control
+14. Security - Password, Admin Users, Activity Logs
+15. **Settings** - Store operations ONLY (no branding)
 
-**Removed Duplicates:**
+**Deduplication Achieved:**
 - ~~Coupons tab~~ → Merged into Campaigns
-- ~~Marketing tab~~ → Merged into Campaigns
+- ~~Marketing tab~~ → Banner Manager is now dedicated tab
+- ~~Visual Banners in Campaigns~~ → Moved to Banner Manager
 - ~~Settings > Brand section~~ → Moved to Branding tab
 - ~~Settings > Branding section~~ → Moved to Branding tab
+- ~~Banner creation in CMS~~ → CMS now only assigns existing banners
+- ~~Banner creation in Homepage~~ → Homepage now only assigns existing banners
 
 ---
 

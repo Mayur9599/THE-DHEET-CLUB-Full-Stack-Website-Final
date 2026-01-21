@@ -570,17 +570,18 @@ const AdminPanel = () => {
     );
   }
 
-  // Navigation tabs
+  // Navigation tabs - DEDUPLICATED
+  // Removed: 'coupons' (merged into 'campaigns'), 'marketing' (merged into 'campaigns')
+  // Branding is now single source of truth (no duplicates in settings)
   const tabs = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'products', label: 'Products', icon: ShoppingBag },
     { id: 'orders', label: 'Orders', icon: ClipboardList },
     { id: 'returns', label: 'Returns', icon: RotateCcw },
-    { id: 'coupons', label: 'Coupons', icon: Percent },
+    { id: 'campaigns', label: 'Campaigns', icon: Megaphone },
     { id: 'delivery', label: 'Delivery', icon: Truck },
     { id: 'expenses', label: 'Expenses', icon: DollarSign },
     { id: 'accounting', label: 'GST & Accounting', icon: IndianRupee },
-    { id: 'marketing', label: 'Marketing', icon: Megaphone },
     { id: 'homepage', label: 'Homepage', icon: Home },
     { id: 'cms', label: 'CMS', icon: Layers },
     { id: 'branding', label: 'Branding', icon: Palette },

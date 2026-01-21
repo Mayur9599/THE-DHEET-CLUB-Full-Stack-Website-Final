@@ -2980,12 +2980,22 @@ const CouponsTabWithQR = ({ coupons, fetchCoupons, onEdit, onAdd, token }) => {
           <h2 className="font-syne font-bold text-xl md:text-2xl uppercase">Coupons & Discounts</h2>
           <p className="text-sm text-ash-grey mt-1">Manage discount codes and QR campaigns</p>
         </div>
+        {subTab === 'coupons' && (
+          <button 
+            onClick={onAdd} 
+            className="flex items-center gap-2 bg-bone-white text-dheet-black px-4 py-2 text-xs font-bold uppercase hover:bg-sand-beige"
+            data-testid="add-coupon-button"
+          >
+            <Plus className="w-4 h-4" /> Create Coupon
+          </button>
+        )}
       </div>
 
       {/* Sub-tabs */}
       <div className="flex gap-2 border-b border-ash-grey/20 pb-4">
         <button
           onClick={() => setSubTab('coupons')}
+          data-testid="subtab-coupons"
           className={`flex items-center gap-2 px-4 py-2 text-sm font-bold uppercase transition-colors ${
             subTab === 'coupons' ? 'bg-bone-white text-dheet-black' : 'bg-ash-grey/10 text-ash-grey hover:text-bone-white'
           }`}
@@ -2994,6 +3004,7 @@ const CouponsTabWithQR = ({ coupons, fetchCoupons, onEdit, onAdd, token }) => {
         </button>
         <button
           onClick={() => setSubTab('qr')}
+          data-testid="subtab-qr"
           className={`flex items-center gap-2 px-4 py-2 text-sm font-bold uppercase transition-colors ${
             subTab === 'qr' ? 'bg-bone-white text-dheet-black' : 'bg-ash-grey/10 text-ash-grey hover:text-bone-white'
           }`}
@@ -3004,7 +3015,7 @@ const CouponsTabWithQR = ({ coupons, fetchCoupons, onEdit, onAdd, token }) => {
 
       {/* Content based on sub-tab */}
       {subTab === 'coupons' ? (
-        <CouponsTab
+        <CouponsTabContent
           coupons={coupons}
           fetchCoupons={fetchCoupons}
           onEdit={onEdit}
@@ -3013,6 +3024,173 @@ const CouponsTabWithQR = ({ coupons, fetchCoupons, onEdit, onAdd, token }) => {
       ) : (
         <QRCampaigns token={token} />
       )}
+    </div>
+  );
+};
+
+// Just the content portion of CouponsTab without header (for use in wrapper)
+const CouponsTabContent = ({ coupons, fetchCoupons, onEdit, onAdd }) => {
+  const [filter, setFilter] = useState('all');
+  const [deleting, setDeleting] = useState(null);
+
+  const handleDelete = async (couponId) => {
+    if (!window.confirm('Delete this coupon?')) return;
+    setDeleting(couponId);
+    try {
+      await axios.delete(`${API}/admin/coupons/${couponId}`);
+      toast.success('Coupon deleted');
+      fetchCoupons();
+    } catch (error) {
+      toast.error('Failed to delete coupon');
+    } finally {
+      setDeleting(null);
+    }
+  };
+
+  const handleToggleActive = async (coupon) => {
+    try {
+      await axios.put(`${API}/admin/coupons/${coupon.id}`, { is_active: !coupon.is_active });
+      toast.success(coupon.is_active ? 'Coupon disabled' : 'Coupon enabled');
+      fetchCoupons();
+    } catch (error) {
+      toast.error('Failed to update coupon');
+    }
+  };
+
+  const filteredCoupons = coupons.filter(c => {
+    if (filter === 'all') return true;
+    return c.status === filter;
+  });
+
+  const getStatusBadge = (status) => {
+    const styles = {
+      active: 'bg-green-500/20 text-green-400 border-green-500/30',
+      expired: 'bg-red-500/20 text-red-400 border-red-500/30',
+      disabled: 'bg-ash-grey/20 text-ash-grey border-ash-grey/30',
+      scheduled: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
+      exhausted: 'bg-orange-500/20 text-orange-400 border-orange-500/30'
+    };
+    return styles[status] || styles.disabled;
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Quick Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+          <p className="text-xs text-ash-grey uppercase tracking-wider mb-1">Total Coupons</p>
+          <p className="font-syne font-bold text-2xl">{coupons.length}</p>
+        </div>
+        <div className="bg-green-500/10 border border-green-500/30 p-4">
+          <p className="text-xs text-green-400 uppercase tracking-wider mb-1">Active</p>
+          <p className="font-syne font-bold text-2xl text-green-400">{coupons.filter(c => c.status === 'active').length}</p>
+        </div>
+        <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+          <p className="text-xs text-ash-grey uppercase tracking-wider mb-1">Total Uses</p>
+          <p className="font-syne font-bold text-2xl">{coupons.reduce((sum, c) => sum + (c.used_count || 0), 0)}</p>
+        </div>
+        <div className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+          <p className="text-xs text-ash-grey uppercase tracking-wider mb-1">Total Discount Given</p>
+          <p className="font-syne font-bold text-2xl">₹{coupons.reduce((sum, c) => sum + (c.total_discount_given || 0), 0).toLocaleString()}</p>
+        </div>
+      </div>
+
+      {/* Filter */}
+      <div className="flex gap-2 flex-wrap">
+        {['all', 'active', 'scheduled', 'expired', 'disabled', 'exhausted'].map(f => (
+          <button
+            key={f}
+            onClick={() => setFilter(f)}
+            className={`px-4 py-2 text-xs uppercase tracking-wider border transition-colors ${
+              filter === f 
+                ? 'bg-bone-white text-dheet-black border-bone-white' 
+                : 'border-ash-grey/30 text-ash-grey hover:border-bone-white hover:text-bone-white'
+            }`}
+          >
+            {f}
+          </button>
+        ))}
+      </div>
+
+      {/* Coupons List */}
+      <div className="space-y-4">
+        {filteredCoupons.length === 0 ? (
+          <div className="text-center py-12 border border-ash-grey/20 bg-ash-grey/5">
+            <Tag className="w-12 h-12 mx-auto mb-4 text-ash-grey" />
+            <p className="text-ash-grey">No coupons found</p>
+          </div>
+        ) : (
+          filteredCoupons.map(coupon => (
+            <div key={coupon.id} className="border border-ash-grey/20 p-4 hover:border-ash-grey/40 transition-colors">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="font-mono font-bold text-lg tracking-wider">{coupon.code}</span>
+                    <span className={`px-2 py-0.5 text-xs uppercase border ${getStatusBadge(coupon.status)}`}>
+                      {coupon.status}
+                    </span>
+                    {coupon.first_order_only && (
+                      <span className="px-2 py-0.5 text-xs uppercase bg-purple-500/20 text-purple-400 border border-purple-500/30">
+                        First Order
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm text-ash-grey">{coupon.description}</p>
+                </div>
+                
+                <div className="grid grid-cols-4 gap-4 text-center">
+                  <div>
+                    <p className="text-xs text-ash-grey uppercase">Discount</p>
+                    <p className="font-bold text-green-400">
+                      {coupon.discount_type === 'percentage' ? `${coupon.discount_value}% OFF` : `₹${coupon.discount_value} OFF`}
+                      {coupon.max_discount_cap && <span className="text-xs text-ash-grey ml-1">(Max ₹{coupon.max_discount_cap})</span>}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-ash-grey uppercase">Min Order</p>
+                    <p className="font-bold">₹{coupon.min_cart_value || 0}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-ash-grey uppercase">Used</p>
+                    <p className="font-bold">{coupon.used_count || 0}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-ash-grey uppercase">Total Discount</p>
+                    <p className="font-bold text-green-400">₹{(coupon.total_discount_given || 0).toLocaleString()}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => handleToggleActive(coupon)}
+                    className={`px-3 py-1.5 text-xs uppercase ${
+                      coupon.is_active 
+                        ? 'bg-yellow-500/20 text-yellow-400 hover:bg-yellow-500/30' 
+                        : 'bg-green-500/20 text-green-400 hover:bg-green-500/30'
+                    }`}
+                  >
+                    {coupon.is_active ? <><EyeOff className="w-3 h-3 inline mr-1" /> Disable</> : <><Eye className="w-3 h-3 inline mr-1" /> Enable</>}
+                  </button>
+                  <button
+                    onClick={() => onEdit(coupon)}
+                    className="px-3 py-1.5 bg-ash-grey/20 text-bone-white hover:bg-ash-grey/30 text-xs uppercase"
+                  >
+                    <Edit2 className="w-3 h-3 inline mr-1" /> Edit
+                  </button>
+                  <button
+                    onClick={() => handleDelete(coupon.id)}
+                    disabled={deleting === coupon.id}
+                    className="px-3 py-1.5 bg-red-500/20 text-red-400 hover:bg-red-500/30 text-xs uppercase disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3 h-3 inline mr-1" />
+                    {deleting === coupon.id ? '...' : 'Delete'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
     </div>
   );
 };

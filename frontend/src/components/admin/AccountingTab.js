@@ -1384,7 +1384,7 @@ const CreditNotes = ({ token }) => {
               {notes.map((note) => (
                 <tr key={note.id} className="border-t border-ash-grey/10 hover:bg-ash-grey/5">
                   <td className="p-3 font-mono text-sm">{note.credit_note_number}</td>
-                  <td className="p-3 text-sm">{new Date(note.credit_note_date).toLocaleDateString()}</td>
+                  <td className="p-3 text-sm">{new Date(note.credit_note_date || note.created_at).toLocaleDateString()}</td>
                   <td className="p-3 font-mono text-xs">{note.original_invoice_number || '-'}</td>
                   <td className="p-3 text-sm">{note.customer_name}</td>
                   <td className="p-3 text-right font-bold text-red-400">₹{(note.total_amount || 0).toLocaleString()}</td>

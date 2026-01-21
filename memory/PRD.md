@@ -13,6 +13,28 @@ Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a fast fa
 
 ---
 
+## ✅ Phase 12: Input Handling Fix + CTA Link Selector (Jan 21, 2026)
+
+### Input Handling Bug Fix - COMPLETE
+- **Fixed:** Spacebar and punctuation keys (comma, period, exclamation, colon, dollar sign) now work correctly in all homepage editor text inputs
+- Removed `sanitizeInput()` function from onChange handlers - was causing `.trim()` to remove spaces during typing
+- Added `sanitizeForSave()` for server-side sanitization only
+
+### CTA Link Selector Feature - COMPLETE
+Dynamic CTA link generation with 4 link types:
+1. **Custom URL** - Direct URL input (e.g., `/shop`, `/collection/summer`)
+2. **Product Category** - Select from categories or collections to auto-generate URL
+3. **Price Range** - 6 pre-defined ranges (Under ₹499, Under ₹999, ₹999-₹1,499, ₹1,499-₹1,999, Above ₹1,999, Custom Range)
+4. **Selected Products** - Search and select multiple products to create product-specific links
+
+Features:
+- CTA selector integrated in Hero Carousel Editor and Banner Editor
+- Auto-generates shop URLs with query parameters
+- Custom Range mode with min/max price inputs
+- Product search with checkbox selection
+
+---
+
 ## ✅ Phase 11: Homepage System V2 + Security Hardening (Jan 21, 2026)
 
 ### Hero Carousel Feature - COMPLETE

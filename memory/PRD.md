@@ -1,7 +1,7 @@
 # THE DHEET CLUB - E-Commerce Platform PRD
 
 ## Original Problem Statement
-Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a men's streetwear brand.
+Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a fast fashion t-shirt brand.
 
 ## Tech Stack
 - **Frontend:** React, Tailwind CSS, react-helmet-async
@@ -13,117 +13,91 @@ Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a men's s
 
 ---
 
-## Phase Completion Status
+## ✅ Phase 10: Homepage Template System (Jan 21, 2026)
 
-### ✅ Phase 1-9: COMPLETE (Previous phases including GST & Accounting)
+**MAJOR CHANGE:** Replaced complex Homepage Manager with streamlined pre-designed templates.
 
----
+### What Was Removed:
+- ❌ Complex fully-customizable Homepage Manager
+- ❌ Manual padding/margin controls
+- ❌ Device-specific overrides
+- ❌ Complex section editor with 7+ tabs
 
-### ✅ Phase 10: Homepage Manager - Single Source of Truth (Jan 21, 2026)
+### What Was Implemented:
 
-**CRITICAL CHANGE:** Consolidated all homepage and banner management into ONE system.
+**Pre-Installed Homepage Templates** inspired by Snitch, The Souled Store, Bluorng:
 
-**What was removed:**
-- ❌ Separate "Banner Manager" tab
-- ❌ Separate "Banners" page
-- ❌ Duplicate banner systems in CMS/Campaigns
-- ❌ Hardcoded homepage sections
+**3 Template Variants:**
+1. **Minimal / Premium** - Clean brand look, 4 sections
+2. **Campaign-Heavy** - Sales/discount focused, 6 sections
+3. **Storytelling / Brand** - Brand building, 6 sections
 
-**What was implemented:**
+**Pre-Built Sections:**
+1. **Hero Section** - Full-width banner, headline, subheadline, CTA
+2. **Bestsellers** - Auto-fetch bestselling products
+3. **Trending** - Auto-fetch featured products
+4. **Promotional Banner** - Campaign/offer banner
+5. **Testimonials** - Customer reviews/social proof
+6. **About Brand** - Brand story section
+7. **Collections** - Shop by collection grid
+8. **Lifestyle Banner** - Lifestyle imagery banner
+9. **SEO Content** - 3 SEO paragraph blocks
 
-**Homepage Manager (Admin → Homepage → Homepage Manager)**
-The SINGLE SOURCE OF TRUTH for the entire frontend homepage.
+**Content-Only Editing:**
+- Edit headlines, subheadlines, CTAs - NO layout rebuilding
+- Upload images/videos directly
+- Toggle sections ON/OFF
+- Drag-and-drop reordering
+- One-click template switching
+- Auto-layout with perfect spacing
 
-**1. Section Management:**
-- Create/edit/delete multiple homepage sections
-- 7 section types: Hero Banner, Banner, Video Banner, Collection Grid, Product Grid, Text Section, CTA Banner
-- Drag-and-drop reordering (up/down buttons)
-- Enable/disable sections individually
-- Campaign assignment per section
+**Ready-to-Use Content Included:**
+- Hero headlines: "Fresh Tees. Everyday Style."
+- SEO paragraphs pre-written for The Dheet Club
+- All responsive styling built-in
 
-**2. Section Editor with Full Controls:**
-- **SIZE tab:** Height, Min Height, Max Height (px/vh/%), Background Color
-- **SPACING tab:** Padding (Top/Right/Bottom/Left), Margin (Top/Right/Bottom/Left)
-- **MEDIA tab:** Image/Video toggle, Direct upload, Object Fit (cover/contain), X/Y Position sliders
-- **OVERLAY tab:** Enable/disable, Color picker, Opacity slider, Z-Index
-- **TEXT tab:** Heading & Subheading with Font Size, Weight, Color, H-Align, V-Align, X/Y Position
-- **CTA tab:** Enable button, Text, Link Type (Collection/Product/External URL), Background & Text colors, X/Y Position
-- **ADVANCED tab:** Section active toggle, Priority
-
-**3. Device-Specific Overrides (MANDATORY):**
-- Separate tabs for Desktop, Tablet, Mobile
-- Different height/padding/margin per device
-- Different media (image/video) per device
-- Different text size and alignment per device
-- Live preview shows device-specific dimensions
-
-**4. Frontend Dynamic Rendering:**
-- `Home.js` completely refactored
-- Fetches from `/api/homepage/sections`
-- `DynamicSection` component renders based on configuration
-- Zero hardcoded content
-- Supports both new format and legacy sections
-
-**APIs Created:**
-- `GET /api/homepage/sections` - Public endpoint, returns active sections
-- `GET /api/admin/homepage/sections` - Admin endpoint, returns all sections
-- `PUT /api/admin/homepage/sections` - Bulk save all sections
-- `POST /api/admin/homepage/section` - Create single section
-- `PUT /api/admin/homepage/section/{id}` - Update single section
-- `DELETE /api/admin/homepage/section/{id}` - Delete section
-- `POST /api/admin/homepage/media/upload` - Upload media (image/video)
-- `GET /api/uploads/homepage/{filename}` - Serve uploaded media
+**API Endpoints:**
+- `GET /api/homepage-template` - Public endpoint
+- `GET /api/admin/homepage-template` - Admin endpoint
+- `PUT /api/admin/homepage-template` - Save template config
 
 **Key Files:**
-- `/app/frontend/src/components/admin/HomepageManager.js` - Full-featured admin UI (~1300 lines)
-- `/app/frontend/src/pages/Home.js` - Dynamic rendering (~450 lines)
-- `/app/backend/server.py` - Homepage APIs (lines ~3759-3920)
-
-**Database Collection:**
-- `homepage_manager_sections` - Stores all section configurations
+- `/app/frontend/src/components/admin/DheetHomepageTemplates.js`
+- `/app/frontend/src/pages/DheetHome.js`
 
 ---
 
-## Admin Panel Navigation (FINAL - Jan 21, 2026)
-**14 tabs total - Single Source of Truth Architecture**
+## Admin Panel Navigation
+**14 tabs - Final Structure**
 
-1. Dashboard - Analytics & KPIs
-2. Products - Product management (with Category Management)
-3. Orders - Order management
-4. Returns - Returns processing
-5. Campaigns - Discount Coupons & QR Campaigns
-6. Delivery - Delivery partners
-7. Expenses - Expense Management & P/L
-8. GST & Accounting - Invoicing, GSTR, Bank Reconciliation
-9. **Homepage** - Homepage Manager (SINGLE SOURCE for all homepage content)
-10. CMS - Content management for other pages
-11. **Branding** - All brand assets centralized
-12. Typography - Font control
-13. Security - Password, Admin Users, Activity Logs
-14. **Settings** - Store operations ONLY
-
-**Note:** No separate "Banners" tab exists. All banner/hero management is in Homepage Manager.
+1. Dashboard
+2. Products (with Category Management)
+3. Orders
+4. Returns
+5. Campaigns (Coupons + QR)
+6. Delivery
+7. Expenses
+8. GST & Accounting
+9. **Homepage** - Pre-designed template system
+10. CMS
+11. Branding
+12. Typography
+13. Security
+14. Settings
 
 ---
 
 ## Pending Tasks
 
-### Dynamic Typography Integration (P1)
-- Connect Typography Panel settings to frontend components
-- Apply CSS variables or context-based font styling
-- Currently: TypographyPanel complete, frontend not consuming settings
-
-### Backend Refactoring (P1)
+### P1 - Backend Refactoring
 - Break down 5000+ line `server.py` into modular routers
-- Directory structure exists: `/app/backend/routers/`
-- Router modules need logic migration
+- Directory structure exists at `/app/backend/routers/`
 
-### AdminPanel.js Cleanup (P2)
-- Remove deprecated/unused components from the file
-- Old SettingsTab, CouponsTab, etc. still exist as dead code
+### P1 - Dynamic Typography Integration
+- Connect Typography Panel to frontend components
 
-### Deployment (P2)
-- Final deployment after feature completion
+### P2 - AdminPanel.js Cleanup
+- Remove deprecated code from old components
 
 ---
 
@@ -132,35 +106,9 @@ The SINGLE SOURCE OF TRUTH for the entire frontend homepage.
 
 ---
 
-## Testing Status
-- **Iteration 20:** Homepage Manager - 11/11 pytest tests passed, 100% frontend tests passed
-- **Iteration 19:** Admin refactoring - verified
-- **Iteration 17-18:** QR Campaigns & GST - all tests passed
-- Test Reports: `/app/test_reports/iteration_20.json`
-
----
-
 ## 3rd Party Integrations
-- **Razorpay:** Payment processing (test keys in pod environment)
+- **Razorpay:** Payment processing
 - **Google Auth:** Emergent-managed social login
-- **Resend:** Email delivery (requires user API key)
+- **Resend:** Email delivery
 - **APScheduler:** Background tasks
 - **qrcode:** QR code generation
-
----
-
-## Architecture Notes
-
-**Frontend:**
-- React with Tailwind CSS
-- Shadcn/UI components at `/app/frontend/src/components/ui/`
-- Admin Panel: `/app/frontend/src/pages/AdminPanel.js`
-- Homepage: `/app/frontend/src/pages/Home.js` (fully dynamic)
-
-**Backend:**
-- FastAPI with async MongoDB (Motor)
-- Monolithic `server.py` (needs refactoring)
-- APIs prefixed with `/api`
-
-**Database:**
-- MongoDB with collections: `products`, `orders`, `users`, `homepage_manager_sections`, `qr_campaigns`, etc.

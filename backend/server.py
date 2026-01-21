@@ -1,12 +1,14 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, Header, UploadFile, File, Form
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Header, UploadFile, File, Form, Request, Response
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, validator
 from typing import List, Optional, Dict, Any
 import uuid
 from datetime import datetime, timezone, timedelta
@@ -18,8 +20,15 @@ import resend
 import razorpay
 import base64
 import httpx
+import re
+import html
+import secrets
+import pyotp
+import hashlib
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
+from collections import defaultdict
+import time
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -30,12 +39,194 @@ client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
 # JWT Config
-JWT_SECRET = os.environ.get('JWT_SECRET', 'your-super-secret-jwt-key')
+JWT_SECRET = os.environ.get('JWT_SECRET', secrets.token_hex(32))
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 24 * 30
+ADMIN_SESSION_TIMEOUT_MINUTES = 60  # Auto-logout after 60 mins inactivity
 
 # Admin Config
 ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', 'Mayuronkarstore@9')
+
+# ============= SECURITY: Rate Limiting =============
+class RateLimiter:
+    def __init__(self):
+        self.requests = defaultdict(list)
+        self.blocked_ips = {}
+        
+    def is_rate_limited(self, ip: str, endpoint: str, max_requests: int = 60, window_seconds: int = 60) -> bool:
+        key = f"{ip}:{endpoint}"
+        now = time.time()
+        
+        # Check if IP is blocked
+        if ip in self.blocked_ips and self.blocked_ips[ip] > now:
+            return True
+            
+        # Clean old requests
+        self.requests[key] = [t for t in self.requests[key] if t > now - window_seconds]
+        
+        # Check rate limit
+        if len(self.requests[key]) >= max_requests:
+            return True
+            
+        self.requests[key].append(now)
+        return False
+    
+    def block_ip(self, ip: str, duration_seconds: int = 900):
+        """Block IP for specified duration (default 15 mins)"""
+        self.blocked_ips[ip] = time.time() + duration_seconds
+        
+    def unblock_ip(self, ip: str):
+        if ip in self.blocked_ips:
+            del self.blocked_ips[ip]
+
+rate_limiter = RateLimiter()
+
+# ============= SECURITY: Login Attempt Tracking =============
+class LoginAttemptTracker:
+    def __init__(self):
+        self.attempts = defaultdict(list)
+        self.lockouts = {}
+        self.max_attempts = 5
+        self.lockout_duration = 900  # 15 minutes
+        self.attempt_window = 300  # 5 minutes
+        
+    def record_attempt(self, identifier: str, success: bool) -> dict:
+        now = time.time()
+        
+        # Check if locked out
+        if identifier in self.lockouts and self.lockouts[identifier] > now:
+            remaining = int(self.lockouts[identifier] - now)
+            return {"locked": True, "remaining_seconds": remaining}
+        
+        if success:
+            # Clear attempts on success
+            self.attempts[identifier] = []
+            if identifier in self.lockouts:
+                del self.lockouts[identifier]
+            return {"locked": False}
+        
+        # Record failed attempt
+        self.attempts[identifier] = [t for t in self.attempts[identifier] if t > now - self.attempt_window]
+        self.attempts[identifier].append(now)
+        
+        # Check if should lock
+        if len(self.attempts[identifier]) >= self.max_attempts:
+            self.lockouts[identifier] = now + self.lockout_duration
+            return {"locked": True, "remaining_seconds": self.lockout_duration}
+            
+        return {
+            "locked": False, 
+            "attempts_remaining": self.max_attempts - len(self.attempts[identifier])
+        }
+    
+    def is_locked(self, identifier: str) -> tuple:
+        now = time.time()
+        if identifier in self.lockouts and self.lockouts[identifier] > now:
+            return True, int(self.lockouts[identifier] - now)
+        return False, 0
+
+login_tracker = LoginAttemptTracker()
+
+# ============= SECURITY: Input Sanitization =============
+def sanitize_input(value: Any) -> Any:
+    """Sanitize input to prevent XSS and injection attacks"""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        # Remove potential script tags and HTML
+        value = html.escape(value)
+        # Remove potential MongoDB injection
+        value = re.sub(r'\$', '', value)
+        # Remove potential SQL-like patterns
+        value = re.sub(r"(--|;|'|\"|\b(OR|AND|DROP|DELETE|INSERT|UPDATE|SELECT|UNION)\b)", '', value, flags=re.IGNORECASE)
+        return value.strip()
+    if isinstance(value, dict):
+        return {k: sanitize_input(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [sanitize_input(v) for v in value]
+    return value
+
+def validate_email_format(email: str) -> bool:
+    """Validate email format"""
+    pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+    return bool(re.match(pattern, email))
+
+def validate_password_strength(password: str) -> tuple:
+    """Validate password strength - returns (is_valid, message)"""
+    if len(password) < 8:
+        return False, "Password must be at least 8 characters"
+    if not re.search(r'[A-Z]', password):
+        return False, "Password must contain at least one uppercase letter"
+    if not re.search(r'[a-z]', password):
+        return False, "Password must contain at least one lowercase letter"
+    if not re.search(r'\d', password):
+        return False, "Password must contain at least one number"
+    return True, "Password is strong"
+
+# ============= SECURITY: 2FA Support =============
+def generate_2fa_secret() -> str:
+    """Generate a new 2FA secret"""
+    return pyotp.random_base32()
+
+def verify_2fa_token(secret: str, token: str) -> bool:
+    """Verify a 2FA token"""
+    totp = pyotp.TOTP(secret)
+    return totp.verify(token, valid_window=1)
+
+def get_2fa_provisioning_uri(secret: str, email: str) -> str:
+    """Get provisioning URI for authenticator app"""
+    totp = pyotp.TOTP(secret)
+    return totp.provisioning_uri(name=email, issuer_name="The Dheet Club")
+
+# ============= SECURITY: Security Headers Middleware =============
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        
+        # Security Headers
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["X-XSS-Protection"] = "1; mode=block"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+        
+        # Content Security Policy
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval'; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com; "
+            "img-src 'self' data: https: blob:; "
+            "connect-src 'self' https:; "
+            "frame-ancestors 'none';"
+        )
+        
+        return response
+
+# ============= SECURITY: Rate Limiting Middleware =============
+class RateLimitMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        client_ip = request.client.host if request.client else "unknown"
+        endpoint = request.url.path
+        
+        # Stricter limits for sensitive endpoints
+        if "/login" in endpoint or "/register" in endpoint or "/admin" in endpoint:
+            max_requests, window = 10, 60  # 10 requests per minute
+        elif "/api/" in endpoint:
+            max_requests, window = 100, 60  # 100 requests per minute
+        else:
+            max_requests, window = 200, 60  # 200 requests per minute
+            
+        if rate_limiter.is_rate_limited(client_ip, endpoint, max_requests, window):
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Too many requests. Please try again later."}
+            )
+            
+        response = await call_next(request)
+        return response
 
 # Admin Roles
 ADMIN_ROLES = {

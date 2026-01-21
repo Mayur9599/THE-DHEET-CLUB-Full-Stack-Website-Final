@@ -211,8 +211,7 @@ const CampaignManagement = ({ token, onEditCoupon, onAddCoupon }) => {
 
   const tabs = [
     { id: 'coupons', label: 'Discount Coupons', icon: Percent },
-    { id: 'qr', label: 'QR Campaigns', icon: QrCode },
-    { id: 'banners', label: 'Visual Banners', icon: ImageIcon }
+    { id: 'qr', label: 'QR Campaigns', icon: QrCode }
   ];
 
   return (
@@ -222,8 +221,24 @@ const CampaignManagement = ({ token, onEditCoupon, onAddCoupon }) => {
           <h2 className="font-syne font-bold text-xl md:text-2xl uppercase flex items-center gap-2">
             <Megaphone className="w-6 h-6" /> Campaign Management
           </h2>
-          <p className="text-sm text-ash-grey mt-1">Single source of truth for all promotions and campaigns</p>
+          <p className="text-sm text-ash-grey mt-1">Manage discount coupons and QR campaigns</p>
         </div>
+      </div>
+
+      {/* Info Banner about Banner Manager */}
+      <div className="bg-blue-500/10 border border-blue-500/30 p-4 flex items-center justify-between">
+        <div>
+          <p className="text-sm text-blue-400">
+            <strong>Looking for banners?</strong> Visual banners are now managed in the dedicated <strong>Banner Manager</strong> tab.
+          </p>
+        </div>
+        <a
+          href="#"
+          onClick={(e) => { e.preventDefault(); document.querySelector('[data-testid="tab-banners"]')?.click(); }}
+          className="flex items-center gap-2 text-sm text-blue-400 hover:text-blue-300 font-bold uppercase"
+        >
+          <ExternalLink className="w-4 h-4" /> Go to Banners
+        </a>
       </div>
 
       {/* Campaign Type Tabs */}
@@ -255,10 +270,6 @@ const CampaignManagement = ({ token, onEditCoupon, onAddCoupon }) => {
       
       {activeTab === 'qr' && (
         <QRCampaigns token={token} />
-      )}
-      
-      {activeTab === 'banners' && (
-        <BannerBuilder token={token} />
       )}
     </div>
   );

@@ -7,7 +7,7 @@ import {
   Eye, EyeOff, Copy, TrendingUp, AlertCircle, CheckCircle, Clock, Truck, XCircle,
   Settings, Tag, Ruler, Layers, Users, Phone, Mail, MapPin, Instagram, Facebook,
   ChevronUp, GripVertical, AlertTriangle, Percent, DollarSign, Send, RefreshCw, Link2,
-  Shield, Activity, Key, Palette, Home, Type, IndianRupee, Megaphone
+  Shield, Activity, Key, Palette, Home, Type, IndianRupee, Megaphone, QrCode
 } from 'lucide-react';
 import CMSTab from '../components/admin/CMSTab';
 import BrandingTab from '../components/admin/BrandingTab';
@@ -19,6 +19,7 @@ import EnhancedProductModal from '../components/admin/EnhancedProductModal';
 import CategoryManagement from '../components/admin/CategoryManagement';
 import AccountingTab from '../components/admin/AccountingTab';
 import BannerBuilder from '../components/admin/BannerBuilder';
+import QRCampaigns from '../components/admin/QRCampaigns';
 import { ExpenseManagement, CopyrightSettings, GridSettings, AnnouncementSettings, HeaderSettings } from '../components/admin/SettingsModules';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;

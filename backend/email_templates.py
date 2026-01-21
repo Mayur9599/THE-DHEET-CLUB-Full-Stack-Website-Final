@@ -150,7 +150,7 @@ def order_confirmation_email(order: dict, items: list, logo_url: str = None) -> 
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
         <tr>
             <td align="center">
-                <a href="https://shopsmith-5.preview.emergentagent.com/track/{order['id']}" 
+                <a href="https://page-builder-117.preview.emergentagent.com/track/{order['id']}" 
                    style="display: inline-block; background: #EDE9E2; color: #0E0E0E; padding: 15px 40px; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 2px; text-decoration: none;">
                     Track Order
                 </a>
@@ -168,7 +168,7 @@ def order_shipped_email(order: dict, tracking_number: str, courier: str, logo_ur
     subject = f"Your Order Has Shipped - #{order['id'][:8].upper()}"
     
     # Get delivery partner tracking URL
-    tracking_url = f"https://shopsmith-5.preview.emergentagent.com/track/{order['id']}"
+    tracking_url = f"https://page-builder-117.preview.emergentagent.com/track/{order['id']}"
     
     content = f"""
     <h1 style="margin: 0 0 10px; font-size: 28px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;">
@@ -253,7 +253,7 @@ def order_delivered_email(order: dict, logo_url: str = None) -> tuple:
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
         <tr>
             <td align="center">
-                <a href="https://shopsmith-5.preview.emergentagent.com/shop" 
+                <a href="https://page-builder-117.preview.emergentagent.com/shop" 
                    style="display: inline-block; background: #EDE9E2; color: #0E0E0E; padding: 15px 40px; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 2px; text-decoration: none;">
                     Shop More
                 </a>
@@ -343,7 +343,7 @@ def abandoned_cart_email(user: dict, cart_items: list, recovery_settings: dict, 
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
         <tr>
             <td align="center">
-                <a href="https://shopsmith-5.preview.emergentagent.com/cart" 
+                <a href="https://page-builder-117.preview.emergentagent.com/cart" 
                    style="display: inline-block; background: #EDE9E2; color: #0E0E0E; padding: 15px 40px; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 2px; text-decoration: none;">
                     Complete Your Order
                 </a>
@@ -407,7 +407,7 @@ def order_status_update_email(order: dict, new_status: str, custom_message: str 
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
         <tr>
             <td align="center">
-                <a href="https://shopsmith-5.preview.emergentagent.com/track/{order['id']}" 
+                <a href="https://page-builder-117.preview.emergentagent.com/track/{order['id']}" 
                    style="display: inline-block; background: #EDE9E2; color: #0E0E0E; padding: 15px 40px; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 2px; text-decoration: none;">
                     View Order
                 </a>

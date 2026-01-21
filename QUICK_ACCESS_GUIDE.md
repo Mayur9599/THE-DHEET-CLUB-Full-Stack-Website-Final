@@ -2,7 +2,7 @@
 
 ## 🎯 Admin Panel
 
-**URL:** https://shopsmith-5.preview.emergentagent.com/admin
+**URL:** https://page-builder-117.preview.emergentagent.com/admin
 
 ### What You Can Do:
 1. **Update Stock** - Change quantity for each size directly
@@ -235,8 +235,8 @@ sudo supervisorctl restart backend
 
 ## 📱 Access Points
 
-- **Website:** https://shopsmith-5.preview.emergentagent.com
-- **Admin Panel:** https://shopsmith-5.preview.emergentagent.com/admin
+- **Website:** https://page-builder-117.preview.emergentagent.com
+- **Admin Panel:** https://page-builder-117.preview.emergentagent.com/admin
 - **Product File:** `/app/backend/data/products.json`
 - **Full Guide:** `/app/PRODUCT_MANAGEMENT_GUIDE.md`
 

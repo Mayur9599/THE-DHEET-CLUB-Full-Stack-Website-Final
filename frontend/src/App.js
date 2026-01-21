@@ -93,7 +93,7 @@ function AppRouter() {
     <>
       <Header />
       <Routes>
-        <Route path="/" element={<DheetHome />} />
+        <Route path="/" element={<DheetHomeV2 />} />
         <Route path="/shop" element={<Shop />} />
         <Route path="/product/:id" element={<ProductDetail />} />
         <Route path="/auth" element={<Auth />} />

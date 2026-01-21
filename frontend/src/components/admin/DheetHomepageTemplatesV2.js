@@ -61,6 +61,354 @@ const PRICE_RANGES = [
   { id: 'custom', label: 'Custom Range', min: 0, max: 0 }
 ];
 
+// ============= CTA LINK SELECTOR COMPONENT =============
+const CTALinkSelector = ({ value, onChange, ctaConfig, onConfigChange }) => {
+  const [linkType, setLinkType] = useState(ctaConfig?.type || 'custom');
+  const [categories, setCategories] = useState([]);
+  const [collections, setCollections] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [productSearch, setProductSearch] = useState('');
+  const [selectedProducts, setSelectedProducts] = useState(ctaConfig?.selectedProducts || []);
+  const [customMin, setCustomMin] = useState(ctaConfig?.customMin || '');
+  const [customMax, setCustomMax] = useState(ctaConfig?.customMax || '');
+  const [loading, setLoading] = useState(false);
+
+  // Fetch categories and products on mount
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [catRes, colRes, prodRes] = await Promise.all([
+          axios.get(`${API}/categories`).catch(() => ({ data: [] })),
+          axios.get(`${API}/collections`).catch(() => ({ data: [] })),
+          axios.get(`${API}/products`).catch(() => ({ data: [] }))
+        ]);
+        setCategories(catRes.data || []);
+        setCollections(colRes.data || []);
+        setProducts(prodRes.data || []);
+      } catch (err) {
+        console.error('Failed to fetch CTA data:', err);
+      }
+    };
+    fetchData();
+  }, []);
+
+  // Generate link based on type
+  const generateLink = useCallback((type, config) => {
+    switch (type) {
+      case 'category':
+        if (config?.category) {
+          return `/shop?category=${encodeURIComponent(config.category)}`;
+        }
+        if (config?.collection) {
+          return `/shop?collection=${encodeURIComponent(config.collection)}`;
+        }
+        return '/shop';
+      case 'price_range':
+        if (config?.priceRange) {
+          const range = PRICE_RANGES.find(r => r.id === config.priceRange);
+          if (range && range.id !== 'custom') {
+            return `/shop?min_price=${range.min}&max_price=${range.max}`;
+          }
+          if (config.priceRange === 'custom' && config.customMin && config.customMax) {
+            return `/shop?min_price=${config.customMin}&max_price=${config.customMax}`;
+          }
+        }
+        return '/shop';
+      case 'products':
+        if (config?.selectedProducts?.length > 0) {
+          const ids = config.selectedProducts.map(p => p.id).join(',');
+          return `/shop?products=${ids}`;
+        }
+        return '/shop';
+      default:
+        return config?.customUrl || '/shop';
+    }
+  }, []);
+
+  // Handle link type change
+  const handleTypeChange = (newType) => {
+    setLinkType(newType);
+    const newConfig = { ...ctaConfig, type: newType };
+    onConfigChange(newConfig);
+    
+    // Generate initial link for new type
+    if (newType === 'custom') {
+      onChange(ctaConfig?.customUrl || '/shop');
+    } else {
+      onChange(generateLink(newType, newConfig));
+    }
+  };
+
+  // Handle category selection
+  const handleCategorySelect = (category) => {
+    const newConfig = { ...ctaConfig, type: 'category', category };
+    onConfigChange(newConfig);
+    onChange(generateLink('category', newConfig));
+  };
+
+  // Handle collection selection
+  const handleCollectionSelect = (collection) => {
+    const newConfig = { ...ctaConfig, type: 'category', collection };
+    onConfigChange(newConfig);
+    onChange(generateLink('category', newConfig));
+  };
+
+  // Handle price range selection
+  const handlePriceRangeSelect = (rangeId) => {
+    const newConfig = { ...ctaConfig, type: 'price_range', priceRange: rangeId };
+    onConfigChange(newConfig);
+    if (rangeId !== 'custom') {
+      onChange(generateLink('price_range', newConfig));
+    }
+  };
+
+  // Handle custom price range
+  const handleCustomPriceChange = (min, max) => {
+    setCustomMin(min);
+    setCustomMax(max);
+    const newConfig = { ...ctaConfig, type: 'price_range', priceRange: 'custom', customMin: min, customMax: max };
+    onConfigChange(newConfig);
+    if (min && max) {
+      onChange(generateLink('price_range', newConfig));
+    }
+  };
+
+  // Handle product selection
+  const toggleProductSelection = (product) => {
+    const isSelected = selectedProducts.some(p => p.id === product.id);
+    let newSelected;
+    if (isSelected) {
+      newSelected = selectedProducts.filter(p => p.id !== product.id);
+    } else {
+      newSelected = [...selectedProducts, { id: product.id, name: product.name }];
+    }
+    setSelectedProducts(newSelected);
+    const newConfig = { ...ctaConfig, type: 'products', selectedProducts: newSelected };
+    onConfigChange(newConfig);
+    onChange(generateLink('products', newConfig));
+  };
+
+  // Filter products by search
+  const filteredProducts = products.filter(p => 
+    p.name?.toLowerCase().includes(productSearch.toLowerCase())
+  ).slice(0, 10);
+
+  return (
+    <div className="space-y-4 p-4 border border-ash-grey/20 bg-ash-grey/5" data-testid="cta-link-selector">
+      <div className="flex items-center justify-between">
+        <label className="block text-xs text-ash-grey uppercase font-bold">CTA Link Type</label>
+        <span className="text-xs text-green-400">{value}</span>
+      </div>
+      
+      {/* Link Type Selector */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+        {Object.values(CTA_LINK_TYPES).map(type => {
+          const Icon = type.icon;
+          return (
+            <button
+              key={type.id}
+              type="button"
+              onClick={() => handleTypeChange(type.id)}
+              className={`flex items-center gap-2 px-3 py-2 text-xs font-bold uppercase transition-colors ${
+                linkType === type.id 
+                  ? 'bg-bone-white text-dheet-black' 
+                  : 'bg-ash-grey/10 text-ash-grey hover:text-bone-white'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              {type.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Custom URL Input */}
+      {linkType === 'custom' && (
+        <div>
+          <label className="block text-xs text-ash-grey uppercase mb-2">Custom URL</label>
+          <input
+            type="text"
+            value={value || ''}
+            onChange={(e) => {
+              onChange(e.target.value);
+              onConfigChange({ ...ctaConfig, customUrl: e.target.value });
+            }}
+            className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
+            placeholder="/shop, /collection/summer, etc."
+          />
+        </div>
+      )}
+
+      {/* Category Selector */}
+      {linkType === 'category' && (
+        <div className="space-y-3">
+          {categories.length > 0 && (
+            <div>
+              <label className="block text-xs text-ash-grey uppercase mb-2">Select Category</label>
+              <div className="flex flex-wrap gap-2">
+                {categories.map(cat => (
+                  <button
+                    key={cat.id || cat}
+                    type="button"
+                    onClick={() => handleCategorySelect(cat.name || cat)}
+                    className={`px-3 py-2 text-xs font-medium transition-colors ${
+                      ctaConfig?.category === (cat.name || cat)
+                        ? 'bg-green-500 text-white'
+                        : 'bg-ash-grey/20 text-bone-white hover:bg-ash-grey/30'
+                    }`}
+                  >
+                    {cat.name || cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {collections.length > 0 && (
+            <div>
+              <label className="block text-xs text-ash-grey uppercase mb-2">Or Select Collection</label>
+              <div className="flex flex-wrap gap-2">
+                {collections.map(col => (
+                  <button
+                    key={col}
+                    type="button"
+                    onClick={() => handleCollectionSelect(col)}
+                    className={`px-3 py-2 text-xs font-medium transition-colors ${
+                      ctaConfig?.collection === col
+                        ? 'bg-purple-500 text-white'
+                        : 'bg-ash-grey/20 text-bone-white hover:bg-ash-grey/30'
+                    }`}
+                  >
+                    {col}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Price Range Selector */}
+      {linkType === 'price_range' && (
+        <div className="space-y-3">
+          <label className="block text-xs text-ash-grey uppercase mb-2">Select Price Range</label>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+            {PRICE_RANGES.map(range => (
+              <button
+                key={range.id}
+                type="button"
+                onClick={() => handlePriceRangeSelect(range.id)}
+                className={`px-3 py-2 text-xs font-medium transition-colors ${
+                  ctaConfig?.priceRange === range.id
+                    ? 'bg-orange-500 text-white'
+                    : 'bg-ash-grey/20 text-bone-white hover:bg-ash-grey/30'
+                }`}
+              >
+                {range.label}
+              </button>
+            ))}
+          </div>
+          
+          {ctaConfig?.priceRange === 'custom' && (
+            <div className="grid grid-cols-2 gap-3 mt-3">
+              <div>
+                <label className="block text-xs text-ash-grey mb-1">Min Price (₹)</label>
+                <input
+                  type="number"
+                  value={customMin}
+                  onChange={(e) => handleCustomPriceChange(e.target.value, customMax)}
+                  className="w-full bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-bone-white"
+                  placeholder="0"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-ash-grey mb-1">Max Price (₹)</label>
+                <input
+                  type="number"
+                  value={customMax}
+                  onChange={(e) => handleCustomPriceChange(customMin, e.target.value)}
+                  className="w-full bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-bone-white"
+                  placeholder="9999"
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Product Selector */}
+      {linkType === 'products' && (
+        <div className="space-y-3">
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-2">Search & Select Products</label>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ash-grey" />
+              <input
+                type="text"
+                value={productSearch}
+                onChange={(e) => setProductSearch(e.target.value)}
+                className="w-full bg-ash-grey/10 border border-ash-grey/20 pl-10 pr-4 py-3 text-bone-white"
+                placeholder="Search products..."
+              />
+            </div>
+          </div>
+          
+          {/* Selected Products */}
+          {selectedProducts.length > 0 && (
+            <div>
+              <label className="block text-xs text-ash-grey uppercase mb-2">Selected ({selectedProducts.length})</label>
+              <div className="flex flex-wrap gap-2">
+                {selectedProducts.map(p => (
+                  <span
+                    key={p.id}
+                    className="inline-flex items-center gap-2 bg-green-500/20 text-green-400 px-3 py-1 text-xs"
+                  >
+                    {p.name}
+                    <button type="button" onClick={() => toggleProductSelection(p)} className="hover:text-red-400">
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+          
+          {/* Product List */}
+          {productSearch && (
+            <div className="max-h-48 overflow-y-auto border border-ash-grey/20 bg-dheet-black">
+              {filteredProducts.length > 0 ? (
+                filteredProducts.map(product => {
+                  const isSelected = selectedProducts.some(p => p.id === product.id);
+                  return (
+                    <button
+                      key={product.id}
+                      type="button"
+                      onClick={() => toggleProductSelection(product)}
+                      className={`w-full flex items-center gap-3 p-3 text-left hover:bg-ash-grey/10 transition-colors ${
+                        isSelected ? 'bg-green-500/10' : ''
+                      }`}
+                    >
+                      {product.images?.[0] && (
+                        <img src={product.images[0]} alt="" className="w-10 h-10 object-cover" />
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-bone-white truncate">{product.name}</p>
+                        <p className="text-xs text-ash-grey">₹{product.sale_price || product.price}</p>
+                      </div>
+                      {isSelected && <Check className="w-4 h-4 text-green-400" />}
+                    </button>
+                  );
+                })
+              ) : (
+                <p className="p-3 text-sm text-ash-grey text-center">No products found</p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
 // ============= HOMEPAGE VARIANTS =============
 const HOMEPAGE_VARIANTS = {
   minimal: {

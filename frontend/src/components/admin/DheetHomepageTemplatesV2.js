@@ -1154,7 +1154,7 @@ const BannerEditor = ({ content, onChange }) => {
 const TestimonialsEditor = ({ content, onChange }) => {
   const updateReview = (index, field, value) => {
     const reviews = [...(content.reviews || [])];
-    reviews[index] = { ...reviews[index], [field]: sanitizeInput(value) };
+    reviews[index] = { ...reviews[index], [field]: value };
     onChange({ ...content, reviews });
   };
 
@@ -1165,7 +1165,7 @@ const TestimonialsEditor = ({ content, onChange }) => {
         <input
           type="text"
           value={content.headline || ''}
-          onChange={(e) => onChange({ ...content, headline: sanitizeInput(e.target.value) })}
+          onChange={(e) => onChange({ ...content, headline: e.target.value })}
           className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
         />
       </div>

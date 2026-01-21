@@ -62,6 +62,25 @@ app = FastAPI(title="THE DHEET CLUB API", version="3.0")
 api_router = APIRouter(prefix="/api")
 security = HTTPBearer()
 
+# ============= Health Check Endpoint =============
+@api_router.get("/health")
+async def health_check():
+    """Health check endpoint for deployment monitoring"""
+    try:
+        # Check MongoDB connection
+        await db.command("ping")
+        db_status = "connected"
+    except Exception as e:
+        db_status = f"error: {str(e)}"
+    
+    return {
+        "status": "healthy",
+        "service": "THE DHEET CLUB API",
+        "version": "1.0.0",
+        "database": db_status,
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+
 # Load products from JSON file (initial seed data)
 PRODUCTS_FILE = ROOT_DIR / 'data' / 'products.json'
 with open(PRODUCTS_FILE, 'r') as f:

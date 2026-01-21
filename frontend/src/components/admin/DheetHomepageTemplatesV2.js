@@ -948,7 +948,7 @@ const AnnouncementEditor = ({ content, onChange }) => (
       <input
         type="text"
         value={content.text || ''}
-        onChange={(e) => onChange({ ...content, text: sanitizeInput(e.target.value) })}
+        onChange={(e) => onChange({ ...content, text: e.target.value })}
         className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
         placeholder="🎉 Free Shipping on orders above ₹999"
       />
@@ -978,7 +978,7 @@ const AnnouncementEditor = ({ content, onChange }) => (
       <input
         type="text"
         value={content.link || ''}
-        onChange={(e) => onChange({ ...content, link: sanitizeInput(e.target.value) })}
+        onChange={(e) => onChange({ ...content, link: e.target.value })}
         className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
         placeholder="/shop"
       />
@@ -993,7 +993,7 @@ const ProductsEditor = ({ content, onChange }) => (
       <input
         type="text"
         value={content.headline || ''}
-        onChange={(e) => onChange({ ...content, headline: sanitizeInput(e.target.value) })}
+        onChange={(e) => onChange({ ...content, headline: e.target.value })}
         className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
       />
     </div>
@@ -1002,7 +1002,7 @@ const ProductsEditor = ({ content, onChange }) => (
       <input
         type="text"
         value={content.subheadline || ''}
-        onChange={(e) => onChange({ ...content, subheadline: sanitizeInput(e.target.value) })}
+        onChange={(e) => onChange({ ...content, subheadline: e.target.value })}
         className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
       />
     </div>

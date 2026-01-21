@@ -1178,9 +1178,10 @@ const HomepageManager = ({ token }) => {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
       const [sectionsRes, campaignsRes, collectionsRes] = await Promise.all([
-        axios.get(`${API}/homepage/sections`),
-        axios.get(`${API}/admin/coupons`).catch(() => ({ data: [] })),
+        axios.get(`${API}/admin/homepage/sections`, { headers }).catch(() => ({ data: [] })),
+        axios.get(`${API}/admin/coupons`, { headers }).catch(() => ({ data: [] })),
         axios.get(`${API}/collections`).catch(() => ({ data: [] }))
       ]);
       setSections(sectionsRes.data || []);
@@ -1191,7 +1192,7 @@ const HomepageManager = ({ token }) => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [token]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 

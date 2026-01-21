@@ -689,11 +689,12 @@ const AdminPanel = () => {
 
         {/* Coupons Tab */}
         {activeTab === 'coupons' && (
-          <CouponsTab
+          <CouponsTabWithQR
             coupons={coupons}
             fetchCoupons={fetchCoupons}
             onEdit={(coupon) => { setEditingItem(coupon); setShowCouponModal(true); }}
             onAdd={() => { setEditingItem(null); setShowCouponModal(true); }}
+            token={localStorage.getItem('adminToken')}
           />
         )}
 

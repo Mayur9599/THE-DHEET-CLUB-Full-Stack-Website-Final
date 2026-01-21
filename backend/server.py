@@ -2712,44 +2712,135 @@ async def get_public_page(slug: str):
     return page
 
 # ============= Homepage Banners =============
+# ============= Enhanced Visual Banner Builder APIs =============
 @api_router.get("/admin/banners")
 async def get_banners(admin: dict = Depends(get_admin_user)):
-    """Get all banners"""
-    banners = await db.banners.find({}, {"_id": 0}).sort("display_order", 1).to_list(50)
+    """Get all banners (enhanced visual builder format)"""
+    banners = await db.visual_banners.find({}, {"_id": 0}).sort("priority", 1).to_list(50)
     return banners
 
 @api_router.post("/admin/banners")
-async def create_banner(banner: Banner, admin: dict = Depends(get_admin_user)):
-    """Create a new banner"""
+async def create_banner(banner_data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Create a new enhanced visual banner"""
     banner_id = f"banner_{str(uuid.uuid4())[:8]}"
-    banner_doc = {"id": banner_id, **banner.dict(), "created_at": datetime.now(timezone.utc).isoformat()}
-    await db.banners.insert_one(banner_doc)
-    return {"message": "Banner created", "banner": {k: v for k, v in banner_doc.items() if k != '_id'}}
+    # Override the client-generated ID if it's a temp ID
+    if banner_data.get("id", "").startswith("banner_"):
+        banner_data["id"] = banner_id
+    else:
+        banner_data["id"] = banner_id
+    
+    banner_data["created_at"] = datetime.now(timezone.utc).isoformat()
+    banner_data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    
+    await db.visual_banners.insert_one({**banner_data})
+    await log_admin_activity(admin.get("email", "admin"), "banner_created", f"Created banner: {banner_data.get('name', banner_id)}")
+    
+    return {"message": "Banner created", "id": banner_id, "banner": banner_data}
 
 @api_router.put("/admin/banners/{banner_id}")
-async def update_banner(banner_id: str, banner: Banner, admin: dict = Depends(get_admin_user)):
-    """Update a banner"""
-    await db.banners.update_one({"id": banner_id}, {"$set": banner.dict()})
-    updated = await db.banners.find_one({"id": banner_id}, {"_id": 0})
+async def update_banner(banner_id: str, banner_data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Update an enhanced visual banner"""
+    banner_data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    # Don't allow changing the ID
+    if "id" in banner_data and banner_data["id"] != banner_id:
+        banner_data["id"] = banner_id
+    
+    await db.visual_banners.update_one({"id": banner_id}, {"$set": banner_data}, upsert=True)
+    updated = await db.visual_banners.find_one({"id": banner_id}, {"_id": 0})
+    await log_admin_activity(admin.get("email", "admin"), "banner_updated", f"Updated banner: {banner_data.get('name', banner_id)}")
+    
     return {"message": "Banner updated", "banner": updated}
 
 @api_router.delete("/admin/banners/{banner_id}")
 async def delete_banner(banner_id: str, admin: dict = Depends(get_admin_user)):
     """Delete a banner"""
-    await db.banners.delete_one({"id": banner_id})
+    banner = await db.visual_banners.find_one({"id": banner_id}, {"_id": 0})
+    await db.visual_banners.delete_one({"id": banner_id})
+    await log_admin_activity(admin.get("email", "admin"), "banner_deleted", f"Deleted banner: {banner.get('name', banner_id) if banner else banner_id}")
     return {"message": "Banner deleted"}
 
 @api_router.put("/admin/banners/reorder")
 async def reorder_banners(order: List[str], admin: dict = Depends(get_admin_user)):
-    """Reorder banners"""
+    """Reorder banners by priority"""
     for i, banner_id in enumerate(order):
-        await db.banners.update_one({"id": banner_id}, {"$set": {"display_order": i}})
+        await db.visual_banners.update_one({"id": banner_id}, {"$set": {"priority": i + 1}})
     return {"message": "Banners reordered"}
 
-# Public banners
+# Banner Media Upload
+@api_router.post("/admin/banner-media/upload")
+async def upload_banner_media(
+    file: UploadFile = File(...),
+    type: str = Form("image"),
+    device: str = Form("desktop"),
+    admin: dict = Depends(get_admin_user)
+):
+    """Upload media for banner builder (images/videos)"""
+    # Validate file type
+    content_type = file.content_type or ""
+    is_image = content_type.startswith("image/")
+    is_video = content_type.startswith("video/")
+    
+    if type == "image" and not is_image:
+        raise HTTPException(status_code=400, detail="Please upload an image file")
+    if type == "video" and not is_video:
+        raise HTTPException(status_code=400, detail="Please upload a video file")
+    
+    # Read and validate size
+    contents = await file.read()
+    max_size = 15 * 1024 * 1024 if is_video else 5 * 1024 * 1024
+    if len(contents) > max_size:
+        raise HTTPException(status_code=400, detail=f"File too large. Max size: {'15MB' if is_video else '5MB'}")
+    
+    # Generate unique filename
+    ext = file.filename.split(".")[-1] if file.filename else ("mp4" if is_video else "jpg")
+    filename = f"banner_{device}_{uuid.uuid4().hex[:12]}.{ext}"
+    
+    # Save to uploads directory
+    upload_dir = ROOT_DIR / "uploads" / "banners"
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    
+    file_path = upload_dir / filename
+    with open(file_path, "wb") as f:
+        f.write(contents)
+    
+    # Return the URL (relative path)
+    url = f"/api/uploads/banners/{filename}"
+    
+    await log_admin_activity(admin.get("email", "admin"), "banner_media_uploaded", f"Uploaded {type} for {device}: {filename}")
+    
+    return {"url": url, "filename": filename, "type": type, "device": device, "size": len(contents)}
+
+# Serve uploaded banner media
+@api_router.get("/uploads/banners/{filename}")
+async def serve_banner_media(filename: str):
+    """Serve uploaded banner media files"""
+    from fastapi.responses import FileResponse
+    file_path = ROOT_DIR / "uploads" / "banners" / filename
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="File not found")
+    
+    # Determine content type
+    ext = filename.split(".")[-1].lower()
+    content_types = {
+        "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png",
+        "gif": "image/gif", "webp": "image/webp", "svg": "image/svg+xml",
+        "mp4": "video/mp4", "webm": "video/webm", "mov": "video/quicktime"
+    }
+    content_type = content_types.get(ext, "application/octet-stream")
+    
+    return FileResponse(file_path, media_type=content_type)
+
+# Public banners API (enhanced)
 @api_router.get("/banners")
 async def get_public_banners():
-    """Get active banners for homepage"""
+    """Get active banners for homepage (enhanced format)"""
+    banners = await db.visual_banners.find({"is_active": True}, {"_id": 0}).sort("priority", 1).to_list(10)
+    return banners
+
+# Legacy banner support (backward compatible)
+@api_router.get("/legacy-banners")
+async def get_legacy_banners():
+    """Get legacy format banners"""
     banners = await db.banners.find({"is_active": True}, {"_id": 0}).sort("display_order", 1).to_list(10)
     return banners
 

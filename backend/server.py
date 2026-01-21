@@ -38,8 +38,10 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# JWT Config
-JWT_SECRET = os.environ.get('JWT_SECRET', secrets.token_hex(32))
+# JWT Config - JWT_SECRET must be set in .env for consistent token validation
+JWT_SECRET = os.environ.get('JWT_SECRET')
+if not JWT_SECRET:
+    raise ValueError("JWT_SECRET environment variable must be set")
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 24 * 30
 ADMIN_SESSION_TIMEOUT_MINUTES = 60  # Auto-logout after 60 mins inactivity

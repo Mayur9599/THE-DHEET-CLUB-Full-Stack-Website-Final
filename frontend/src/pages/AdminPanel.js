@@ -692,6 +692,11 @@ const AdminPanel = () => {
           />
         )}
 
+        {/* Banner Manager Tab - SINGLE SOURCE OF TRUTH for all banners */}
+        {activeTab === 'banners' && (
+          <BannerManager token={localStorage.getItem('adminToken')} />
+        )}
+
         {/* Campaigns Tab - SINGLE SOURCE for all promotions */}
         {activeTab === 'campaigns' && (
           <CampaignManagement

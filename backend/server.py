@@ -6150,21 +6150,6 @@ async def match_transaction(data: Dict[str, Any], admin: dict = Depends(get_admi
     
     return {"message": "Transaction matched"}
 
-# ============= CORS & App Setup =============
-# Add security middlewares FIRST (order matters)
-app.add_middleware(SecurityHeadersMiddleware)
-app.add_middleware(RateLimitMiddleware)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-app.include_router(api_router)
-
 # ============= Security Endpoints =============
 @api_router.get("/security/status")
 async def get_security_status():
@@ -6268,6 +6253,21 @@ async def unblock_ip(data: Dict[str, str], admin: dict = Depends(get_admin_user)
     await db.blocked_ips.delete_one({"ip": ip})
     await log_admin_activity(admin.get("email", "admin"), "ip_unblocked", f"Unblocked IP: {ip}")
     return {"message": f"IP {ip} unblocked"}
+
+# ============= CORS & App Setup =============
+# Add security middlewares FIRST (order matters)
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(RateLimitMiddleware)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(api_router)
 
 @app.on_event("startup")
 async def startup_db_client():

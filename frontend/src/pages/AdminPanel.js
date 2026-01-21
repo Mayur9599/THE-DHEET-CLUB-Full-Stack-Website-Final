@@ -712,9 +712,9 @@ const AdminPanel = () => {
           <AccountingTab token={localStorage.getItem('adminToken')} />
         )}
 
-        {/* Homepage Tab */}
+        {/* Homepage Tab - SINGLE SOURCE OF TRUTH for frontend homepage */}
         {activeTab === 'homepage' && (
-          <HomepageCMS />
+          <HomepageManager token={localStorage.getItem('adminToken')} />
         )}
 
         {/* CMS Tab */}

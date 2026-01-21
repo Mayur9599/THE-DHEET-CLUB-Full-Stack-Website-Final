@@ -345,7 +345,7 @@ const HeroCarouselEditor = ({ content, onChange }) => {
 
   const updateSlide = (index, field, value) => {
     const newSlides = [...slides];
-    newSlides[index] = { ...newSlides[index], [field]: sanitizeInput(value) };
+    newSlides[index] = { ...newSlides[index], [field]: value };
     onChange({ ...content, slides: newSlides });
   };
 

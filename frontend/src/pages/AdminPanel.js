@@ -578,6 +578,7 @@ const AdminPanel = () => {
     { id: 'delivery', label: 'Delivery', icon: Truck },
     { id: 'expenses', label: 'Expenses', icon: DollarSign },
     { id: 'accounting', label: 'GST & Accounting', icon: IndianRupee },
+    { id: 'marketing', label: 'Marketing', icon: Megaphone },
     { id: 'homepage', label: 'Homepage', icon: Home },
     { id: 'cms', label: 'CMS', icon: Layers },
     { id: 'branding', label: 'Branding', icon: Palette },

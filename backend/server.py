@@ -4712,6 +4712,586 @@ async def process_abandoned_carts_job():
     except Exception as e:
         logging.error(f"Abandoned cart job error: {str(e)}")
 
+# ============= GST & Accounting System =============
+
+def get_default_gst_settings():
+    """Return default GST settings"""
+    return {
+        "type": "gst_settings",
+        "business_name": "",
+        "gstin": "",
+        "pan": "",
+        "state_code": "27",
+        "address": "",
+        "city": "",
+        "pincode": "",
+        "phone": "",
+        "email": "",
+        "bank_name": "",
+        "bank_account": "",
+        "bank_ifsc": "",
+        "bank_branch": "",
+        "invoice_prefix": "INV",
+        "invoice_start_number": 1,
+        "current_invoice_number": 1,
+        "terms_and_conditions": "Goods once sold will not be taken back.\nSubject to local jurisdiction.",
+        "hsn_code_default": "6109",
+        "financial_year": "2025-26"
+    }
+
+@api_router.get("/admin/gst-settings")
+async def get_gst_settings(admin: dict = Depends(get_admin_user)):
+    """Get GST and business settings"""
+    settings = await db.settings.find_one({"type": "gst_settings"}, {"_id": 0})
+    if not settings:
+        settings = get_default_gst_settings()
+    return settings
+
+@api_router.put("/admin/gst-settings")
+async def update_gst_settings(data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Update GST and business settings"""
+    data["type"] = "gst_settings"
+    await db.settings.update_one({"type": "gst_settings"}, {"$set": data}, upsert=True)
+    await log_admin_activity(admin.get("email", "super_admin"), "gst_settings_updated", "GST settings updated")
+    return {"message": "GST settings updated"}
+
+@api_router.get("/admin/sale-invoices")
+async def get_sale_invoices(
+    admin: dict = Depends(get_admin_user),
+    from_date: Optional[str] = None,
+    to_date: Optional[str] = None
+):
+    """Get all sale invoices with optional date filter"""
+    query = {"type": "sale_invoice"}
+    if from_date or to_date:
+        date_filter = {}
+        if from_date:
+            date_filter["$gte"] = from_date
+        if to_date:
+            date_filter["$lte"] = to_date
+        if date_filter:
+            query["invoice_date"] = date_filter
+    
+    invoices = await db.invoices.find(query, {"_id": 0}).sort("invoice_date", -1).to_list(1000)
+    return invoices
+
+@api_router.post("/admin/sale-invoices")
+async def create_sale_invoice(data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Create a new sale invoice"""
+    # Get current invoice number from settings
+    settings = await db.settings.find_one({"type": "gst_settings"}, {"_id": 0})
+    if not settings:
+        settings = get_default_gst_settings()
+    
+    invoice_number = f"{settings.get('invoice_prefix', 'INV')}-{settings.get('current_invoice_number', 1):06d}"
+    
+    # Create invoice
+    invoice = {
+        "id": f"inv_{uuid.uuid4().hex[:12]}",
+        "type": "sale_invoice",
+        "invoice_number": invoice_number,
+        "invoice_date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        "invoice_type": data.get("invoice_type", "gst"),
+        "business_name": settings.get("business_name", ""),
+        "business_gstin": settings.get("gstin", ""),
+        "business_address": f"{settings.get('address', '')}, {settings.get('city', '')} - {settings.get('pincode', '')}",
+        "customer_name": data.get("customer_name", ""),
+        "customer_gstin": data.get("customer_gstin", ""),
+        "customer_state": data.get("customer_state", ""),
+        "customer_address": data.get("customer_address", ""),
+        "customer_phone": data.get("customer_phone", ""),
+        "customer_email": data.get("customer_email", ""),
+        "items": data.get("items", []),
+        "taxable_amount": data.get("taxable_amount", 0),
+        "total_cgst": data.get("total_cgst", 0),
+        "total_sgst": data.get("total_sgst", 0),
+        "total_igst": data.get("total_igst", 0),
+        "total_gst": data.get("total_gst", 0),
+        "total_amount": data.get("total_amount", 0),
+        "is_inter_state": data.get("is_inter_state", False),
+        "discount_percent": data.get("discount_percent", 0),
+        "notes": data.get("notes", ""),
+        "terms_and_conditions": settings.get("terms_and_conditions", ""),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_by": admin.get("email", "super_admin")
+    }
+    
+    await db.invoices.insert_one({**invoice})
+    
+    # Update invoice number in settings
+    await db.settings.update_one(
+        {"type": "gst_settings"},
+        {"$inc": {"current_invoice_number": 1}},
+        upsert=True
+    )
+    
+    # Update inventory for each item
+    for item in data.get("items", []):
+        if item.get("product_id") and item.get("quantity"):
+            product = await db.products.find_one({"id": item["product_id"]})
+            if product:
+                # Reduce stock for the size/color
+                size = item.get("size")
+                color = item.get("color")
+                
+                if color and product.get("color_variants"):
+                    # Find color variant and reduce stock
+                    color_variants = product.get("color_variants", [])
+                    for variant in color_variants:
+                        if variant.get("name") == color and size:
+                            variant["stock"][size] = max(0, variant["stock"].get(size, 0) - item["quantity"])
+                            break
+                    await db.products.update_one(
+                        {"id": item["product_id"]},
+                        {"$set": {"color_variants": color_variants}}
+                    )
+                elif size and product.get("stock"):
+                    # Legacy stock by size only
+                    new_stock = max(0, product["stock"].get(size, 0) - item["quantity"])
+                    await db.products.update_one(
+                        {"id": item["product_id"]},
+                        {"$set": {f"stock.{size}": new_stock}}
+                    )
+    
+    await log_admin_activity(admin.get("email", "super_admin"), "invoice_created", f"Created invoice {invoice_number}")
+    
+    return {"message": "Invoice created", "invoice_number": invoice_number, "id": invoice["id"]}
+
+@api_router.get("/admin/sale-invoices/{invoice_id}")
+async def get_sale_invoice(invoice_id: str, admin: dict = Depends(get_admin_user)):
+    """Get single sale invoice"""
+    invoice = await db.invoices.find_one({"id": invoice_id, "type": "sale_invoice"}, {"_id": 0})
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return invoice
+
+@api_router.delete("/admin/sale-invoices/{invoice_id}")
+async def delete_sale_invoice(invoice_id: str, admin: dict = Depends(get_admin_user)):
+    """Delete a sale invoice"""
+    invoice = await db.invoices.find_one({"id": invoice_id, "type": "sale_invoice"})
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    
+    await db.invoices.delete_one({"id": invoice_id})
+    await log_admin_activity(admin.get("email", "super_admin"), "invoice_deleted", f"Deleted invoice {invoice.get('invoice_number')}")
+    return {"message": "Invoice deleted"}
+
+# Purchase Invoices
+@api_router.get("/admin/purchase-invoices")
+async def get_purchase_invoices(admin: dict = Depends(get_admin_user)):
+    """Get all purchase invoices"""
+    invoices = await db.invoices.find({"type": "purchase_invoice"}, {"_id": 0}).sort("invoice_date", -1).to_list(1000)
+    return invoices
+
+@api_router.post("/admin/purchase-invoices")
+async def create_purchase_invoice(data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Create a purchase invoice and update inventory"""
+    invoice = {
+        "id": f"pinv_{uuid.uuid4().hex[:12]}",
+        "type": "purchase_invoice",
+        "invoice_number": data.get("invoice_number", ""),
+        "invoice_date": data.get("invoice_date", datetime.now(timezone.utc).strftime("%Y-%m-%d")),
+        "supplier_name": data.get("supplier_name", ""),
+        "supplier_gstin": data.get("supplier_gstin", ""),
+        "supplier_state": data.get("supplier_state", ""),
+        "items": data.get("items", []),
+        "taxable_amount": data.get("taxable_amount", 0),
+        "total_cgst": data.get("total_cgst", 0),
+        "total_sgst": data.get("total_sgst", 0),
+        "total_igst": data.get("total_igst", 0),
+        "total_gst": data.get("total_gst", 0),
+        "total_amount": data.get("total_amount", 0),
+        "itc_claimable": data.get("total_gst", 0),  # Input Tax Credit
+        "is_inter_state": data.get("is_inter_state", False),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.invoices.insert_one({**invoice})
+    
+    # Add stock for each item
+    for item in data.get("items", []):
+        if item.get("product_id") and item.get("quantity"):
+            product = await db.products.find_one({"id": item["product_id"]})
+            if product:
+                size = item.get("size")
+                color = item.get("color")
+                
+                if color and product.get("color_variants"):
+                    color_variants = product.get("color_variants", [])
+                    for variant in color_variants:
+                        if variant.get("name") == color and size:
+                            variant["stock"][size] = variant["stock"].get(size, 0) + item["quantity"]
+                            break
+                    await db.products.update_one(
+                        {"id": item["product_id"]},
+                        {"$set": {"color_variants": color_variants}}
+                    )
+                elif size and product.get("stock"):
+                    new_stock = product["stock"].get(size, 0) + item["quantity"]
+                    await db.products.update_one(
+                        {"id": item["product_id"]},
+                        {"$set": {f"stock.{size}": new_stock}}
+                    )
+    
+    await log_admin_activity(admin.get("email", "super_admin"), "purchase_invoice_created", f"Created purchase invoice")
+    return {"message": "Purchase invoice created", "id": invoice["id"]}
+
+# Credit Notes (Sales Returns)
+@api_router.get("/admin/credit-notes")
+async def get_credit_notes(admin: dict = Depends(get_admin_user)):
+    """Get all credit notes"""
+    notes = await db.invoices.find({"type": "credit_note"}, {"_id": 0}).sort("created_at", -1).to_list(1000)
+    return notes
+
+@api_router.post("/admin/credit-notes")
+async def create_credit_note(data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Create credit note for sales return - reverses GST and restores inventory"""
+    settings = await db.settings.find_one({"type": "gst_settings"}, {"_id": 0})
+    cn_prefix = "CN"
+    cn_number = f"{cn_prefix}-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
+    
+    note = {
+        "id": f"cn_{uuid.uuid4().hex[:12]}",
+        "type": "credit_note",
+        "credit_note_number": cn_number,
+        "original_invoice_id": data.get("original_invoice_id"),
+        "original_invoice_number": data.get("original_invoice_number"),
+        "customer_name": data.get("customer_name", ""),
+        "customer_gstin": data.get("customer_gstin", ""),
+        "reason": data.get("reason", "Sales Return"),
+        "items": data.get("items", []),
+        "taxable_amount": data.get("taxable_amount", 0),
+        "total_cgst": data.get("total_cgst", 0),
+        "total_sgst": data.get("total_sgst", 0),
+        "total_igst": data.get("total_igst", 0),
+        "total_gst": data.get("total_gst", 0),
+        "total_amount": data.get("total_amount", 0),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.invoices.insert_one({**note})
+    
+    # Restore inventory for returned items
+    for item in data.get("items", []):
+        if item.get("product_id") and item.get("quantity"):
+            product = await db.products.find_one({"id": item["product_id"]})
+            if product:
+                size = item.get("size")
+                color = item.get("color")
+                
+                if color and product.get("color_variants"):
+                    color_variants = product.get("color_variants", [])
+                    for variant in color_variants:
+                        if variant.get("name") == color and size:
+                            variant["stock"][size] = variant["stock"].get(size, 0) + item["quantity"]
+                            break
+                    await db.products.update_one(
+                        {"id": item["product_id"]},
+                        {"$set": {"color_variants": color_variants}}
+                    )
+                elif size:
+                    new_stock = product.get("stock", {}).get(size, 0) + item["quantity"]
+                    await db.products.update_one(
+                        {"id": item["product_id"]},
+                        {"$set": {f"stock.{size}": new_stock}}
+                    )
+    
+    await log_admin_activity(admin.get("email", "super_admin"), "credit_note_created", f"Created credit note {cn_number}")
+    return {"message": "Credit note created", "credit_note_number": cn_number}
+
+# Debit Notes (Purchase Returns)
+@api_router.post("/admin/debit-notes")
+async def create_debit_note(data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Create debit note for purchase return - reverses ITC and reduces inventory"""
+    dn_number = f"DN-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
+    
+    note = {
+        "id": f"dn_{uuid.uuid4().hex[:12]}",
+        "type": "debit_note",
+        "debit_note_number": dn_number,
+        "original_invoice_id": data.get("original_invoice_id"),
+        "supplier_name": data.get("supplier_name", ""),
+        "supplier_gstin": data.get("supplier_gstin", ""),
+        "reason": data.get("reason", "Purchase Return"),
+        "items": data.get("items", []),
+        "taxable_amount": data.get("taxable_amount", 0),
+        "total_gst": data.get("total_gst", 0),
+        "itc_reversed": data.get("total_gst", 0),  # ITC to be reversed
+        "total_amount": data.get("total_amount", 0),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.invoices.insert_one({**note})
+    
+    # Reduce inventory for returned items
+    for item in data.get("items", []):
+        if item.get("product_id") and item.get("quantity"):
+            product = await db.products.find_one({"id": item["product_id"]})
+            if product:
+                size = item.get("size")
+                if size:
+                    new_stock = max(0, product.get("stock", {}).get(size, 0) - item["quantity"])
+                    await db.products.update_one(
+                        {"id": item["product_id"]},
+                        {"$set": {f"stock.{size}": new_stock}}
+                    )
+    
+    return {"message": "Debit note created", "debit_note_number": dn_number}
+
+# GSTR Reports
+@api_router.get("/admin/gstr-reports/gstr1")
+async def get_gstr1_report(
+    admin: dict = Depends(get_admin_user),
+    month: Optional[str] = None,
+    year: Optional[str] = None
+):
+    """Generate GSTR-1 report data from sale invoices"""
+    # Default to current month/year
+    now = datetime.now()
+    target_month = int(month) if month else now.month
+    target_year = int(year) if year else now.year
+    
+    start_date = f"{target_year}-{target_month:02d}-01"
+    if target_month == 12:
+        end_date = f"{target_year + 1}-01-01"
+    else:
+        end_date = f"{target_year}-{target_month + 1:02d}-01"
+    
+    invoices = await db.invoices.find({
+        "type": "sale_invoice",
+        "invoice_date": {"$gte": start_date, "$lt": end_date}
+    }, {"_id": 0}).to_list(10000)
+    
+    # B2B (Business to Business) - Invoices with GSTIN
+    b2b = [inv for inv in invoices if inv.get("customer_gstin")]
+    
+    # B2C (Business to Consumer) - Invoices without GSTIN
+    b2c_large = [inv for inv in invoices if not inv.get("customer_gstin") and inv.get("total_amount", 0) > 250000]
+    b2c_small = [inv for inv in invoices if not inv.get("customer_gstin") and inv.get("total_amount", 0) <= 250000]
+    
+    # Credit notes
+    credit_notes = await db.invoices.find({
+        "type": "credit_note",
+        "created_at": {"$gte": start_date, "$lt": end_date}
+    }, {"_id": 0}).to_list(1000)
+    
+    return {
+        "period": f"{target_month:02d}/{target_year}",
+        "b2b": {
+            "count": len(b2b),
+            "taxable_value": sum(inv.get("taxable_amount", 0) for inv in b2b),
+            "cgst": sum(inv.get("total_cgst", 0) for inv in b2b),
+            "sgst": sum(inv.get("total_sgst", 0) for inv in b2b),
+            "igst": sum(inv.get("total_igst", 0) for inv in b2b),
+            "invoices": b2b
+        },
+        "b2c_large": {
+            "count": len(b2c_large),
+            "taxable_value": sum(inv.get("taxable_amount", 0) for inv in b2c_large),
+            "invoices": b2c_large
+        },
+        "b2c_small": {
+            "count": len(b2c_small),
+            "taxable_value": sum(inv.get("taxable_amount", 0) for inv in b2c_small),
+            "total_gst": sum(inv.get("total_gst", 0) for inv in b2c_small)
+        },
+        "credit_notes": {
+            "count": len(credit_notes),
+            "taxable_value": sum(cn.get("taxable_amount", 0) for cn in credit_notes),
+            "total_gst": sum(cn.get("total_gst", 0) for cn in credit_notes)
+        },
+        "summary": {
+            "total_invoices": len(invoices),
+            "total_taxable": sum(inv.get("taxable_amount", 0) for inv in invoices),
+            "total_cgst": sum(inv.get("total_cgst", 0) for inv in invoices),
+            "total_sgst": sum(inv.get("total_sgst", 0) for inv in invoices),
+            "total_igst": sum(inv.get("total_igst", 0) for inv in invoices),
+            "total_gst": sum(inv.get("total_gst", 0) for inv in invoices)
+        }
+    }
+
+@api_router.get("/admin/gstr-reports/gstr3b")
+async def get_gstr3b_report(
+    admin: dict = Depends(get_admin_user),
+    month: Optional[str] = None,
+    year: Optional[str] = None
+):
+    """Generate GSTR-3B report data"""
+    now = datetime.now()
+    target_month = int(month) if month else now.month
+    target_year = int(year) if year else now.year
+    
+    start_date = f"{target_year}-{target_month:02d}-01"
+    if target_month == 12:
+        end_date = f"{target_year + 1}-01-01"
+    else:
+        end_date = f"{target_year}-{target_month + 1:02d}-01"
+    
+    # Get sale invoices (outward supplies)
+    sales = await db.invoices.find({
+        "type": "sale_invoice",
+        "invoice_date": {"$gte": start_date, "$lt": end_date}
+    }, {"_id": 0}).to_list(10000)
+    
+    # Get purchase invoices (inward supplies - for ITC)
+    purchases = await db.invoices.find({
+        "type": "purchase_invoice",
+        "invoice_date": {"$gte": start_date, "$lt": end_date}
+    }, {"_id": 0}).to_list(10000)
+    
+    # Get credit notes
+    credit_notes = await db.invoices.find({
+        "type": "credit_note",
+        "created_at": {"$gte": start_date, "$lt": end_date}
+    }, {"_id": 0}).to_list(1000)
+    
+    # Get debit notes
+    debit_notes = await db.invoices.find({
+        "type": "debit_note",
+        "created_at": {"$gte": start_date, "$lt": end_date}
+    }, {"_id": 0}).to_list(1000)
+    
+    # Calculate outward tax liability
+    outward_taxable = sum(inv.get("taxable_amount", 0) for inv in sales)
+    outward_cgst = sum(inv.get("total_cgst", 0) for inv in sales)
+    outward_sgst = sum(inv.get("total_sgst", 0) for inv in sales)
+    outward_igst = sum(inv.get("total_igst", 0) for inv in sales)
+    
+    # Subtract credit notes
+    cn_cgst = sum(cn.get("total_cgst", 0) for cn in credit_notes)
+    cn_sgst = sum(cn.get("total_sgst", 0) for cn in credit_notes)
+    cn_igst = sum(cn.get("total_igst", 0) for cn in credit_notes)
+    
+    # Calculate ITC (Input Tax Credit from purchases)
+    itc_cgst = sum(inv.get("total_cgst", 0) for inv in purchases)
+    itc_sgst = sum(inv.get("total_sgst", 0) for inv in purchases)
+    itc_igst = sum(inv.get("total_igst", 0) for inv in purchases)
+    
+    # Subtract debit notes (ITC reversal)
+    dn_itc = sum(dn.get("itc_reversed", 0) for dn in debit_notes)
+    
+    # Net tax payable
+    net_cgst = (outward_cgst - cn_cgst) - itc_cgst
+    net_sgst = (outward_sgst - cn_sgst) - itc_sgst
+    net_igst = (outward_igst - cn_igst) - itc_igst + dn_itc
+    
+    return {
+        "period": f"{target_month:02d}/{target_year}",
+        "outward_supplies": {
+            "taxable_value": outward_taxable,
+            "cgst": outward_cgst,
+            "sgst": outward_sgst,
+            "igst": outward_igst,
+            "total": outward_cgst + outward_sgst + outward_igst
+        },
+        "credit_notes": {
+            "cgst": cn_cgst,
+            "sgst": cn_sgst,
+            "igst": cn_igst
+        },
+        "itc_available": {
+            "cgst": itc_cgst,
+            "sgst": itc_sgst,
+            "igst": itc_igst,
+            "total": itc_cgst + itc_sgst + itc_igst
+        },
+        "itc_reversed": dn_itc,
+        "net_tax_payable": {
+            "cgst": max(0, net_cgst),
+            "sgst": max(0, net_sgst),
+            "igst": max(0, net_igst),
+            "total": max(0, net_cgst) + max(0, net_sgst) + max(0, net_igst)
+        },
+        "itc_carry_forward": {
+            "cgst": max(0, -net_cgst),
+            "sgst": max(0, -net_sgst),
+            "igst": max(0, -net_igst)
+        }
+    }
+
+# Bank Reconciliation
+@api_router.post("/admin/bank-reconciliation/upload")
+async def upload_bank_statement(
+    file: UploadFile,
+    admin: dict = Depends(get_admin_user)
+):
+    """Upload bank statement file for reconciliation"""
+    import csv
+    import io
+    
+    content = await file.read()
+    
+    try:
+        # Try to detect bank format and parse
+        text_content = content.decode('utf-8')
+        reader = csv.DictReader(io.StringIO(text_content))
+        
+        transactions = []
+        for row in reader:
+            # Try to map common column names from different banks
+            transaction = {
+                "id": f"bt_{uuid.uuid4().hex[:12]}",
+                "date": row.get("Date") or row.get("Transaction Date") or row.get("Txn Date") or row.get("Value Date", ""),
+                "description": row.get("Description") or row.get("Narration") or row.get("Particulars") or row.get("Remarks", ""),
+                "reference": row.get("Reference") or row.get("Ref No") or row.get("Chq/Ref No", ""),
+                "debit": float(row.get("Debit") or row.get("Withdrawal") or row.get("Dr", 0) or 0),
+                "credit": float(row.get("Credit") or row.get("Deposit") or row.get("Cr", 0) or 0),
+                "balance": float(row.get("Balance") or row.get("Closing Balance", 0) or 0),
+                "matched": False,
+                "matched_invoice_id": None
+            }
+            transactions.append(transaction)
+        
+        # Store in DB
+        statement_id = f"bs_{uuid.uuid4().hex[:12]}"
+        await db.bank_statements.insert_one({
+            "id": statement_id,
+            "filename": file.filename,
+            "uploaded_at": datetime.now(timezone.utc).isoformat(),
+            "transactions": transactions,
+            "total_transactions": len(transactions)
+        })
+        
+        return {
+            "message": "Bank statement uploaded",
+            "statement_id": statement_id,
+            "transactions_count": len(transactions)
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Failed to parse file: {str(e)}")
+
+@api_router.get("/admin/bank-reconciliation/statements")
+async def get_bank_statements(admin: dict = Depends(get_admin_user)):
+    """Get all uploaded bank statements"""
+    statements = await db.bank_statements.find({}, {"_id": 0, "transactions": 0}).sort("uploaded_at", -1).to_list(100)
+    return statements
+
+@api_router.get("/admin/bank-reconciliation/statements/{statement_id}")
+async def get_bank_statement(statement_id: str, admin: dict = Depends(get_admin_user)):
+    """Get bank statement with transactions"""
+    statement = await db.bank_statements.find_one({"id": statement_id}, {"_id": 0})
+    if not statement:
+        raise HTTPException(status_code=404, detail="Statement not found")
+    return statement
+
+@api_router.post("/admin/bank-reconciliation/match")
+async def match_transaction(data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Match a bank transaction with an invoice"""
+    statement_id = data.get("statement_id")
+    transaction_id = data.get("transaction_id")
+    invoice_id = data.get("invoice_id")
+    
+    # Update the transaction as matched
+    await db.bank_statements.update_one(
+        {"id": statement_id, "transactions.id": transaction_id},
+        {"$set": {
+            "transactions.$.matched": True,
+            "transactions.$.matched_invoice_id": invoice_id
+        }}
+    )
+    
+    return {"message": "Transaction matched"}
+
 # ============= CORS & App Setup =============
 app.add_middleware(
     CORSMiddleware,

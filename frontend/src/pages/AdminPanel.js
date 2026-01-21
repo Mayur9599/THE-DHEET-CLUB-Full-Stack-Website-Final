@@ -704,6 +704,11 @@ const AdminPanel = () => {
           <ExpenseManagement />
         )}
 
+        {/* GST & Accounting Tab */}
+        {activeTab === 'accounting' && (
+          <AccountingTab token={localStorage.getItem('adminToken')} />
+        )}
+
         {/* Homepage Tab */}
         {activeTab === 'homepage' && (
           <HomepageCMS />

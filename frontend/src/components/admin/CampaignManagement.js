@@ -3,17 +3,19 @@
  * All campaign/promotion controls consolidated here:
  * - Regular Coupons
  * - QR Campaigns
- * - Visual Banners
+ * 
+ * NOTE: Visual Banners are now managed in Banner Manager (separate tab)
+ * Campaigns can only ASSIGN existing banners, not create new ones.
  */
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { 
   Megaphone, Percent, QrCode, ImageIcon, Plus, Trash2, Edit2, Eye, EyeOff,
-  RefreshCw, Tag, Download, Copy, Lock, Unlock, CheckCircle, Search, X
+  RefreshCw, Tag, Download, Copy, Lock, Unlock, CheckCircle, Search, X, ExternalLink
 } from 'lucide-react';
-import BannerBuilder from './BannerBuilder';
 import QRCampaigns from './QRCampaigns';
+import { BannerSelector } from './BannerSelector';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 

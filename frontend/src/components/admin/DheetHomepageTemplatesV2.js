@@ -1041,7 +1041,7 @@ const ProductsEditor = ({ content, onChange }) => (
         onChange={(e) => onChange({ ...content, showViewAll: e.target.checked })}
         className="w-5 h-5"
       />
-      <span>Show "View All" button</span>
+      <span>Show &quot;View All&quot; button</span>
     </label>
   </div>
 );

@@ -17,6 +17,7 @@ import GlobalSearch, { GlobalSearchTrigger } from '../components/admin/GlobalSea
 import TypographyPanel from '../components/admin/TypographyPanel';
 import EnhancedProductModal from '../components/admin/EnhancedProductModal';
 import CategoryManagement from '../components/admin/CategoryManagement';
+import AccountingTab from '../components/admin/AccountingTab';
 import { ExpenseManagement, CopyrightSettings, GridSettings, AnnouncementSettings, HeaderSettings } from '../components/admin/SettingsModules';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;

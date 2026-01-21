@@ -689,14 +689,12 @@ const AdminPanel = () => {
           />
         )}
 
-        {/* Coupons Tab */}
-        {activeTab === 'coupons' && (
-          <CouponsTabWithQR
-            coupons={coupons}
-            fetchCoupons={fetchCoupons}
-            onEdit={(coupon) => { setEditingItem(coupon); setShowCouponModal(true); }}
-            onAdd={() => { setEditingItem(null); setShowCouponModal(true); }}
+        {/* Campaigns Tab - SINGLE SOURCE for all promotions */}
+        {activeTab === 'campaigns' && (
+          <CampaignManagement
             token={localStorage.getItem('adminToken')}
+            onEditCoupon={(coupon) => { setEditingItem(coupon); setShowCouponModal(true); }}
+            onAddCoupon={() => { setEditingItem(null); setShowCouponModal(true); }}
           />
         )}
 
@@ -715,11 +713,6 @@ const AdminPanel = () => {
           <AccountingTab token={localStorage.getItem('adminToken')} />
         )}
 
-        {/* Marketing Tab - Banner Builder */}
-        {activeTab === 'marketing' && (
-          <BannerBuilder token={localStorage.getItem('adminToken')} />
-        )}
-
         {/* Homepage Tab */}
         {activeTab === 'homepage' && (
           <HomepageCMS />
@@ -730,9 +723,9 @@ const AdminPanel = () => {
           <CMSTab />
         )}
 
-        {/* Branding Tab */}
+        {/* Branding Tab - SINGLE SOURCE for all brand assets */}
         {activeTab === 'branding' && (
-          <BrandingTab />
+          <UnifiedBrandingTab />
         )}
 
         {/* Typography Tab */}
@@ -745,14 +738,9 @@ const AdminPanel = () => {
           <SecurityTab />
         )}
 
-        {/* Settings Tab */}
+        {/* Settings Tab - Store operations only (no branding) */}
         {activeTab === 'settings' && (
-          <SettingsTab
-            brandSettings={brandSettings}
-            storeSettings={storeSettings}
-            onSaveBrand={handleSaveBrandSettings}
-            onSaveStore={handleSaveStoreSettings}
-          />
+          <StoreSettings />
         )}
       </div>
 

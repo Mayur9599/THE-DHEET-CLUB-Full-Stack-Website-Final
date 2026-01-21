@@ -711,6 +711,11 @@ const AdminPanel = () => {
           <AccountingTab token={localStorage.getItem('adminToken')} />
         )}
 
+        {/* Marketing Tab - Banner Builder */}
+        {activeTab === 'marketing' && (
+          <BannerBuilder token={localStorage.getItem('adminToken')} />
+        )}
+
         {/* Homepage Tab */}
         {activeTab === 'homepage' && (
           <HomepageCMS />

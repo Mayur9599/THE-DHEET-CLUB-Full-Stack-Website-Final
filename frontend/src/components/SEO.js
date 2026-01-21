@@ -2,7 +2,7 @@ import React from 'react';
 import { Helmet } from 'react-helmet-async';
 
 const SITE_NAME = 'THE DHEET CLUB';
-const SITE_URL = 'https://font-manager-1.preview.emergentagent.com';
+const SITE_URL = 'https://shopsmith-5.preview.emergentagent.com';
 const DEFAULT_IMAGE = 'https://customer-assets.emergentagent.com/job_streetwear-club/artifacts/cbwo28p7_Untitled%20design_20260117_113456_0000.png';
 const DEFAULT_DESCRIPTION = 'Premium streetwear for men. Oversized t-shirts, regular fit essentials, and statement typography tees. Silent by design. Dheet by nature.';
 

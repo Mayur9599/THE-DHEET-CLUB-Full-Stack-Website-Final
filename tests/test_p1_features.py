@@ -11,7 +11,7 @@ import requests
 import os
 import xml.etree.ElementTree as ET
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://font-manager-1.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://shopsmith-5.preview.emergentagent.com').rstrip('/')
 ADMIN_PASSWORD = "Mayuronkarstore@9"
 
 
@@ -46,8 +46,8 @@ class TestSEOFeatures:
         expected_pages = ['/', '/shop', '/about', '/contact', '/track', '/privacy', '/terms']
         
         for page in expected_pages:
-            assert f'<loc>https://font-manager-1.preview.emergentagent.com{page}</loc>' in xml_content or \
-                   f'<loc>https://font-manager-1.preview.emergentagent.com{page}' in xml_content, \
+            assert f'<loc>https://shopsmith-5.preview.emergentagent.com{page}</loc>' in xml_content or \
+                   f'<loc>https://shopsmith-5.preview.emergentagent.com{page}' in xml_content, \
                    f"Sitemap should contain {page}"
         print(f"✓ Sitemap contains all expected static pages")
     

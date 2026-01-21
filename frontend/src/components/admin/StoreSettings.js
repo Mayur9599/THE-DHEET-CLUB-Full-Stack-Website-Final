@@ -34,7 +34,7 @@ const StoreConfig = () => {
   useEffect(() => {
     const fetch = async () => {
       try {
-        const res = await axios.get(`${API}/admin/store-settings`);
+        const res = await axios.get(`${API}/admin/settings`);
         if (res.data) setStore(prev => ({ ...prev, ...res.data }));
       } catch (err) {
         console.error('Failed to fetch store settings');
@@ -46,7 +46,7 @@ const StoreConfig = () => {
   const handleSave = async () => {
     setSaving(true);
     try {
-      await axios.put(`${API}/admin/store-settings`, store);
+      await axios.put(`${API}/admin/settings`, store);
       toast.success('Store settings saved');
     } catch (error) {
       toast.error('Failed to save');

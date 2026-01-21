@@ -8,7 +8,7 @@ import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import Header from './components/Header';
 import Footer from './components/Footer';
-import DheetHome from './pages/DheetHome';
+import DheetHomeV2 from './pages/DheetHomeV2';
 import Shop from './pages/Shop';
 import ProductDetail from './pages/ProductDetail';
 import Auth from './pages/Auth';

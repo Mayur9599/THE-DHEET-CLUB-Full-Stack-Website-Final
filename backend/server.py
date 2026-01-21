@@ -974,23 +974,86 @@ async def get_collections():
 
 # ============= Admin Authentication =============
 @api_router.post("/admin/login")
-async def admin_login(credentials: AdminLogin):
+async def admin_login(credentials: AdminLogin, request: Request):
+    """Secure admin login with rate limiting, lockout protection, and optional 2FA"""
+    client_ip = request.client.host if request.client else "unknown"
+    login_identifier = f"admin:{client_ip}"
+    
+    # Check if locked out
+    is_locked, remaining = login_tracker.is_locked(login_identifier)
+    if is_locked:
+        raise HTTPException(
+            status_code=429, 
+            detail=f"Account temporarily locked. Try again in {remaining} seconds."
+        )
+    
+    # Sanitize input
+    password = sanitize_input(credentials.password)
+    tfa_token = sanitize_input(getattr(credentials, 'tfa_token', None))
+    
     # Check for admin users in database first
-    admin_user = await db.admin_users.find_one({"email": credentials.password}, {"_id": 0})
+    admin_user = await db.admin_users.find_one({"email": password}, {"_id": 0})
+    login_success = False
+    admin_email = "super_admin"
+    admin_role = "super_admin"
+    
     if admin_user:
         # Verify password hash
-        if bcrypt.checkpw(credentials.password.encode(), admin_user.get("password_hash", "").encode()):
-            token = create_admin_token({"email": admin_user["email"], "role": admin_user.get("role", "super_admin")})
-            await log_admin_activity(admin_user["email"], "login", "Admin logged in")
-            return {"token": token, "message": "Admin login successful", "role": admin_user.get("role")}
+        if bcrypt.checkpw(password.encode(), admin_user.get("password_hash", "").encode()):
+            login_success = True
+            admin_email = admin_user["email"]
+            admin_role = admin_user.get("role", "super_admin")
+    elif password == ADMIN_PASSWORD:
+        # Fallback to environment password (super admin)
+        login_success = True
     
-    # Fallback to environment password (super admin)
-    if credentials.password == ADMIN_PASSWORD:
-        token = create_admin_token({"role": "super_admin"})
-        await log_admin_activity("super_admin", "login", "Super admin logged in via master password")
-        return {"token": token, "message": "Admin login successful", "role": "super_admin"}
+    # Record attempt
+    attempt_result = login_tracker.record_attempt(login_identifier, login_success)
     
-    raise HTTPException(status_code=401, detail="Invalid admin password")
+    if not login_success:
+        if attempt_result.get("locked"):
+            # Block IP if too many attempts
+            rate_limiter.block_ip(client_ip, 900)
+            await db.blocked_ips.update_one(
+                {"ip": client_ip},
+                {"$set": {"blocked_at": datetime.now(timezone.utc).isoformat(), "reason": "Too many failed login attempts"}},
+                upsert=True
+            )
+            await log_admin_activity("system", "security_lockout", f"IP {client_ip} locked out after failed attempts")
+            raise HTTPException(
+                status_code=429, 
+                detail=f"Too many failed attempts. Account locked for 15 minutes."
+            )
+        raise HTTPException(
+            status_code=401, 
+            detail=f"Invalid credentials. {attempt_result.get('attempts_remaining', 0)} attempts remaining."
+        )
+    
+    # Check if 2FA is required
+    tfa_record = await db.admin_2fa.find_one({"email": admin_email, "enabled": True})
+    if tfa_record:
+        if not tfa_token:
+            return {
+                "requires_2fa": True,
+                "message": "2FA token required"
+            }
+        if not verify_2fa_token(tfa_record["secret"], tfa_token):
+            raise HTTPException(status_code=401, detail="Invalid 2FA token")
+    
+    # Generate token with session timeout
+    token = create_admin_token({
+        "email": admin_email, 
+        "role": admin_role,
+        "last_activity": datetime.now(timezone.utc).isoformat()
+    })
+    
+    await log_admin_activity(admin_email, "login", f"Admin logged in from IP: {client_ip}")
+    return {
+        "token": token, 
+        "message": "Admin login successful", 
+        "role": admin_role,
+        "session_timeout_minutes": ADMIN_SESSION_TIMEOUT_MINUTES
+    }
 
 @api_router.get("/admin/verify")
 async def verify_admin(admin: dict = Depends(get_admin_user)):

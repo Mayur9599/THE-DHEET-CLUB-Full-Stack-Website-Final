@@ -21,7 +21,7 @@ import { ExpenseManagement } from '../components/admin/SettingsModules';
 import UnifiedBrandingTab from '../components/admin/UnifiedBrandingTab';
 import CampaignManagement from '../components/admin/CampaignManagement';
 import StoreSettings from '../components/admin/StoreSettings';
-import DheetHomepageTemplates from '../components/admin/DheetHomepageTemplates';
+import DheetHomepageTemplatesV2 from '../components/admin/DheetHomepageTemplatesV2';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 

@@ -116,6 +116,12 @@ Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a fast fa
 
 ## Pending Tasks
 
+### P0 - Admin UI for Security Features (NEXT)
+- Build Security tab in admin panel
+- 2FA setup/verification UI
+- View/manage locked accounts and blocked IPs
+- Session timeout configuration
+
 ### P1 - Backend Refactoring
 - Break down 5000+ line `server.py` into modular routers
 - Directory structure exists at `/app/backend/routers/`
@@ -125,6 +131,9 @@ Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a fast fa
 
 ### P2 - AdminPanel.js Cleanup
 - Remove deprecated code from old components
+
+### P2 - Code Cleanup
+- Remove obsolete homepage components: `Home.js`, `DheetHome.js`, `HomepageManager.js`, `HomepageManagerV2.js`, `LivePreview.js`, `DheetHomepageTemplates.js`
 
 ---
 
@@ -139,3 +148,4 @@ Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a fast fa
 - **Resend:** Email delivery
 - **APScheduler:** Background tasks
 - **qrcode:** QR code generation
+- **pyotp:** 2-Factor Authentication (NEW)

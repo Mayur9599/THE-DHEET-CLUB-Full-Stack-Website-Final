@@ -13,7 +13,20 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 // ============= HERO CAROUSEL =============
 const HeroCarousel = ({ content }) => {
-  const slides = content?.slides || [];
+  // Support both old format (direct props) and new format (slides array)
+  const slides = content?.slides && Array.isArray(content.slides) && content.slides.length > 0
+    ? content.slides
+    : [{
+        id: 'slide_1',
+        headline: content?.headline || 'Fresh Tees. Everyday Style.',
+        subheadline: content?.subheadline || 'Trendy t-shirts designed for daily wear.',
+        ctaText: content?.ctaText || 'Shop New Arrivals',
+        ctaLink: content?.ctaLink || '/shop',
+        mediaType: content?.mediaType || 'image',
+        mediaUrl: content?.mediaUrl || '',
+        overlayOpacity: content?.overlayOpacity || 40
+      }];
+  
   const [current, setCurrent] = useState(0);
   const [isAutoplay, setIsAutoplay] = useState(content?.autoplay !== false);
   const intervalRef = useRef(null);

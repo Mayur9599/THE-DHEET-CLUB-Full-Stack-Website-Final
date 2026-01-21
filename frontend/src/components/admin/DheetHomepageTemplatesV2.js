@@ -1097,6 +1097,38 @@ const DheetHomepageTemplatesV2 = ({ token }) => {
     setActiveVariant(variantId);
   }, []);
 
+  // Migrate old hero format to new carousel format
+  const migrateHeroToCarousel = (section) => {
+    if (section.id !== 'hero') return section;
+    
+    const content = section.content || {};
+    
+    // If already has slides array, no migration needed
+    if (content.slides && Array.isArray(content.slides)) {
+      return section;
+    }
+    
+    // Migrate old single-hero format to carousel format
+    const migratedContent = {
+      slides: [{
+        id: 'slide_1',
+        headline: content.headline || 'Fresh Tees. Everyday Style.',
+        subheadline: content.subheadline || 'Trendy t-shirts designed for daily wear.',
+        ctaText: content.ctaText || 'Shop New Arrivals',
+        ctaLink: content.ctaLink || '/shop',
+        mediaType: content.mediaType || 'image',
+        mediaUrl: content.mediaUrl || '',
+        overlayOpacity: content.overlayOpacity || 40
+      }],
+      autoplay: true,
+      autoplaySpeed: 5000,
+      showDots: true,
+      showArrows: true
+    };
+    
+    return { ...section, content: migratedContent };
+  };
+
   // Fetch saved config
   const fetchConfig = useCallback(async () => {
     setLoading(true);
@@ -1105,7 +1137,9 @@ const DheetHomepageTemplatesV2 = ({ token }) => {
       const res = await axios.get(`${API}/admin/homepage-template`, { headers }).catch(() => ({ data: null }));
       
       if (res.data && res.data.sections && res.data.sections.length > 0) {
-        setSections(res.data.sections);
+        // Migrate any old hero sections to the new carousel format
+        const migratedSections = res.data.sections.map(migrateHeroToCarousel);
+        setSections(migratedSections);
         setActiveVariant(res.data.variant || 'minimal');
       } else {
         initializeSections('minimal');

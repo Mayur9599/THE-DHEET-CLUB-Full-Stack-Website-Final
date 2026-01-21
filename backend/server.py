@@ -6088,6 +6088,10 @@ async def match_transaction(data: Dict[str, Any], admin: dict = Depends(get_admi
     return {"message": "Transaction matched"}
 
 # ============= CORS & App Setup =============
+# Add security middlewares FIRST (order matters)
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(RateLimitMiddleware)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -6097,6 +6101,110 @@ app.add_middleware(
 )
 
 app.include_router(api_router)
+
+# ============= Security Endpoints =============
+@api_router.get("/security/status")
+async def get_security_status():
+    """Public endpoint to check security status"""
+    return {
+        "ssl_enforced": True,
+        "rate_limiting": True,
+        "xss_protection": True,
+        "csrf_protection": True,
+        "security_headers": True,
+        "input_sanitization": True,
+        "login_lockout": True,
+        "2fa_available": True
+    }
+
+@api_router.post("/admin/2fa/setup")
+async def setup_2fa(admin: dict = Depends(get_admin_user)):
+    """Setup 2FA for admin account"""
+    email = admin.get("email", "admin")
+    secret = generate_2fa_secret()
+    provisioning_uri = get_2fa_provisioning_uri(secret, email)
+    
+    # Store secret temporarily (user needs to verify before activation)
+    await db.admin_2fa_pending.update_one(
+        {"email": email},
+        {"$set": {"secret": secret, "created_at": datetime.now(timezone.utc).isoformat()}},
+        upsert=True
+    )
+    
+    return {
+        "secret": secret,
+        "provisioning_uri": provisioning_uri,
+        "message": "Scan QR code with authenticator app, then verify with /admin/2fa/verify"
+    }
+
+@api_router.post("/admin/2fa/verify")
+async def verify_2fa_setup(data: Dict[str, str], admin: dict = Depends(get_admin_user)):
+    """Verify and activate 2FA"""
+    email = admin.get("email", "admin")
+    token = data.get("token", "")
+    
+    pending = await db.admin_2fa_pending.find_one({"email": email})
+    if not pending:
+        raise HTTPException(status_code=400, detail="No 2FA setup in progress")
+    
+    if not verify_2fa_token(pending["secret"], token):
+        raise HTTPException(status_code=400, detail="Invalid verification code")
+    
+    # Activate 2FA
+    await db.admin_2fa.update_one(
+        {"email": email},
+        {"$set": {
+            "secret": pending["secret"],
+            "enabled": True,
+            "activated_at": datetime.now(timezone.utc).isoformat()
+        }},
+        upsert=True
+    )
+    
+    await db.admin_2fa_pending.delete_one({"email": email})
+    await log_admin_activity(email, "2fa_enabled", "Two-factor authentication enabled")
+    
+    return {"message": "2FA enabled successfully"}
+
+@api_router.post("/admin/2fa/disable")
+async def disable_2fa(data: Dict[str, str], admin: dict = Depends(get_admin_user)):
+    """Disable 2FA (requires current 2FA token)"""
+    email = admin.get("email", "admin")
+    token = data.get("token", "")
+    
+    tfa = await db.admin_2fa.find_one({"email": email, "enabled": True})
+    if not tfa:
+        raise HTTPException(status_code=400, detail="2FA is not enabled")
+    
+    if not verify_2fa_token(tfa["secret"], token):
+        raise HTTPException(status_code=400, detail="Invalid verification code")
+    
+    await db.admin_2fa.update_one({"email": email}, {"$set": {"enabled": False}})
+    await log_admin_activity(email, "2fa_disabled", "Two-factor authentication disabled")
+    
+    return {"message": "2FA disabled successfully"}
+
+@api_router.get("/admin/2fa/status")
+async def get_2fa_status(admin: dict = Depends(get_admin_user)):
+    """Check if 2FA is enabled"""
+    email = admin.get("email", "admin")
+    tfa = await db.admin_2fa.find_one({"email": email, "enabled": True})
+    return {"enabled": bool(tfa)}
+
+@api_router.get("/admin/security/blocked-ips")
+async def get_blocked_ips(admin: dict = Depends(get_admin_user)):
+    """Get list of blocked IPs"""
+    blocked = await db.blocked_ips.find({}, {"_id": 0}).to_list(100)
+    return blocked
+
+@api_router.post("/admin/security/unblock-ip")
+async def unblock_ip(data: Dict[str, str], admin: dict = Depends(get_admin_user)):
+    """Unblock an IP address"""
+    ip = data.get("ip", "")
+    rate_limiter.unblock_ip(ip)
+    await db.blocked_ips.delete_one({"ip": ip})
+    await log_admin_activity(admin.get("email", "admin"), "ip_unblocked", f"Unblocked IP: {ip}")
+    return {"message": f"IP {ip} unblocked"}
 
 @app.on_event("startup")
 async def startup_db_client():

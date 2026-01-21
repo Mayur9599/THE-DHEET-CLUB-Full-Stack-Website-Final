@@ -570,16 +570,13 @@ const AdminPanel = () => {
     );
   }
 
-  // Navigation tabs - DEDUPLICATED
-  // Removed: 'coupons' (merged into 'campaigns'), 'marketing' (merged into 'campaigns')
-  // Branding is now single source of truth (no duplicates in settings)
-  // Banner Manager is THE ONLY place to create/edit banners
+  // Navigation tabs - CLEAN, NO DUPLICATES
+  // Homepage Manager is THE SINGLE SOURCE OF TRUTH for frontend homepage
   const tabs = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'products', label: 'Products', icon: ShoppingBag },
     { id: 'orders', label: 'Orders', icon: ClipboardList },
     { id: 'returns', label: 'Returns', icon: RotateCcw },
-    { id: 'banners', label: 'Banners', icon: Frame },
     { id: 'campaigns', label: 'Campaigns', icon: Megaphone },
     { id: 'delivery', label: 'Delivery', icon: Truck },
     { id: 'expenses', label: 'Expenses', icon: DollarSign },

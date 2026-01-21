@@ -799,24 +799,24 @@ const HeroCarouselEditor = ({ content, onChange }) => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs text-ash-grey uppercase mb-2">CTA Button</label>
+              <label className="block text-xs text-ash-grey uppercase mb-2">CTA Button Text</label>
               <input
                 type="text"
                 value={slides[activeSlide].ctaText || ''}
                 onChange={(e) => updateSlide(activeSlide, 'ctaText', e.target.value)}
                 className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-ash-grey uppercase mb-2">CTA Link</label>
-              <input
-                type="text"
-                value={slides[activeSlide].ctaLink || ''}
-                onChange={(e) => updateSlide(activeSlide, 'ctaLink', e.target.value)}
-                className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
+                placeholder="Shop Now"
               />
             </div>
           </div>
+
+          {/* CTA Link Selector */}
+          <CTALinkSelector
+            value={slides[activeSlide].ctaLink || '/shop'}
+            onChange={(link) => updateSlide(activeSlide, 'ctaLink', link)}
+            ctaConfig={slides[activeSlide].ctaConfig || {}}
+            onConfigChange={(config) => updateSlide(activeSlide, 'ctaConfig', config)}
+          />
 
           {/* Media Upload */}
           <div>

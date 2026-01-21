@@ -7,11 +7,10 @@ import {
   Eye, EyeOff, Copy, TrendingUp, AlertCircle, CheckCircle, Clock, Truck, XCircle,
   Settings, Tag, Ruler, Layers, Users, Phone, Mail, MapPin, Instagram, Facebook,
   ChevronUp, GripVertical, AlertTriangle, Percent, DollarSign, Send, RefreshCw, Link2,
-  Shield, Activity, Key, Palette, Home, Type, IndianRupee, Megaphone, Frame
+  Shield, Activity, Key, Palette, Home, Type, IndianRupee, Megaphone
 } from 'lucide-react';
 import CMSTab from '../components/admin/CMSTab';
 import GSTCalculator from '../components/admin/GSTCalculator';
-import HomepageCMS from '../components/admin/HomepageCMS';
 import GlobalSearch, { GlobalSearchTrigger } from '../components/admin/GlobalSearch';
 import TypographyPanel from '../components/admin/TypographyPanel';
 import EnhancedProductModal from '../components/admin/EnhancedProductModal';
@@ -22,7 +21,7 @@ import { ExpenseManagement } from '../components/admin/SettingsModules';
 import UnifiedBrandingTab from '../components/admin/UnifiedBrandingTab';
 import CampaignManagement from '../components/admin/CampaignManagement';
 import StoreSettings from '../components/admin/StoreSettings';
-import BannerManager from '../components/admin/BannerManager';
+import HomepageManager from '../components/admin/HomepageManager';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 

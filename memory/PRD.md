@@ -130,22 +130,42 @@ Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a men's s
 
 ---
 
-## Admin Panel Navigation (Updated)
+## Admin Panel Navigation (REFACTORED - Jan 21, 2026)
+**14 tabs total - DEDUPLICATED, Single Source of Truth**
+
 1. Dashboard - Analytics & KPIs
 2. Products - Product management (with Category Management)
 3. Orders - Order management
 4. Returns - Returns processing
-5. Coupons - Discount codes + QR Campaigns
+5. **Campaigns** - ALL promotions consolidated:
+   - Discount Coupons
+   - QR Campaigns
+   - Visual Banners
 6. Delivery - Delivery partners
 7. Expenses - Expense Management & P/L
-8. **GST & Accounting** - Invoicing, GSTR, Bank Reconciliation
-9. **Marketing** - Visual Banner Builder (NEW)
-10. Homepage - Homepage CMS
-11. CMS - Content management
-12. Branding - Logo, Favicon, Colors
-13. Typography - Font control
-14. Security - Password, Admin Users, Activity Logs
-15. Settings - Store settings, Announcements, etc.
+8. GST & Accounting - Invoicing, GSTR, Bank Reconciliation
+9. Homepage - Homepage CMS
+10. CMS - Content management
+11. **Branding** - SINGLE SOURCE for all brand assets:
+    - Brand Identity (Name, Tagline)
+    - Logo Upload & Sizing
+    - Favicon
+    - Social Links
+    - Contact Info
+12. Typography - Font control
+13. Security - Password, Admin Users, Activity Logs
+14. **Settings** - Store operations ONLY (no branding):
+    - Store Config
+    - Payments
+    - Emails
+    - Appearance
+    - Announcements
+
+**Removed Duplicates:**
+- ~~Coupons tab~~ → Merged into Campaigns
+- ~~Marketing tab~~ → Merged into Campaigns
+- ~~Settings > Brand section~~ → Moved to Branding tab
+- ~~Settings > Branding section~~ → Moved to Branding tab
 
 ---
 

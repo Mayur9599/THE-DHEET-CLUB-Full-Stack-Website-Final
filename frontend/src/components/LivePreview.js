@@ -8,7 +8,6 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Monitor, Tablet, Smartphone, Maximize2, Minimize2, RefreshCw, Move, ExternalLink } from 'lucide-react';
 import axios from 'axios';
-import LazyImage from '../LazyImage';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 

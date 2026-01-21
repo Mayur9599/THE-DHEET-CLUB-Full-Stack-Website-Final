@@ -3988,6 +3988,34 @@ async def serve_homepage_media(filename: str):
     
     return FileResponse(file_path, media_type=content_type)
 
+# ============= Homepage Template System (Pre-designed templates) =============
+@api_router.get("/homepage-template")
+async def get_homepage_template():
+    """Get homepage template config for frontend (public)"""
+    config = await db.homepage_template.find_one({"type": "main"}, {"_id": 0})
+    return config
+
+@api_router.get("/admin/homepage-template")
+async def admin_get_homepage_template(admin: dict = Depends(get_admin_user)):
+    """Get homepage template config for admin"""
+    config = await db.homepage_template.find_one({"type": "main"}, {"_id": 0})
+    return config
+
+@api_router.put("/admin/homepage-template")
+async def admin_update_homepage_template(data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Update homepage template config"""
+    data["type"] = "main"
+    data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    
+    await db.homepage_template.update_one(
+        {"type": "main"}, 
+        {"$set": data}, 
+        upsert=True
+    )
+    
+    await log_admin_activity(admin.get("email", "super_admin"), "homepage_template_updated", f"Updated homepage template: {data.get('variant', 'unknown')}")
+    return {"message": "Homepage template saved"}
+
 # ============= Expense Management =============
 @api_router.get("/admin/expense-categories")
 async def get_expense_categories(admin: dict = Depends(get_admin_user)):

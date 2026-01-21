@@ -5380,6 +5380,7 @@ async def create_credit_note(data: Dict[str, Any], admin: dict = Depends(get_adm
         "id": f"cn_{uuid.uuid4().hex[:12]}",
         "type": "credit_note",
         "credit_note_number": cn_number,
+        "credit_note_date": data.get("credit_note_date", datetime.now(timezone.utc).isoformat()),
         "original_invoice_id": data.get("original_invoice_id"),
         "original_invoice_number": data.get("original_invoice_number"),
         "customer_name": data.get("customer_name", ""),

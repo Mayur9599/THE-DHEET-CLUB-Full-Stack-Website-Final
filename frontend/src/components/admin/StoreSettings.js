@@ -30,26 +30,30 @@ const StoreConfig = () => {
     store_paused: false
   });
   const [saving, setSaving] = useState(false);
+  const token = localStorage.getItem('adminToken');
 
   useEffect(() => {
-    const fetch = async () => {
+    const fetchSettings = async () => {
       try {
-        const res = await axios.get(`${API}/admin/settings`);
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        const res = await axios.get(`${API}/admin/settings`, { headers });
         if (res.data) setStore(prev => ({ ...prev, ...res.data }));
       } catch (err) {
-        console.error('Failed to fetch store settings');
+        console.error('Failed to fetch store settings:', err);
       }
     };
-    fetch();
-  }, []);
+    fetchSettings();
+  }, [token]);
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      await axios.put(`${API}/admin/settings`, store);
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+      await axios.put(`${API}/admin/settings`, store, { headers });
       toast.success('Store settings saved');
     } catch (error) {
-      toast.error('Failed to save');
+      console.error('Save error:', error.response?.data || error.message);
+      toast.error(error.response?.data?.detail || 'Unable to save store settings');
     } finally {
       setSaving(false);
     }

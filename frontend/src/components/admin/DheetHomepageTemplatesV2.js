@@ -1210,7 +1210,7 @@ const TextEditor = ({ content, onChange }) => (
       <input
         type="text"
         value={content.headline || ''}
-        onChange={(e) => onChange({ ...content, headline: sanitizeInput(e.target.value) })}
+        onChange={(e) => onChange({ ...content, headline: e.target.value })}
         className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
       />
     </div>
@@ -1218,7 +1218,7 @@ const TextEditor = ({ content, onChange }) => (
       <label className="block text-xs text-ash-grey uppercase mb-2">Content</label>
       <textarea
         value={content.content || ''}
-        onChange={(e) => onChange({ ...content, content: sanitizeInput(e.target.value) })}
+        onChange={(e) => onChange({ ...content, content: e.target.value })}
         className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
         rows={5}
       />
@@ -1229,7 +1229,7 @@ const TextEditor = ({ content, onChange }) => (
 const SEOEditor = ({ content, onChange }) => {
   const updateBlock = (index, field, value) => {
     const blocks = [...(content.blocks || [])];
-    blocks[index] = { ...blocks[index], [field]: sanitizeInput(value) };
+    blocks[index] = { ...blocks[index], [field]: value };
     onChange({ ...content, blocks });
   };
 

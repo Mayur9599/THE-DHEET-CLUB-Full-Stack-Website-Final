@@ -2969,6 +2969,54 @@ const CouponsTab = ({ coupons, fetchCoupons, onEdit, onAdd }) => {
   );
 };
 
+// Wrapper component that includes QR Campaigns tab
+const CouponsTabWithQR = ({ coupons, fetchCoupons, onEdit, onAdd, token }) => {
+  const [subTab, setSubTab] = useState('coupons');
+
+  return (
+    <div className="space-y-6" data-testid="coupons-tab-with-qr">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 className="font-syne font-bold text-xl md:text-2xl uppercase">Coupons & Discounts</h2>
+          <p className="text-sm text-ash-grey mt-1">Manage discount codes and QR campaigns</p>
+        </div>
+      </div>
+
+      {/* Sub-tabs */}
+      <div className="flex gap-2 border-b border-ash-grey/20 pb-4">
+        <button
+          onClick={() => setSubTab('coupons')}
+          className={`flex items-center gap-2 px-4 py-2 text-sm font-bold uppercase transition-colors ${
+            subTab === 'coupons' ? 'bg-bone-white text-dheet-black' : 'bg-ash-grey/10 text-ash-grey hover:text-bone-white'
+          }`}
+        >
+          <Percent className="w-4 h-4" /> Regular Coupons
+        </button>
+        <button
+          onClick={() => setSubTab('qr')}
+          className={`flex items-center gap-2 px-4 py-2 text-sm font-bold uppercase transition-colors ${
+            subTab === 'qr' ? 'bg-bone-white text-dheet-black' : 'bg-ash-grey/10 text-ash-grey hover:text-bone-white'
+          }`}
+        >
+          <QrCode className="w-4 h-4" /> QR Campaigns
+        </button>
+      </div>
+
+      {/* Content based on sub-tab */}
+      {subTab === 'coupons' ? (
+        <CouponsTab
+          coupons={coupons}
+          fetchCoupons={fetchCoupons}
+          onEdit={onEdit}
+          onAdd={onAdd}
+        />
+      ) : (
+        <QRCampaigns token={token} />
+      )}
+    </div>
+  );
+};
+
 const CouponModal = ({ coupon, onSave, onClose }) => {
   const [data, setData] = useState(coupon || { 
     code: '', 

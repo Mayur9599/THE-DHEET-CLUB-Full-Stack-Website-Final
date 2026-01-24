@@ -37,6 +37,16 @@
         <meta name="twitter:image" content="https://customer-assets.emergentagent.com/job_ecommerce-cms-1/artifacts/jfuixmqc_The%20Dheet%20Club%20Icon.png" />
         
         <script src="https://assets.emergent.sh/scripts/emergent-main.js"></script>
+        <!-- Disable Emergent branding badge (configured per client request) -->
+        <script>
+            window.EMERGENT_BADGE_DISABLED = true;
+            // Remove badge if dynamically injected
+            const observer = new MutationObserver(function(mutations) {
+                const badge = document.getElementById('emergent-badge');
+                if (badge) { badge.remove(); observer.disconnect(); }
+            });
+            observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
+        </script>
         <!--
         These two scripts have been added for the Visual Edits, please do not edit or remove them
         -->

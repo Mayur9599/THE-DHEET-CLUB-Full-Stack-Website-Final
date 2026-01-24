@@ -579,7 +579,7 @@ const AdminPanel = () => {
     { id: 'returns', label: 'Returns', icon: RotateCcw },
     { id: 'campaigns', label: 'Campaigns', icon: Megaphone },
     { id: 'delivery', label: 'Delivery', icon: Truck },
-    { id: 'expenses', label: 'Expenses', icon: DollarSign },
+    { id: 'expenses', label: 'Financial Overview', icon: DollarSign },
     { id: 'accounting', label: 'GST & Accounting', icon: IndianRupee },
     { id: 'homepage', label: 'Homepage', icon: Home },
     { id: 'cms', label: 'CMS', icon: Layers },
@@ -702,7 +702,7 @@ const AdminPanel = () => {
           <DeliveryPartnersTab />
         )}
 
-        {/* Expenses Tab */}
+        {/* Financial Overview Tab */}
         {activeTab === 'expenses' && (
           <ExpenseManagement />
         )}

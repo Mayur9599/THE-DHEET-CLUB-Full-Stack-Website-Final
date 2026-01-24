@@ -664,7 +664,7 @@ export const ExpenseManagement = () => {
   return (
     <div className="space-y-6" data-testid="expense-management">
       <div className="flex items-center justify-between">
-        <h2 className="font-syne font-bold text-xl md:text-2xl uppercase">Expense & Profit/Loss</h2>
+        <h2 className="font-syne font-bold text-xl md:text-2xl uppercase">Financial Overview</h2>
         
         {/* Month/Year Selector */}
         <div className="flex items-center gap-2">

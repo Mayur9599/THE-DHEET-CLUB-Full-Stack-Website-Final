@@ -13,6 +13,30 @@ Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a fast fa
 
 ---
 
+## ✅ Phase 13: Admin UI Updates + Branding Removal (Jan 24, 2026)
+
+### Task 1: Finance Section Navigation Rename - COMPLETE
+- **Renamed:** "Expenses" → "Financial Overview" across:
+  - ✅ Sidebar navigation (desktop)
+  - ✅ Bottom/mobile navigation
+  - ✅ Page heading/title
+- **Files Modified:**
+  - `/app/frontend/src/pages/AdminPanel.js` - Tab label updated
+  - `/app/frontend/src/components/admin/SettingsModules.js` - Page heading updated
+- All existing metrics (Gross Profit, EBITDA, Net Profit, P&L Statement) remain unchanged and functional
+
+### Task 2: Emergent AI Branding Removal - COMPLETE
+- **Removed:** "Made with Emergent" badge from bottom-right corner
+- **Method:** Template-level removal (badge HTML removed from index.html) + MutationObserver safety fallback
+- **Preserved:**
+  - ✅ Core scripts and SDKs (emergent-main.js for preview logging)
+  - ✅ Build, deployment, and CI/CD logic
+  - ✅ Runtime integrations and functionality
+- **File Modified:** `/app/frontend/public/index.html`
+- **Verified:** No console errors, no layout impact, works across all pages and devices
+
+---
+
 ## ✅ Phase 12: Input Handling Fix + CTA Link Selector (Jan 21, 2026)
 
 ### Input Handling Bug Fix - COMPLETE
@@ -125,7 +149,7 @@ Features:
 4. Returns
 5. Campaigns (Coupons + QR)
 6. Delivery
-7. Expenses
+7. **Financial Overview** (renamed from "Expenses")
 8. GST & Accounting
 9. **Homepage** - Pre-designed template system
 10. CMS

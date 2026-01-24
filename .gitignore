@@ -82,3 +82,8 @@ android-sdk/
 # IMPORTANT: .env files are NOT ignored
 # Emergent platform requires .env files in repo for Kubernetes deployment
 # DO NOT add *.env or *.env.* patterns here
+-e 
+# Environment files
+*.env
+*.env.*
+frontend/node_modules/.cache/default-development/0.pack

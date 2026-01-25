@@ -721,31 +721,85 @@ export const ExpenseManagement = () => {
 
       {/* Profit/Loss Summary */}
       {profitLoss && (
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-          <div className="bg-ash-grey/10 border border-ash-grey/20 p-4 text-center">
-            <p className="text-xs text-ash-grey uppercase mb-1">Gross Revenue</p>
-            <p className="font-syne font-bold text-xl text-green-400">₹{profitLoss.gross_revenue.toLocaleString()}</p>
+        <div className="space-y-4">
+          {/* Main KPI Cards */}
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <div className="bg-ash-grey/10 border border-ash-grey/20 p-4 text-center">
+              <p className="text-xs text-ash-grey uppercase mb-1">Gross Revenue</p>
+              <p className="font-syne font-bold text-xl text-green-400">₹{profitLoss.gross_revenue.toLocaleString()}</p>
+            </div>
+            <div className="bg-ash-grey/10 border border-ash-grey/20 p-4 text-center">
+              <p className="text-xs text-ash-grey uppercase mb-1">GST Collected</p>
+              <p className="font-syne font-bold text-xl text-yellow-400">₹{profitLoss.gst_collected.toLocaleString()}</p>
+            </div>
+            <div className="bg-ash-grey/10 border border-ash-grey/20 p-4 text-center">
+              <p className="text-xs text-ash-grey uppercase mb-1">Net Revenue</p>
+              <p className="font-syne font-bold text-xl">₹{profitLoss.net_revenue.toLocaleString()}</p>
+            </div>
+            <div className="bg-ash-grey/10 border border-ash-grey/20 p-4 text-center">
+              <p className="text-xs text-ash-grey uppercase mb-1">Total Expenses</p>
+              <p className="font-syne font-bold text-xl text-red-400">₹{profitLoss.total_expenses.toLocaleString()}</p>
+            </div>
+            <div className={`border p-4 text-center ${profitLoss.is_profit ? 'bg-green-500/10 border-green-500/30' : 'bg-red-500/10 border-red-500/30'}`}>
+              <p className="text-xs text-ash-grey uppercase mb-1 flex items-center justify-center gap-1">
+                {profitLoss.is_profit ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+                Net {profitLoss.is_profit ? 'Profit' : 'Loss'}
+              </p>
+              <p className={`font-syne font-bold text-2xl ${profitLoss.is_profit ? 'text-green-400' : 'text-red-400'}`}>
+                ₹{Math.abs(profitLoss.net_profit).toLocaleString()}
+              </p>
+            </div>
           </div>
-          <div className="bg-ash-grey/10 border border-ash-grey/20 p-4 text-center">
-            <p className="text-xs text-ash-grey uppercase mb-1">GST Collected</p>
-            <p className="font-syne font-bold text-xl text-yellow-400">₹{profitLoss.gst_collected.toLocaleString()}</p>
-          </div>
-          <div className="bg-ash-grey/10 border border-ash-grey/20 p-4 text-center">
-            <p className="text-xs text-ash-grey uppercase mb-1">Net Revenue</p>
-            <p className="font-syne font-bold text-xl">₹{profitLoss.net_revenue.toLocaleString()}</p>
-          </div>
-          <div className="bg-ash-grey/10 border border-ash-grey/20 p-4 text-center">
-            <p className="text-xs text-ash-grey uppercase mb-1">Total Expenses</p>
-            <p className="font-syne font-bold text-xl text-red-400">₹{profitLoss.total_expenses.toLocaleString()}</p>
-          </div>
-          <div className={`border p-4 text-center ${profitLoss.is_profit ? 'bg-green-500/10 border-green-500/30' : 'bg-red-500/10 border-red-500/30'}`}>
-            <p className="text-xs text-ash-grey uppercase mb-1 flex items-center justify-center gap-1">
-              {profitLoss.is_profit ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-              Net {profitLoss.is_profit ? 'Profit' : 'Loss'}
-            </p>
-            <p className={`font-syne font-bold text-2xl ${profitLoss.is_profit ? 'text-green-400' : 'text-red-400'}`}>
-              ₹{Math.abs(profitLoss.net_profit).toLocaleString()}
-            </p>
+
+          {/* EBITDA KPI Card */}
+          <div className={`border p-4 ${(profitLoss.ebitda || 0) >= 0 ? 'bg-blue-500/10 border-blue-500/30' : 'bg-orange-500/10 border-orange-500/30'}`} data-testid="ebitda-card">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="text-center md:text-left">
+                  <div className="flex items-center gap-2 mb-1">
+                    <p className="text-xs text-ash-grey uppercase">EBITDA</p>
+                    <div className="relative group">
+                      <Info className="w-3.5 h-3.5 text-ash-grey cursor-help" />
+                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-72 p-3 bg-dheet-black border border-ash-grey/30 text-xs text-bone-white opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 shadow-xl">
+                        <p className="font-bold mb-1">EBITDA (Earnings Before Interest, Taxes, Depreciation & Amortization)</p>
+                        <p className="text-ash-grey mb-2">A key profitability metric showing operational performance excluding non-cash expenses and financing costs.</p>
+                        <p className="font-mono text-green-400">Formula: Net Revenue − Operating Expenses</p>
+                        <p className="text-ash-grey mt-1 text-[10px]">*GST, interest, depreciation & amortization are excluded</p>
+                      </div>
+                    </div>
+                  </div>
+                  <p className={`font-syne font-bold text-2xl md:text-3xl ${(profitLoss.ebitda || 0) >= 0 ? 'text-blue-400' : 'text-orange-400'}`}>
+                    ₹{Math.abs(profitLoss.ebitda || 0).toLocaleString()}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-4 md:gap-6">
+                <div className="text-center">
+                  <div className="flex items-center gap-2 mb-1 justify-center">
+                    <p className="text-xs text-ash-grey uppercase">EBITDA %</p>
+                    <div className="relative group">
+                      <Info className="w-3.5 h-3.5 text-ash-grey cursor-help" />
+                      <div className="absolute bottom-full right-0 md:left-1/2 md:-translate-x-1/2 mb-2 w-64 p-3 bg-dheet-black border border-ash-grey/30 text-xs text-bone-white opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 shadow-xl">
+                        <p className="font-bold mb-1">EBITDA Margin</p>
+                        <p className="text-ash-grey mb-2">Shows what percentage of revenue converts to operational earnings.</p>
+                        <p className="font-mono text-green-400">Formula: (EBITDA ÷ Net Revenue) × 100</p>
+                        <p className="text-ash-grey mt-1 text-[10px]">Higher % = better operational efficiency</p>
+                      </div>
+                    </div>
+                  </div>
+                  <p className={`font-syne font-bold text-2xl md:text-3xl ${(profitLoss.ebitda_percentage || 0) >= 0 ? 'text-blue-400' : 'text-orange-400'}`}>
+                    {(profitLoss.ebitda_percentage || 0).toFixed(1)}%
+                  </p>
+                </div>
+                <div className="hidden md:block h-12 w-px bg-ash-grey/30"></div>
+                <div className="text-center hidden md:block">
+                  <p className="text-xs text-ash-grey uppercase mb-1">Status</p>
+                  <p className={`text-sm font-bold uppercase ${(profitLoss.ebitda || 0) >= 0 ? 'text-blue-400' : 'text-orange-400'}`}>
+                    {(profitLoss.ebitda || 0) >= 0 ? '✓ Positive' : '⚠ Negative'}
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}

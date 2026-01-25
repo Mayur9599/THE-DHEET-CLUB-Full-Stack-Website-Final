@@ -769,7 +769,7 @@ export const ExpenseManagement = () => {
                     </div>
                   </div>
                   <p className={`font-syne font-bold text-2xl md:text-3xl ${(profitLoss.ebitda || 0) >= 0 ? 'text-blue-400' : 'text-orange-400'}`}>
-                    ₹{Math.abs(profitLoss.ebitda || 0).toLocaleString()}
+                    {(profitLoss.ebitda || 0) < 0 ? '-' : ''}₹{Math.abs(profitLoss.ebitda || 0).toLocaleString()}
                   </p>
                 </div>
               </div>

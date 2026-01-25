@@ -809,32 +809,89 @@ export const ExpenseManagement = () => {
           </div>
 
           {showAddExpense && (
-            <div className="mb-4 p-3 bg-ash-grey/5 border border-ash-grey/10 space-y-2">
+            <div className="mb-4 p-3 bg-ash-grey/5 border border-ash-grey/10 space-y-3">
+              {/* Row 1: Category */}
               <select 
                 value={newExpense.category_id}
                 onChange={(e) => setNewExpense({...newExpense, category_id: e.target.value})}
                 className="w-full bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-sm"
+                data-testid="expense-category-select"
               >
                 <option value="">Select Category</option>
                 {categories.map(cat => (
                   <option key={cat.id} value={cat.id}>{cat.name}</option>
                 ))}
               </select>
+              
+              {/* Row 2: Description/Notes */}
+              <input 
+                type="text" 
+                value={newExpense.notes}
+                onChange={(e) => setNewExpense({...newExpense, notes: e.target.value})}
+                placeholder="Description / Notes (optional)"
+                className="w-full bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-sm"
+                data-testid="expense-notes-input"
+              />
+              
+              {/* Row 3: Expense Date */}
+              <div>
+                <label className="block text-xs text-ash-grey uppercase mb-1">
+                  <Calendar className="w-3 h-3 inline mr-1" />
+                  Expense Date
+                </label>
+                <input 
+                  type="date" 
+                  value={newExpense.expense_date}
+                  onChange={(e) => setNewExpense({...newExpense, expense_date: e.target.value})}
+                  className="w-full bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-sm"
+                  data-testid="expense-date-input"
+                />
+              </div>
+              
+              {/* Row 4: Amount */}
               <input 
                 type="number" 
                 value={newExpense.amount}
                 onChange={(e) => setNewExpense({...newExpense, amount: e.target.value})}
                 placeholder="Amount (₹)"
                 className="w-full bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-sm"
+                data-testid="expense-amount-input"
               />
-              <input 
-                type="text" 
-                value={newExpense.notes}
-                onChange={(e) => setNewExpense({...newExpense, notes: e.target.value})}
-                placeholder="Notes (optional)"
-                className="w-full bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-sm"
-              />
-              <div className="flex gap-2">
+              
+              {/* Row 5: Payment Mode */}
+              <div>
+                <label className="block text-xs text-ash-grey uppercase mb-1">
+                  <CreditCard className="w-3 h-3 inline mr-1" />
+                  Payment Mode
+                </label>
+                <select 
+                  value={newExpense.payment_mode}
+                  onChange={(e) => setNewExpense({...newExpense, payment_mode: e.target.value})}
+                  className="w-full bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-sm"
+                  data-testid="expense-payment-mode-select"
+                >
+                  {paymentModes.map(mode => (
+                    <option key={mode.value} value={mode.value}>{mode.label}</option>
+                  ))}
+                </select>
+              </div>
+              
+              {/* Row 6: Transaction ID / Reference */}
+              <div>
+                <label className="block text-xs text-ash-grey uppercase mb-1">
+                  Transaction ID / Reference (Recommended)
+                </label>
+                <input 
+                  type="text" 
+                  value={newExpense.transaction_id}
+                  onChange={(e) => setNewExpense({...newExpense, transaction_id: e.target.value})}
+                  placeholder="UPI Ref / Bank Ref / Card Txn ID"
+                  className="w-full bg-ash-grey/10 border border-ash-grey/20 px-3 py-2 text-sm font-mono"
+                  data-testid="expense-transaction-id-input"
+                />
+              </div>
+              
+              <div className="flex gap-2 pt-2">
                 <button onClick={handleAddExpense} className="flex-1 bg-bone-white text-dheet-black py-2 text-xs font-bold uppercase">Save</button>
                 <button onClick={() => setShowAddExpense(false)} className="px-4 text-ash-grey">Cancel</button>
               </div>

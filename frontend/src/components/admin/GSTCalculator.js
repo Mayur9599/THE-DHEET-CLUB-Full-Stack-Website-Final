@@ -1,10 +1,17 @@
-import React, { useState } from 'react';
-import { Calculator, X, ChevronUp, ChevronDown, Plus, Minus, Divide, X as Multiply, Percent, RotateCcw } from 'lucide-react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { Calculator, X, ChevronUp, ChevronDown, Plus, Minus, Divide, X as Multiply, Percent, RotateCcw, GripVertical } from 'lucide-react';
 
 const GSTCalculator = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [activeTab, setActiveTab] = useState('gst'); // gst, arithmetic, percentage
+  
+  // Draggable state
+  const [position, setPosition] = useState({ x: null, y: null }); // null means default position
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const panelRef = useRef(null);
+  const buttonRef = useRef(null);
   
   // GST Calculator State
   const [costPrice, setCostPrice] = useState('');
@@ -20,6 +27,97 @@ const GSTCalculator = () => {
   // Percentage Remover State
   const [finalAmount, setFinalAmount] = useState('');
   const [percentageRate, setPercentageRate] = useState('');
+
+  // Drag handlers
+  const handleMouseDown = useCallback((e) => {
+    if (e.target.closest('input, select, button:not([data-drag-handle])')) return;
+    
+    const element = isOpen ? panelRef.current : buttonRef.current;
+    if (!element) return;
+    
+    const rect = element.getBoundingClientRect();
+    setDragOffset({
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top
+    });
+    setIsDragging(true);
+    e.preventDefault();
+  }, [isOpen]);
+
+  const handleMouseMove = useCallback((e) => {
+    if (!isDragging) return;
+    
+    const newX = e.clientX - dragOffset.x;
+    const newY = e.clientY - dragOffset.y;
+    
+    // Constrain to viewport
+    const element = isOpen ? panelRef.current : buttonRef.current;
+    if (element) {
+      const rect = element.getBoundingClientRect();
+      const maxX = window.innerWidth - rect.width;
+      const maxY = window.innerHeight - rect.height;
+      
+      setPosition({
+        x: Math.max(0, Math.min(newX, maxX)),
+        y: Math.max(0, Math.min(newY, maxY))
+      });
+    }
+  }, [isDragging, dragOffset, isOpen]);
+
+  const handleMouseUp = useCallback(() => {
+    setIsDragging(false);
+  }, []);
+
+  useEffect(() => {
+    if (isDragging) {
+      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mouseup', handleMouseUp);
+      return () => {
+        window.removeEventListener('mousemove', handleMouseMove);
+        window.removeEventListener('mouseup', handleMouseUp);
+      };
+    }
+  }, [isDragging, handleMouseMove, handleMouseUp]);
+
+  // Touch handlers for mobile
+  const handleTouchStart = useCallback((e) => {
+    if (e.target.closest('input, select, button:not([data-drag-handle])')) return;
+    
+    const touch = e.touches[0];
+    const element = isOpen ? panelRef.current : buttonRef.current;
+    if (!element) return;
+    
+    const rect = element.getBoundingClientRect();
+    setDragOffset({
+      x: touch.clientX - rect.left,
+      y: touch.clientY - rect.top
+    });
+    setIsDragging(true);
+  }, [isOpen]);
+
+  const handleTouchMove = useCallback((e) => {
+    if (!isDragging) return;
+    
+    const touch = e.touches[0];
+    const newX = touch.clientX - dragOffset.x;
+    const newY = touch.clientY - dragOffset.y;
+    
+    const element = isOpen ? panelRef.current : buttonRef.current;
+    if (element) {
+      const rect = element.getBoundingClientRect();
+      const maxX = window.innerWidth - rect.width;
+      const maxY = window.innerHeight - rect.height;
+      
+      setPosition({
+        x: Math.max(0, Math.min(newX, maxX)),
+        y: Math.max(0, Math.min(newY, maxY))
+      });
+    }
+  }, [isDragging, dragOffset, isOpen]);
+
+  const handleTouchEnd = useCallback(() => {
+    setIsDragging(false);
+  }, []);
 
   // GST Calculations
   const cp = parseFloat(costPrice) || 0;
@@ -78,23 +176,58 @@ const GSTCalculator = () => {
     setPercentageRate('');
   };
 
+  // Calculate position style
+  const getPositionStyle = () => {
+    if (position.x !== null && position.y !== null) {
+      return {
+        position: 'fixed',
+        left: `${position.x}px`,
+        top: `${position.y}px`,
+        right: 'auto',
+        bottom: 'auto'
+      };
+    }
+    // Default position
+    return {
+      position: 'fixed',
+      bottom: isOpen ? '96px' : '96px',
+      right: '16px'
+    };
+  };
+
   if (!isOpen) {
     return (
-      <button
-        onClick={() => setIsOpen(true)}
-        className="fixed bottom-24 right-4 md:bottom-8 md:right-8 z-50 bg-bone-white text-dheet-black p-4 shadow-lg hover:bg-sand-beige transition-colors flex items-center gap-2"
-        data-testid="gst-calculator-toggle"
+      <div
+        ref={buttonRef}
+        style={getPositionStyle()}
+        className={`z-50 ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+        onMouseDown={handleMouseDown}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
       >
-        <Calculator className="w-5 h-5" />
-        <span className="hidden md:inline text-sm font-bold uppercase">Calculator</span>
-      </button>
+        <button
+          onClick={() => !isDragging && setIsOpen(true)}
+          className="bg-bone-white text-dheet-black p-4 shadow-lg hover:bg-sand-beige transition-colors flex items-center gap-2"
+          data-testid="gst-calculator-toggle"
+        >
+          <GripVertical className="w-4 h-4 text-ash-grey md:hidden" data-drag-handle="true" />
+          <Calculator className="w-5 h-5" />
+          <span className="hidden md:inline text-sm font-bold uppercase">Calculator</span>
+        </button>
+      </div>
     );
   }
 
   return (
     <div 
-      className={`fixed ${isMinimized ? 'bottom-24 md:bottom-8' : 'bottom-24 md:bottom-8'} right-4 md:right-8 z-50 bg-dheet-black text-bone-white shadow-2xl border border-ash-grey/30 w-[340px] md:w-[400px] transition-all`}
+      ref={panelRef}
+      style={getPositionStyle()}
+      className={`z-50 bg-dheet-black text-bone-white shadow-2xl border border-ash-grey/30 w-[340px] md:w-[400px] transition-all ${isDragging ? 'cursor-grabbing select-none' : ''}`}
       data-testid="gst-calculator-panel"
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
     >
       {/* Header */}
       <div className="flex items-center justify-between p-3 border-b border-ash-grey/20 bg-ash-grey/10">

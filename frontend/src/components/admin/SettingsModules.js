@@ -898,18 +898,89 @@ export const ExpenseManagement = () => {
             </div>
           )}
 
-          <div className="space-y-2 max-h-[300px] overflow-y-auto">
-            {expenses.length > 0 ? expenses.map(exp => (
-              <div key={exp.id} className="flex items-center justify-between p-2 bg-ash-grey/5 border border-ash-grey/10">
-                <div>
-                  <p className="text-sm font-medium">{exp.category_name}</p>
-                  {exp.notes && <p className="text-xs text-ash-grey">{exp.notes}</p>}
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-red-400">₹{exp.amount.toLocaleString()}</span>
-                  <button onClick={() => handleDeleteExpense(exp.id)} className="text-red-400 hover:text-red-300 p-1">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+          {/* Sort & Search Controls */}
+          <div className="flex flex-wrap items-center gap-2 mb-3">
+            <div className="flex items-center gap-1 text-xs">
+              <span className="text-ash-grey">Sort:</span>
+              <select 
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="bg-ash-grey/10 border border-ash-grey/20 px-2 py-1 text-xs"
+              >
+                <option value="expense_date">Date</option>
+                <option value="amount">Amount</option>
+                <option value="category_name">Category</option>
+              </select>
+              <button 
+                onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
+                className="p-1 hover:bg-ash-grey/20"
+              >
+                {sortOrder === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+              </button>
+            </div>
+            <div className="flex-1 min-w-[150px]">
+              <div className="relative">
+                <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-ash-grey" />
+                <input 
+                  type="text"
+                  value={searchTxn}
+                  onChange={(e) => setSearchTxn(e.target.value)}
+                  placeholder="Search Txn ID..."
+                  className="w-full bg-ash-grey/10 border border-ash-grey/20 pl-7 pr-2 py-1 text-xs"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2 max-h-[400px] overflow-y-auto">
+            {expenses.length > 0 ? 
+              expenses
+                .filter(exp => !searchTxn || (exp.transaction_id && exp.transaction_id.toLowerCase().includes(searchTxn.toLowerCase())))
+                .sort((a, b) => {
+                  let comparison = 0;
+                  if (sortBy === 'expense_date') {
+                    comparison = (a.expense_date || '').localeCompare(b.expense_date || '');
+                  } else if (sortBy === 'amount') {
+                    comparison = (a.amount || 0) - (b.amount || 0);
+                  } else if (sortBy === 'category_name') {
+                    comparison = (a.category_name || '').localeCompare(b.category_name || '');
+                  }
+                  return sortOrder === 'asc' ? comparison : -comparison;
+                })
+                .map(exp => (
+              <div key={exp.id} className="p-3 bg-ash-grey/5 border border-ash-grey/10" data-testid={`expense-item-${exp.id}`}>
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <p className="text-sm font-medium">{exp.category_name}</p>
+                      {exp.expense_date && (
+                        <span className="text-xs text-ash-grey bg-ash-grey/10 px-2 py-0.5 rounded">
+                          <Calendar className="w-3 h-3 inline mr-1" />
+                          {new Date(exp.expense_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                        </span>
+                      )}
+                    </div>
+                    {exp.notes && <p className="text-xs text-ash-grey mb-1">{exp.notes}</p>}
+                    <div className="flex flex-wrap gap-2 mt-1">
+                      {exp.payment_mode && (
+                        <span className="text-xs text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded">
+                          <CreditCard className="w-3 h-3 inline mr-1" />
+                          {paymentModes.find(m => m.value === exp.payment_mode)?.label || exp.payment_mode}
+                        </span>
+                      )}
+                      {exp.transaction_id && (
+                        <span className="text-xs text-green-400 bg-green-500/10 px-2 py-0.5 rounded font-mono">
+                          Ref: {exp.transaction_id}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 ml-2">
+                    <span className="font-bold text-red-400">₹{exp.amount.toLocaleString()}</span>
+                    <button onClick={() => handleDeleteExpense(exp.id)} className="text-red-400 hover:text-red-300 p-1">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
             )) : (

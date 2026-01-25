@@ -3,7 +3,7 @@ import axios from 'axios';
 import { toast } from 'sonner';
 import { 
   Plus, Trash2, Save, X, RefreshCw, DollarSign, TrendingUp, TrendingDown,
-  Calendar, Grid, LayoutGrid, Columns, Type, ChevronUp, ChevronDown, CreditCard, Search
+  Calendar, Grid, LayoutGrid, Columns, Type, ChevronUp, ChevronDown, CreditCard, Search, Info
 } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;

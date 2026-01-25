@@ -563,8 +563,31 @@ export const ExpenseManagement = () => {
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [showAddExpense, setShowAddExpense] = useState(false);
   const [newCategory, setNewCategory] = useState({ name: '', description: '' });
-  const [newExpense, setNewExpense] = useState({ category_id: '', amount: '', notes: '' });
+  const [newExpense, setNewExpense] = useState({ 
+    category_id: '', 
+    amount: '', 
+    notes: '',
+    expense_date: new Date().toISOString().split('T')[0], // Default to today
+    payment_mode: '',
+    transaction_id: ''
+  });
   const [loading, setLoading] = useState(false);
+  const [sortBy, setSortBy] = useState('expense_date'); // expense_date, amount, category
+  const [sortOrder, setSortOrder] = useState('desc');
+  const [searchTxn, setSearchTxn] = useState('');
+
+  // Payment mode options
+  const paymentModes = [
+    { value: '', label: 'Select Payment Mode' },
+    { value: 'upi', label: 'UPI' },
+    { value: 'bank_transfer', label: 'Bank Transfer (NEFT/IMPS/RTGS)' },
+    { value: 'credit_card', label: 'Credit Card' },
+    { value: 'debit_card', label: 'Debit Card' },
+    { value: 'cash', label: 'Cash' },
+    { value: 'cheque', label: 'Cheque' },
+    { value: 'wallet', label: 'Digital Wallet' },
+    { value: 'other', label: 'Other' }
+  ];
 
   useEffect(() => {
     fetchCategories();

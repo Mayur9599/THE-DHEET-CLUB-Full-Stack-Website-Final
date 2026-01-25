@@ -4345,6 +4345,9 @@ async def create_expense(data: Dict[str, Any], admin: dict = Depends(get_admin_u
         "month": data.get("month"),
         "year": data.get("year"),
         "notes": data.get("notes", ""),
+        "expense_date": data.get("expense_date", ""),  # Actual expense/payment date
+        "payment_mode": data.get("payment_mode", ""),  # UPI, Bank Transfer, Card, Cash, etc.
+        "transaction_id": data.get("transaction_id", ""),  # UPI/Bank/Card reference ID
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.expenses.insert_one({**expense})
@@ -4354,10 +4357,19 @@ async def create_expense(data: Dict[str, Any], admin: dict = Depends(get_admin_u
 @api_router.put("/admin/expenses/{exp_id}")
 async def update_expense(exp_id: str, data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
     """Update expense"""
-    await db.expenses.update_one({"id": exp_id}, {"$set": {
+    update_data = {
         "amount": float(data.get("amount", 0)),
         "notes": data.get("notes", "")
-    }})
+    }
+    # Include optional fields if provided
+    if "expense_date" in data:
+        update_data["expense_date"] = data.get("expense_date", "")
+    if "payment_mode" in data:
+        update_data["payment_mode"] = data.get("payment_mode", "")
+    if "transaction_id" in data:
+        update_data["transaction_id"] = data.get("transaction_id", "")
+    
+    await db.expenses.update_one({"id": exp_id}, {"$set": update_data})
     return {"message": "Expense updated"}
 
 @api_router.delete("/admin/expenses/{exp_id}")

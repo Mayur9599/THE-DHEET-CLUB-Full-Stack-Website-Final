@@ -13,6 +13,46 @@ Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a fast fa
 
 ---
 
+## ✅ Phase 14: Financial Overview Enhancements + Draggable Calculator (Jan 25, 2026)
+
+### Task 1: Expense Section Enhancements - COMPLETE
+New fields added to expense entries:
+- **Expense Date:** Independent date picker for actual payment/expense date (separate from creation timestamp)
+- **Payment Mode:** Dropdown with options: UPI, Bank Transfer, Credit Card, Debit Card, Cash, Cheque, Digital Wallet, Other
+- **Transaction ID / Reference:** Optional field for UPI Ref, Bank Ref, Card Txn ID
+
+**UI Order (as specified):**
+1. Expense Category
+2. Expense Description
+3. Expense Date
+4. Amount
+5. Payment Mode
+6. Transaction ID / Reference
+
+**Additional Features:**
+- Sort by: Date, Amount, Category (with asc/desc toggle)
+- Search by Transaction ID
+- Expense entries display: date badge, payment mode badge (blue), transaction ref badge (green)
+
+**Files Modified:**
+- `/app/backend/server.py` - Added expense_date, payment_mode, transaction_id fields
+- `/app/frontend/src/components/admin/SettingsModules.js` - Enhanced ExpenseManagement component
+
+**Data Safety:** All existing calculations (Net Profit, EBITDA, expense totals) remain unchanged. Backward compatible with existing expense records.
+
+### Task 2: Draggable Calculator - COMPLETE
+- Calculator icon and panel are now fully draggable anywhere on screen
+- Works on both desktop (mouse) and mobile (touch)
+- Drag handle visible in header (grip icon)
+- No forced "always on top" behavior
+- Position persists during session
+- No impact on other admin UI elements
+
+**Files Modified:**
+- `/app/frontend/src/components/admin/GSTCalculator.js` - Added drag functionality
+
+---
+
 ## ✅ Phase 13: Admin UI Updates + Branding Removal (Jan 24, 2026)
 
 ### Task 1: Finance Section Navigation Rename - COMPLETE

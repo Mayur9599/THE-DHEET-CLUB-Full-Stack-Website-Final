@@ -662,7 +662,14 @@ export const ExpenseManagement = () => {
         year: selectedYear
       });
       toast.success('Expense added');
-      setNewExpense({ category_id: '', amount: '', notes: '' });
+      setNewExpense({ 
+        category_id: '', 
+        amount: '', 
+        notes: '',
+        expense_date: new Date().toISOString().split('T')[0],
+        payment_mode: '',
+        transaction_id: ''
+      });
       setShowAddExpense(false);
       fetchExpenses();
       fetchProfitLoss();

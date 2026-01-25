@@ -13,6 +13,40 @@ Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a fast fa
 
 ---
 
+## ✅ Phase 15: EBITDA Metric Addition (Jan 25, 2026)
+
+### EBITDA Audit Result
+- **Status:** EBITDA was NOT present in the Financial Overview
+- **Action:** Added EBITDA and EBITDA % metrics
+
+### EBITDA Implementation - COMPLETE
+**Calculation (Single Source of Truth):**
+- **EBITDA** = Net Revenue − Operating Expenses
+- **EBITDA %** = (EBITDA ÷ Net Revenue) × 100
+- Explicitly excludes: Interest, Taxes (GST), Depreciation, Amortization
+
+**Features:**
+- Real-time calculation synced with orders and expenses
+- Clear KPI card with prominent display (blue/orange based on positive/negative)
+- Status indicator showing "✓ Positive" or "⚠ Negative"
+- Informational tooltips explaining:
+  - EBITDA definition and purpose
+  - EBITDA % (margin) meaning
+  - Calculation formulas
+- Mobile & desktop responsive layout
+
+**Files Modified:**
+- `/app/backend/server.py` - Added ebitda, ebitda_percentage to profit-loss API response
+- `/app/frontend/src/components/admin/SettingsModules.js` - Added EBITDA KPI card with tooltips
+
+**Data Integrity:**
+- ✅ No duplicate metrics created
+- ✅ All existing metrics unchanged (Gross Revenue, GST, Net Revenue, Total Expenses, Net Profit)
+- ✅ Values stay in sync across Finance module
+- ✅ No workflow or report impact
+
+---
+
 ## ✅ Phase 14: Financial Overview Enhancements + Draggable Calculator (Jan 25, 2026)
 
 ### Task 1: Expense Section Enhancements - COMPLETE

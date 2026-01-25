@@ -229,9 +229,13 @@ const GSTCalculator = () => {
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Header */}
-      <div className="flex items-center justify-between p-3 border-b border-ash-grey/20 bg-ash-grey/10">
+      {/* Header - Draggable */}
+      <div 
+        className={`flex items-center justify-between p-3 border-b border-ash-grey/20 bg-ash-grey/10 ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+        onMouseDown={handleMouseDown}
+      >
         <div className="flex items-center gap-2">
+          <GripVertical className="w-4 h-4 text-ash-grey" data-drag-handle="true" />
           <Calculator className="w-4 h-4" />
           <span className="font-bold text-sm uppercase">Business Calculator</span>
         </div>

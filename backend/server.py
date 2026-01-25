@@ -4416,6 +4416,13 @@ async def get_profit_loss(admin: dict = Depends(get_admin_user), month: int = No
     net_revenue = gross_revenue - gst_collected
     net_profit = net_revenue - total_expenses
     
+    # EBITDA Calculation
+    # EBITDA = Net Revenue - Operating Expenses (excluding interest, taxes, depreciation, amortization)
+    # For e-commerce: Operating Expenses = Total Expenses (all recorded expenses are operational)
+    # Note: GST is already excluded from net_revenue, and we don't track interest/depreciation/amortization separately
+    ebitda = net_revenue - total_expenses
+    ebitda_percentage = (ebitda / net_revenue * 100) if net_revenue > 0 else 0
+    
     return {
         "month": target_month,
         "year": target_year,
@@ -4425,6 +4432,8 @@ async def get_profit_loss(admin: dict = Depends(get_admin_user), month: int = No
         "total_expenses": round(total_expenses, 2),
         "expense_by_category": expense_by_category,
         "net_profit": round(net_profit, 2),
+        "ebitda": round(ebitda, 2),
+        "ebitda_percentage": round(ebitda_percentage, 2),
         "total_orders": total_orders,
         "is_profit": net_profit >= 0
     }

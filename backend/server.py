@@ -4339,6 +4339,210 @@ async def serve_homepage_media(filename: str):
     
     return FileResponse(file_path, media_type=content_type)
 
+# Advanced hero image upload with quality scoring and responsive variants
+@api_router.post("/admin/homepage/hero/upload-advanced")
+async def upload_hero_image_advanced(
+    file: UploadFile = File(...),
+    admin: dict = Depends(get_admin_user)
+):
+    """
+    Advanced hero image upload with:
+    - Validation (format, size, aspect ratio)
+    - Auto-compression and optimization
+    - Responsive variant generation (desktop, tablet, mobile)
+    - Quality scoring
+    """
+    if not file:
+        raise HTTPException(status_code=400, detail="No file provided")
+    
+    contents = await file.read()
+    original_size = len(contents)
+    
+    # Validate size (max 1200KB)
+    if original_size > 1200 * 1024:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Image too large ({original_size // 1024}KB). Maximum size is 1200KB."
+        )
+    
+    # Validate format
+    ext = Path(file.filename).suffix.lower() if file.filename else ''
+    allowed_formats = ['.jpg', '.jpeg', '.png', '.webp']
+    if ext not in allowed_formats:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid format '{ext}'. Allowed: JPG, PNG, WEBP"
+        )
+    
+    try:
+        img = Image.open(io.BytesIO(contents))
+        width, height = img.size
+        
+        # Validate aspect ratio (16:9, 21:9, 3:1 with ±3% tolerance)
+        ratio = width / height if height > 0 else 0
+        valid_ratios = [
+            (16/9, "16:9", "Standard widescreen"),
+            (21/9, "21:9", "Ultra-wide cinematic"),
+            (3/1, "3:1", "Ultra-wide banner"),
+        ]
+        
+        ratio_valid = False
+        matched_ratio = None
+        for target_ratio, ratio_name, ratio_desc in valid_ratios:
+            tolerance = target_ratio * 0.03
+            if abs(ratio - target_ratio) <= tolerance:
+                ratio_valid = True
+                matched_ratio = {"name": ratio_name, "description": ratio_desc}
+                break
+        
+        if not ratio_valid:
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "error": "Invalid aspect ratio",
+                    "current": f"{ratio:.2f}:1",
+                    "allowed": ["16:9 (1.78:1)", "21:9 (2.33:1)", "3:1"],
+                    "tip": "Use a landscape image with one of the supported ratios"
+                }
+            )
+        
+        # Calculate quality score (0-100)
+        quality_score = calculate_image_quality_score(img)
+        
+        # Generate responsive variants
+        variants = {}
+        device_configs = {
+            'desktop': {'width': 1920, 'quality': 85},
+            'tablet': {'width': 1024, 'quality': 82},
+            'mobile': {'width': 640, 'quality': 78}
+        }
+        
+        upload_dir = ROOT_DIR / "uploads" / "homepage"
+        upload_dir.mkdir(parents=True, exist_ok=True)
+        
+        base_id = uuid.uuid4().hex[:12]
+        
+        for device, config in device_configs.items():
+            target_width = config['width']
+            quality = config['quality']
+            
+            # Don't upscale
+            if width <= target_width:
+                resized_img = img.copy()
+            else:
+                new_height = int(height * (target_width / width))
+                resized_img = img.resize((target_width, new_height), Image.Resampling.LANCZOS)
+            
+            # Convert to RGB for WEBP
+            if resized_img.mode in ('RGBA', 'LA', 'P'):
+                background = Image.new('RGB', resized_img.size, (14, 14, 14))
+                if resized_img.mode == 'P':
+                    resized_img = resized_img.convert('RGBA')
+                if resized_img.mode == 'RGBA':
+                    background.paste(resized_img, mask=resized_img.split()[-1])
+                else:
+                    background.paste(resized_img)
+                resized_img = background
+            elif resized_img.mode != 'RGB':
+                resized_img = resized_img.convert('RGB')
+            
+            # Save variant
+            filename = f"hero_{device}_{base_id}.webp"
+            output = io.BytesIO()
+            resized_img.save(output, format='WEBP', quality=quality, optimize=True)
+            variant_contents = output.getvalue()
+            
+            file_path = upload_dir / filename
+            with open(file_path, "wb") as f:
+                f.write(variant_contents)
+            
+            variants[device] = {
+                "url": f"/api/uploads/homepage/{filename}",
+                "filename": filename,
+                "width": resized_img.width,
+                "height": resized_img.height,
+                "size": len(variant_contents)
+            }
+        
+        # Quality suggestions
+        suggestions = []
+        if quality_score < 50:
+            suggestions.append("Consider using a higher resolution source image")
+        if quality_score < 70:
+            suggestions.append("Image may appear slightly soft on large screens")
+        if width < 1920:
+            suggestions.append("For best quality, use an image at least 1920px wide")
+        
+        return {
+            "success": True,
+            "variants": variants,
+            "primaryUrl": variants['desktop']['url'],
+            "original": {
+                "width": width,
+                "height": height,
+                "size": original_size,
+                "format": ext.replace('.', '').upper()
+            },
+            "aspectRatio": matched_ratio,
+            "qualityScore": {
+                "score": quality_score,
+                "rating": "Excellent" if quality_score >= 80 else "Good" if quality_score >= 60 else "Fair" if quality_score >= 40 else "Low",
+                "suggestions": suggestions
+            },
+            "devicePreview": {
+                "desktop": {"safe": True, "warning": None},
+                "tablet": {"safe": True, "warning": None},
+                "mobile": {"safe": True, "warning": "Text may need adjustment for smaller screens"}
+            }
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Advanced hero upload error: {e}")
+        raise HTTPException(status_code=500, detail=f"Image processing failed: {str(e)}")
+
+
+def calculate_image_quality_score(img: Image.Image) -> int:
+    """
+    Calculate a quality score (0-100) based on:
+    - Resolution
+    - Sharpness estimation
+    - Contrast
+    """
+    try:
+        width, height = img.size
+        
+        # Resolution score (0-40 points)
+        # Full score at 1920x1080, scales down for smaller
+        resolution_score = min(40, int((width * height) / (1920 * 1080) * 40))
+        
+        # Convert to grayscale for analysis
+        gray = img.convert('L')
+        
+        # Sharpness estimation using variance of Laplacian approximation (0-30 points)
+        # Higher variance = sharper image
+        import numpy as np
+        gray_array = np.array(gray, dtype=np.float64)
+        
+        # Simple edge detection variance
+        laplacian_var = np.var(np.gradient(np.gradient(gray_array)))
+        sharpness_score = min(30, int(laplacian_var / 100))
+        
+        # Contrast score (0-30 points)
+        min_val = np.min(gray_array)
+        max_val = np.max(gray_array)
+        contrast = (max_val - min_val) / 255.0
+        contrast_score = int(contrast * 30)
+        
+        total_score = resolution_score + sharpness_score + contrast_score
+        return min(100, max(0, total_score))
+        
+    except Exception:
+        # Fallback score based on resolution only
+        width, height = img.size
+        return min(100, int((width * height) / (1920 * 1080) * 70))
+
 # ============= Homepage Template System (Pre-designed templates) =============
 @api_router.get("/homepage-template")
 async def get_homepage_template():

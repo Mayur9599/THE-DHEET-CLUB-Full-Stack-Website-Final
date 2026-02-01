@@ -4353,7 +4353,8 @@ async def upload_hero_image_advanced(
 ):
     """
     Advanced hero image upload with:
-    - Validation (format, size, aspect ratio)
+    - NO restrictions - accepts any size/ratio
+    - Intelligent auto-adjustment and cropping
     - Auto-compression and optimization
     - Responsive variant generation (desktop, tablet, mobile)
     - Quality scoring
@@ -4364,53 +4365,42 @@ async def upload_hero_image_advanced(
     contents = await file.read()
     original_size = len(contents)
     
-    # Validate size (max 6200KB)
-    if original_size > 6200 * 1024:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Image too large ({original_size // 1024}KB). Maximum size is 6200KB."
-        )
+    # No size restrictions - accept any image size
     
-    # Validate format
-    ext = Path(file.filename).suffix.lower() if file.filename else ''
-    allowed_formats = ['.jpg', '.jpeg', '.png', '.webp']
-    if ext not in allowed_formats:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Invalid format '{ext}'. Allowed: JPG, PNG, WEBP"
-        )
+    # Accept any image format
+    ext = Path(file.filename).suffix.lower() if file.filename else '.jpg'
+    if ext not in ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.tiff', '.tif']:
+        ext = '.jpg'
     
     try:
         img = Image.open(io.BytesIO(contents))
         width, height = img.size
+        original_ratio = width / height if height > 0 else 1
         
-        # Validate aspect ratio (16:9, 21:9, 3:1 with ±5% tolerance)
-        ratio = width / height if height > 0 else 0
-        valid_ratios = [
-            (16/9, "16:9", "Standard widescreen"),
-            (21/9, "21:9", "Ultra-wide cinematic"),
-            (3/1, "3:1", "Ultra-wide banner"),
-        ]
+        # Intelligent auto-adjustment - NO rejection, only smart processing
+        target_ratio = 16 / 9  # Hero target ratio
         
-        ratio_valid = False
-        matched_ratio = None
-        for target_ratio, ratio_name, ratio_desc in valid_ratios:
-            tolerance = target_ratio * 0.05  # 5% tolerance
-            if abs(ratio - target_ratio) <= tolerance:
-                ratio_valid = True
-                matched_ratio = {"name": ratio_name, "description": ratio_desc}
-                break
+        # Determine display strategy
+        if original_ratio >= 1.5:
+            matched_ratio = {"name": "Wide", "description": "Landscape - optimized for hero display"}
+        elif original_ratio >= 1.0:
+            matched_ratio = {"name": "Standard", "description": "Auto-cropped to 16:9"}
+        else:
+            matched_ratio = {"name": "Portrait", "description": "Smart-cropped with center focus"}
         
-        if not ratio_valid:
-            raise HTTPException(
-                status_code=400,
-                detail={
-                    "error": "Invalid aspect ratio",
-                    "current": f"{ratio:.2f}:1",
-                    "allowed": ["16:9 (1.78:1)", "21:9 (2.33:1)", "3:1"],
-                    "tip": "Use a landscape image with one of the supported ratios"
-                }
-            )
+        # Smart crop to 16:9 for consistent hero display
+        if width > 0 and height > 0:
+            if original_ratio > target_ratio:
+                # Wider than target - crop sides (center)
+                new_width = int(height * target_ratio)
+                left = (width - new_width) // 2
+                img = img.crop((left, 0, left + new_width, height))
+            elif original_ratio < target_ratio:
+                # Taller than target - crop top/bottom (favor upper for faces)
+                new_height = int(width / target_ratio)
+                top = (height - new_height) // 3
+                img = img.crop((0, top, width, top + new_height))
+            width, height = img.size
         
         # Calculate quality score (0-100)
         quality_score = calculate_image_quality_score(img)

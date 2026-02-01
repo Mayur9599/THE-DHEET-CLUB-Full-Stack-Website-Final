@@ -4328,7 +4328,7 @@ async def upload_homepage_media(file: UploadFile = File(...), type: str = Form("
 
 @api_router.get("/uploads/homepage/{filename}")
 async def serve_homepage_media(filename: str):
-    """Serve uploaded homepage media files"""
+    """Serve uploaded homepage media files with optimized caching"""
     from fastapi.responses import FileResponse
     file_path = ROOT_DIR / "uploads" / "homepage" / filename
     if not file_path.exists():
@@ -4343,7 +4343,15 @@ async def serve_homepage_media(filename: str):
     }
     content_type = content_types.get(ext, 'application/octet-stream')
     
-    return FileResponse(file_path, media_type=content_type)
+    # Optimized cache headers for hero images
+    # Long cache with immutable for fingerprinted filenames
+    headers = {
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "Vary": "Accept-Encoding",
+        "X-Content-Type-Options": "nosniff"
+    }
+    
+    return FileResponse(file_path, media_type=content_type, headers=headers)
 
 # Advanced hero image upload with quality scoring and responsive variants
 @api_router.post("/admin/homepage/hero/upload-advanced")

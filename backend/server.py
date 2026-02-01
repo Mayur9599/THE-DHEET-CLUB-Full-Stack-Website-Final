@@ -4188,7 +4188,7 @@ async def admin_delete_homepage_section(section_id: str, admin: dict = Depends(g
 
 @api_router.post("/admin/homepage/media/upload")
 async def upload_homepage_media(file: UploadFile = File(...), type: str = Form("image"), device: str = Form("desktop")):
-    """Upload media (image/video) for homepage sections"""
+    """Upload media (image/video) for homepage sections with validation and optimization"""
     if not file:
         raise HTTPException(status_code=400, detail="No file provided")
     
@@ -4198,17 +4198,105 @@ async def upload_homepage_media(file: UploadFile = File(...), type: str = Form("
     is_image = content_type.startswith("image/") or file.filename.endswith(('.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg'))
     
     if not is_video and not is_image:
-        raise HTTPException(status_code=400, detail="File must be an image or video")
+        raise HTTPException(status_code=400, detail="File must be an image (JPG, PNG, WEBP) or video (MP4, WEBM)")
     
-    # Size limits
-    max_size = 50 * 1024 * 1024 if is_video else 10 * 1024 * 1024
+    # Read file contents
     contents = await file.read()
-    if len(contents) > max_size:
-        raise HTTPException(status_code=400, detail=f"File too large. Max: {50 if is_video else 10}MB")
+    original_size = len(contents)
+    
+    # Size limits - 1200KB for images, 50MB for videos
+    if is_image:
+        max_size = 1200 * 1024  # 1200KB
+        if original_size > max_size:
+            raise HTTPException(status_code=400, detail=f"Image too large. Max: 1200KB. Your file: {original_size // 1024}KB")
+    else:
+        max_size = 50 * 1024 * 1024  # 50MB
+        if original_size > max_size:
+            raise HTTPException(status_code=400, detail=f"Video too large. Max: 50MB")
+    
+    # For images: validate format, ratio, and optionally compress
+    if is_image:
+        ext = Path(file.filename).suffix.lower() if file.filename else '.jpg'
+        allowed_formats = ['.jpg', '.jpeg', '.png', '.webp']
+        if ext not in allowed_formats:
+            raise HTTPException(status_code=400, detail=f"Invalid format. Allowed: JPG, PNG, WEBP")
+        
+        try:
+            img = Image.open(io.BytesIO(contents))
+            width, height = img.size
+            
+            # Validate aspect ratio (16:9, 21:9, 3:1 with ±3% tolerance)
+            ratio = width / height if height > 0 else 0
+            valid_ratios = [
+                (16/9, "16:9"),   # 1.778
+                (21/9, "21:9"),   # 2.333
+                (3/1, "3:1"),     # 3.0
+            ]
+            
+            ratio_valid = False
+            matched_ratio = None
+            for target_ratio, ratio_name in valid_ratios:
+                tolerance = target_ratio * 0.03  # 3% tolerance
+                if abs(ratio - target_ratio) <= tolerance:
+                    ratio_valid = True
+                    matched_ratio = ratio_name
+                    break
+            
+            if not ratio_valid:
+                raise HTTPException(
+                    status_code=400, 
+                    detail=f"Invalid aspect ratio ({ratio:.2f}). Hero images must be 16:9, 21:9, or 3:1 for proper display across devices."
+                )
+            
+            # Optimize image - resize if too large, compress, convert to WEBP for efficiency
+            optimized = False
+            output_format = 'WEBP'
+            quality = 85
+            
+            # Target sizes for responsive variants
+            target_widths = {
+                'desktop': 1920,
+                'tablet': 1024,
+                'mobile': 640
+            }
+            
+            target_width = target_widths.get(device, 1920)
+            
+            # Don't upscale - only downscale if needed
+            if width > target_width:
+                new_height = int(height * (target_width / width))
+                img = img.resize((target_width, new_height), Image.Resampling.LANCZOS)
+                optimized = True
+                width, height = img.size
+            
+            # Convert RGBA to RGB for WEBP/JPEG
+            if img.mode in ('RGBA', 'LA', 'P'):
+                background = Image.new('RGB', img.size, (14, 14, 14))  # dheet-black
+                if img.mode == 'P':
+                    img = img.convert('RGBA')
+                background.paste(img, mask=img.split()[-1] if img.mode == 'RGBA' else None)
+                img = background
+            elif img.mode != 'RGB':
+                img = img.convert('RGB')
+            
+            # Compress and save
+            output = io.BytesIO()
+            img.save(output, format=output_format, quality=quality, optimize=True)
+            contents = output.getvalue()
+            ext = '.webp'
+            optimized = True
+            
+        except HTTPException:
+            raise
+        except Exception as e:
+            logging.error(f"Image processing error: {e}")
+            # Fall back to original if processing fails
+            ext = Path(file.filename).suffix.lower() if file.filename else '.jpg'
+    else:
+        ext = Path(file.filename).suffix.lower() if file.filename else '.mp4'
     
     # Generate unique filename
-    ext = Path(file.filename).suffix.lower() if file.filename else ('.mp4' if is_video else '.jpg')
-    filename = f"homepage_{device}_{uuid.uuid4().hex[:12]}{ext}"
+    filename = f"hero_{device}_{uuid.uuid4().hex[:12]}{ext}"
     
     # Save to uploads directory
     upload_dir = ROOT_DIR / "uploads" / "homepage"
@@ -4218,7 +4306,7 @@ async def upload_homepage_media(file: UploadFile = File(...), type: str = Form("
     with open(file_path, "wb") as f:
         f.write(contents)
     
-    # Generate URL - use relative path which is more reliable across environments
+    # Generate URL - use relative path
     url = f"/api/uploads/homepage/{filename}"
     
     return {
@@ -4226,7 +4314,10 @@ async def upload_homepage_media(file: UploadFile = File(...), type: str = Form("
         "filename": filename,
         "type": "video" if is_video else "image",
         "size": len(contents),
-        "device": device
+        "originalSize": original_size,
+        "device": device,
+        "optimized": is_image,
+        "dimensions": {"width": width, "height": height} if is_image else None
     }
 
 @api_router.get("/uploads/homepage/{filename}")

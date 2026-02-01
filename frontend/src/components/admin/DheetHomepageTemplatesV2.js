@@ -704,8 +704,10 @@ const HeroCarouselEditor = ({ content, onChange }) => {
   };
 
   const updateSlide = (index, field, value) => {
+    console.log(`[updateSlide] index=${index}, field=${field}, value=${typeof value === 'string' ? value.substring(0, 50) : value}`);
     const newSlides = [...slides];
     newSlides[index] = { ...newSlides[index], [field]: value };
+    console.log('[updateSlide] Updated slide:', JSON.stringify(newSlides[index]));
     onChange({ ...content, slides: newSlides });
   };
 

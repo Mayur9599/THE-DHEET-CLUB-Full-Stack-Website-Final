@@ -13,6 +13,57 @@ Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a fast fa
 
 ---
 
+## ✅ Phase 17: Mobile Hero Fix & Performance Optimization (Feb 1, 2026)
+
+### Issue 1: Mobile Hero Carousel Not Displaying - FIXED
+**Root Causes:**
+1. `onError` handler was hiding images with `display: none` - caused blank hero on mobile
+2. No fallback gradient when image failed to load
+3. Missing mobile-specific min-height settings causing height collapse
+
+**Fixes Applied:**
+- Always render gradient fallback as base layer (z-0)
+- Layer hero image on top (z-1) with proper error handling
+- Removed destructive `display: none` on error
+- Added `imageLoadStates` tracking to show fallback on load failure
+- Added responsive min-height: 70vh (mobile) → 80vh (sm) → 85vh (md) → 90vh (lg)
+
+### Issue 2: Unified Carousel Rendering - FIXED
+- Single source of truth for carousel data
+- No device-based conditional rendering
+- Identical carousel structure across all breakpoints
+- Proper z-index layering: fallback(0) → image(1) → overlay(2) → content(10) → navigation(20)
+
+### Issue 3: Image Sync & Caching - FIXED
+- Added `getHeroMediaUrl()` helper for consistent URL resolution
+- Added cache busting for fresh uploads via unique filenames
+- Cache headers added: `Cache-Control: public, max-age=31536000, immutable`
+- Preload next slide image for smooth transitions
+
+### Issue 4: Responsive Image Handling - FIXED
+- Proper `object-cover` with `object-position: center center`
+- `loading="eager"` for first slide (LCP optimization)
+- `fetchPriority="high"` for first slide
+- `loading="lazy"` for subsequent slides
+
+### Issue 5: Performance Optimizations - IMPLEMENTED
+- Critical CSS inlined in `index.html` for hero section
+- Preconnect hints for external resources
+- Hero fallback gradient prevents CLS
+- `#root { min-height: 100vh }` prevents layout shift
+
+### Test Results
+- ✅ Mobile (375px): Hero visible, image loads, text readable, CTA works
+- ✅ Tablet (768px): Balanced layout, gradient fallback for empty slides
+- ✅ Desktop (1920px): Full hero display with all features
+
+**Files Modified:**
+- `/app/frontend/src/pages/DheetHomeV2.js` - Complete hero carousel rewrite
+- `/app/frontend/public/index.html` - Critical CSS, preconnect hints
+- `/app/backend/server.py` - Cache headers for hero images
+
+---
+
 ## ✅ Phase 16: Hero Carousel Image Upload Fix & Enhancement (Feb 1, 2026)
 
 ### Root Cause Analysis - COMPLETE

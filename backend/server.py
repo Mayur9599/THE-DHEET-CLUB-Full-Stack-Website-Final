@@ -4198,58 +4198,64 @@ async def upload_homepage_media(file: UploadFile = File(...), type: str = Form("
     is_image = content_type.startswith("image/") or file.filename.endswith(('.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg'))
     
     if not is_video and not is_image:
-        raise HTTPException(status_code=400, detail="File must be an image (JPG, PNG, WEBP) or video (MP4, WEBM)")
+        raise HTTPException(status_code=400, detail="File must be an image or video")
     
     # Read file contents
     contents = await file.read()
     original_size = len(contents)
     
-    # Size limits - 6200KB for images, 50MB for videos
-    if is_image:
-        max_size = 6200 * 1024  # 6200KB
+    # Videos: only apply reasonable size limit (100MB)
+    if is_video:
+        max_size = 100 * 1024 * 1024  # 100MB for videos
         if original_size > max_size:
-            raise HTTPException(status_code=400, detail=f"Image too large. Max: 6200KB. Your file: {original_size // 1024}KB")
-    else:
-        max_size = 50 * 1024 * 1024  # 50MB
-        if original_size > max_size:
-            raise HTTPException(status_code=400, detail=f"Video too large. Max: 50MB")
+            raise HTTPException(status_code=400, detail=f"Video too large. Max: 100MB")
     
-    # For images: validate format, ratio, and optionally compress
+    # For images: NO restrictions - accept any size/ratio and auto-adjust
     if is_image:
         ext = Path(file.filename).suffix.lower() if file.filename else '.jpg'
-        allowed_formats = ['.jpg', '.jpeg', '.png', '.webp']
+        # Accept all common image formats
+        allowed_formats = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.tiff', '.tif']
         if ext not in allowed_formats:
-            raise HTTPException(status_code=400, detail=f"Invalid format. Allowed: JPG, PNG, WEBP")
+            ext = '.jpg'  # Default to jpg if unknown
         
         try:
             img = Image.open(io.BytesIO(contents))
             width, height = img.size
+            original_ratio = width / height if height > 0 else 1
             
-            # Validate aspect ratio (16:9, 21:9, 3:1 with ±5% tolerance)
-            ratio = width / height if height > 0 else 0
-            valid_ratios = [
-                (16/9, "16:9"),   # 1.778
-                (21/9, "21:9"),   # 2.333
-                (3/1, "3:1"),     # 3.0
-            ]
+            # Determine optimal display strategy based on aspect ratio
+            # Target: 16:9 (1.778) for hero display
+            target_ratio = 16 / 9
             
-            ratio_valid = False
-            matched_ratio = None
-            for target_ratio, ratio_name in valid_ratios:
-                tolerance = target_ratio * 0.05  # 5% tolerance
-                if abs(ratio - target_ratio) <= tolerance:
-                    ratio_valid = True
-                    matched_ratio = ratio_name
-                    break
+            # Intelligent auto-adjustment strategy
+            if original_ratio >= 1.5:
+                # Wide/landscape image - use object-cover, may crop top/bottom
+                display_strategy = "cover"
+                crop_needed = False
+            elif original_ratio >= 1.0:
+                # Slightly wide - smart crop to 16:9
+                display_strategy = "smart-crop"
+                crop_needed = True
+            else:
+                # Portrait/square image - smart crop with center focus
+                display_strategy = "smart-crop"
+                crop_needed = True
             
-            if not ratio_valid:
-                raise HTTPException(
-                    status_code=400, 
-                    detail=f"Invalid aspect ratio ({ratio:.2f}). Hero images must be 16:9, 21:9, or 3:1 for proper display across devices."
-                )
+            # Smart crop to 16:9 if needed (center-weighted)
+            if crop_needed and width > 0 and height > 0:
+                if original_ratio > target_ratio:
+                    # Image is wider than target - crop sides
+                    new_width = int(height * target_ratio)
+                    left = (width - new_width) // 2
+                    img = img.crop((left, 0, left + new_width, height))
+                else:
+                    # Image is taller than target - crop top/bottom (favor upper portion for faces)
+                    new_height = int(width / target_ratio)
+                    top = (height - new_height) // 3  # Bias toward top for face preservation
+                    img = img.crop((0, top, width, top + new_height))
+                width, height = img.size
             
-            # Optimize image - resize if too large, compress, convert to WEBP for efficiency
-            optimized = False
+            # Optimize and resize for responsive delivery
             output_format = 'WEBP'
             quality = 85
             

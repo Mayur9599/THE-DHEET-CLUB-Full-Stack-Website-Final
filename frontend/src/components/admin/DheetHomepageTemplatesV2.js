@@ -912,9 +912,9 @@ const HeroCarouselEditor = ({ content, onChange }) => {
             {slides[activeSlide].mediaUrl ? (
               <div className="relative aspect-video bg-ash-grey/10 overflow-hidden">
                 {slides[activeSlide].mediaType === 'video' ? (
-                  <video src={slides[activeSlide].mediaUrl} className="w-full h-full object-cover" muted autoPlay loop />
+                  <video src={getMediaUrl(slides[activeSlide].mediaUrl)} className="w-full h-full object-cover" muted autoPlay loop />
                 ) : (
-                  <img src={slides[activeSlide].mediaUrl} alt="" className="w-full h-full object-cover" />
+                  <img src={getMediaUrl(slides[activeSlide].mediaUrl)} alt="" className="w-full h-full object-cover" onError={(e) => { e.target.src = ''; e.target.alt = 'Failed to load'; }} />
                 )}
                 <button
                   onClick={() => updateSlide(activeSlide, 'mediaUrl', '')}

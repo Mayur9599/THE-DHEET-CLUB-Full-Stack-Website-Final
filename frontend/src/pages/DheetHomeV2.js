@@ -104,44 +104,55 @@ const HeroCarousel = ({ content }) => {
 
   return (
     <section 
-      className="relative min-h-[85vh] md:min-h-[90vh] flex items-center justify-center overflow-hidden"
+      className="relative min-h-[70vh] sm:min-h-[80vh] md:min-h-[85vh] lg:min-h-[90vh] flex items-center justify-center overflow-hidden"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
+      data-testid="hero-carousel"
     >
-      {/* Background */}
-      {slide.mediaUrl ? (
+      {/* Background - Always render fallback, layer image on top */}
+      <div 
+        className="absolute inset-0 z-0"
+        style={{ background: HERO_FALLBACK_GRADIENT }}
+      />
+      
+      {/* Hero Image/Video - Layered on top of fallback */}
+      {slide.mediaUrl && !showFallback && (
         slide.mediaType === 'video' ? (
           <video
-            key={slide.mediaUrl}
-            src={slide.mediaUrl.startsWith('/api') ? `${API_BASE}${slide.mediaUrl}` : slide.mediaUrl}
-            className="absolute inset-0 w-full h-full object-cover transition-opacity duration-700"
-            autoPlay muted loop playsInline
-            onError={(e) => {
-              console.error('Video load error:', slide.mediaUrl);
-              e.target.style.display = 'none';
-            }}
+            key={`video-${slide.id}-${slide.mediaUrl}`}
+            src={mediaUrl}
+            className="absolute inset-0 w-full h-full object-cover z-[1]"
+            style={{ objectPosition: 'center center' }}
+            autoPlay 
+            muted 
+            loop 
+            playsInline
+            onError={() => handleImageError(slide.id)}
           />
         ) : (
-          <img
-            key={slide.mediaUrl}
-            src={slide.mediaUrl.startsWith('/api') ? `${API_BASE}${slide.mediaUrl}` : slide.mediaUrl}
-            alt=""
-            className="absolute inset-0 w-full h-full object-cover transition-opacity duration-700"
-            onError={(e) => {
-              console.error('Image load error:', slide.mediaUrl);
-              e.target.style.display = 'none';
-            }}
-          />
+          <picture className="absolute inset-0 z-[1]">
+            {/* Responsive image with proper sizing */}
+            <img
+              key={`img-${slide.id}-${slide.mediaUrl}`}
+              src={mediaUrl}
+              alt={slide.headline || 'Hero image'}
+              className="absolute inset-0 w-full h-full object-cover"
+              style={{ objectPosition: 'center center' }}
+              loading={current === 0 ? 'eager' : 'lazy'}
+              fetchPriority={current === 0 ? 'high' : 'auto'}
+              decoding="async"
+              onLoad={() => handleImageLoad(slide.id)}
+              onError={() => handleImageError(slide.id)}
+            />
+          </picture>
         )
-      ) : (
-        <div className="absolute inset-0 bg-gradient-to-br from-dheet-black via-[#1a1a1a] to-dheet-black" />
       )}
       
-      {/* Overlay */}
+      {/* Overlay - Always visible for text readability */}
       <div 
-        className="absolute inset-0 bg-black transition-opacity duration-500" 
+        className="absolute inset-0 bg-black z-[2]" 
         style={{ opacity: (slide.overlayOpacity || 40) / 100 }}
       />
       

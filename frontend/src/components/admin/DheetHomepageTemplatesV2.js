@@ -674,6 +674,9 @@ const SECTION_LIBRARY = {
 const HeroCarouselEditor = ({ content, onChange }) => {
   const [activeSlide, setActiveSlide] = useState(0);
   const slides = content.slides || [];
+  
+  // Debug: Log when content updates
+  console.log('[HeroCarouselEditor] Rendering with slides:', slides.map(s => ({ id: s.id, mediaUrl: s.mediaUrl?.substring(0, 30) })));
 
   const addSlide = () => {
     const newSlides = [...slides, {

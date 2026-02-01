@@ -927,20 +927,17 @@ const HeroCarouselEditor = ({ content, onChange }) => {
                   <>
                     <Upload className="w-8 h-8 mx-auto mb-2 text-ash-grey" />
                     <p className="text-sm text-ash-grey mb-2">Click to upload {slides[activeSlide].mediaType}</p>
-                    {slides[activeSlide].mediaType !== 'video' && (
-                      <div className="text-[10px] text-ash-grey/70 space-y-0.5">
-                        <p>📐 Aspect: 16:9, 21:9, or 3:1</p>
-                        <p>📦 Max size: 6200KB</p>
-                        <p>🖼️ Format: JPG, PNG, WEBP</p>
-                      </div>
-                    )}
+                    <div className="text-[10px] text-ash-grey/70 space-y-0.5">
+                      <p>✨ Any image size or ratio accepted</p>
+                      <p>🎯 Auto-adjusted for all devices</p>
+                    </div>
                   </>
                 )}
                 <input
                   type="file"
                   onChange={(e) => handleMediaUpload(e, activeSlide)}
                   className="hidden"
-                  accept={slides[activeSlide].mediaType === 'video' ? 'video/*' : 'image/jpeg,image/png,image/webp'}
+                  accept={slides[activeSlide].mediaType === 'video' ? 'video/*' : 'image/*'}
                   disabled={uploadProgress?.slideIndex === activeSlide}
                 />
               </label>

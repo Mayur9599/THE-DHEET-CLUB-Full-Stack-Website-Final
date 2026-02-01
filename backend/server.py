@@ -4378,7 +4378,7 @@ async def upload_hero_image_advanced(
         img = Image.open(io.BytesIO(contents))
         width, height = img.size
         
-        # Validate aspect ratio (16:9, 21:9, 3:1 with ±3% tolerance)
+        # Validate aspect ratio (16:9, 21:9, 3:1 with ±5% tolerance)
         ratio = width / height if height > 0 else 0
         valid_ratios = [
             (16/9, "16:9", "Standard widescreen"),
@@ -4389,7 +4389,7 @@ async def upload_hero_image_advanced(
         ratio_valid = False
         matched_ratio = None
         for target_ratio, ratio_name, ratio_desc in valid_ratios:
-            tolerance = target_ratio * 0.03
+            tolerance = target_ratio * 0.05  # 5% tolerance
             if abs(ratio - target_ratio) <= tolerance:
                 ratio_valid = True
                 matched_ratio = {"name": ratio_name, "description": ratio_desc}

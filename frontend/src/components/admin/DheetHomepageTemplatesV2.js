@@ -674,9 +674,6 @@ const SECTION_LIBRARY = {
 const HeroCarouselEditor = ({ content, onChange }) => {
   const [activeSlide, setActiveSlide] = useState(0);
   const slides = content.slides || [];
-  
-  // Debug: Log when content updates
-  console.log('[HeroCarouselEditor] slides:', JSON.stringify(slides.map(s => ({ id: s.id, mediaUrl: s.mediaUrl || 'EMPTY' }))));
 
   const addSlide = () => {
     const newSlides = [...slides, {
@@ -704,10 +701,8 @@ const HeroCarouselEditor = ({ content, onChange }) => {
   };
 
   const updateSlide = (index, field, value) => {
-    console.log(`[updateSlide] index=${index}, field=${field}, value=${typeof value === 'string' ? value.substring(0, 50) : value}`);
     const newSlides = [...slides];
     newSlides[index] = { ...newSlides[index], [field]: value };
-    console.log('[updateSlide] Updated slide:', JSON.stringify(newSlides[index]));
     onChange({ ...content, slides: newSlides });
   };
 

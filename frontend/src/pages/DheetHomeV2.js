@@ -12,6 +12,16 @@ import { Star, ChevronRight, ChevronLeft, Quote, Truck, RefreshCw as RefreshIcon
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const API_BASE = process.env.REACT_APP_BACKEND_URL;
 
+// Fallback gradient for hero when no image
+const HERO_FALLBACK_GRADIENT = 'linear-gradient(135deg, #0E0E0E 0%, #1a1a1a 50%, #0E0E0E 100%)';
+
+// Helper to get full media URL with cache busting for fresh uploads
+const getHeroMediaUrl = (url) => {
+  if (!url) return '';
+  const fullUrl = url.startsWith('/api') ? `${API_BASE}${url}` : url;
+  return fullUrl;
+};
+
 // ============= HERO CAROUSEL =============
 const HeroCarousel = ({ content }) => {
   // Support both old format (direct props) and new format (slides array)
@@ -30,6 +40,7 @@ const HeroCarousel = ({ content }) => {
   
   const [current, setCurrent] = useState(0);
   const [isAutoplay, setIsAutoplay] = useState(content?.autoplay !== false);
+  const [imageLoadStates, setImageLoadStates] = useState({});
   const intervalRef = useRef(null);
 
   const goToSlide = useCallback((index) => {
@@ -52,6 +63,16 @@ const HeroCarousel = ({ content }) => {
     }
   }, [isAutoplay, nextSlide, content?.autoplaySpeed, slides.length]);
 
+  // Preload next slide image for smooth transitions
+  useEffect(() => {
+    const nextIndex = (current + 1) % slides.length;
+    const nextSlide = slides[nextIndex];
+    if (nextSlide?.mediaUrl && nextSlide.mediaType !== 'video') {
+      const img = new Image();
+      img.src = getHeroMediaUrl(nextSlide.mediaUrl);
+    }
+  }, [current, slides]);
+
   // Pause on hover
   const handleMouseEnter = () => setIsAutoplay(false);
   const handleMouseLeave = () => setIsAutoplay(content?.autoplay !== false);
@@ -64,9 +85,22 @@ const HeroCarousel = ({ content }) => {
     if (Math.abs(diff) > 50) diff > 0 ? nextSlide() : prevSlide();
   };
 
+  // Image load handlers
+  const handleImageLoad = (slideId) => {
+    setImageLoadStates(prev => ({ ...prev, [slideId]: 'loaded' }));
+  };
+
+  const handleImageError = (slideId) => {
+    console.warn(`Hero image failed to load for slide: ${slideId}`);
+    setImageLoadStates(prev => ({ ...prev, [slideId]: 'error' }));
+  };
+
   if (slides.length === 0) return null;
 
   const slide = slides[current] || slides[0];
+  const mediaUrl = getHeroMediaUrl(slide.mediaUrl);
+  const imageState = imageLoadStates[slide.id];
+  const showFallback = !slide.mediaUrl || imageState === 'error';
 
   return (
     <section 

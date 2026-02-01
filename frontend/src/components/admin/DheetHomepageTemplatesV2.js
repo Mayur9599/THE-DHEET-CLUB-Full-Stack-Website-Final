@@ -676,7 +676,7 @@ const HeroCarouselEditor = ({ content, onChange }) => {
   const slides = content.slides || [];
   
   // Debug: Log when content updates
-  console.log('[HeroCarouselEditor] Rendering with slides:', slides.map(s => ({ id: s.id, mediaUrl: s.mediaUrl?.substring(0, 30) })));
+  console.log('[HeroCarouselEditor] slides:', JSON.stringify(slides.map(s => ({ id: s.id, mediaUrl: s.mediaUrl || 'EMPTY' }))));
 
   const addSlide = () => {
     const newSlides = [...slides, {

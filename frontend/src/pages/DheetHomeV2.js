@@ -80,16 +80,24 @@ const HeroCarousel = ({ content }) => {
         slide.mediaType === 'video' ? (
           <video
             key={slide.mediaUrl}
-            src={slide.mediaUrl}
+            src={slide.mediaUrl.startsWith('/api') ? `${API_BASE}${slide.mediaUrl}` : slide.mediaUrl}
             className="absolute inset-0 w-full h-full object-cover transition-opacity duration-700"
             autoPlay muted loop playsInline
+            onError={(e) => {
+              console.error('Video load error:', slide.mediaUrl);
+              e.target.style.display = 'none';
+            }}
           />
         ) : (
           <img
             key={slide.mediaUrl}
-            src={slide.mediaUrl}
+            src={slide.mediaUrl.startsWith('/api') ? `${API_BASE}${slide.mediaUrl}` : slide.mediaUrl}
             alt=""
             className="absolute inset-0 w-full h-full object-cover transition-opacity duration-700"
+            onError={(e) => {
+              console.error('Image load error:', slide.mediaUrl);
+              e.target.style.display = 'none';
+            }}
           />
         )
       ) : (

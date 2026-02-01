@@ -762,16 +762,15 @@ const HeroCarouselEditor = ({ content, onChange }) => {
 
       const res = await axios.post(`${API}/admin/homepage/media/upload`, formData);
       
-      updateSlide(slideIndex, 'mediaUrl', res.data.url);
-      if (isVideo) {
-        updateSlide(slideIndex, 'mediaType', 'video');
-      } else {
-        updateSlide(slideIndex, 'mediaType', 'image');
-        // Store dimensions and optimization info
-        if (res.data.dimensions) {
-          updateSlide(slideIndex, 'dimensions', res.data.dimensions);
-        }
-      }
+      // Update all slide fields at once to avoid stale state issues
+      const newSlides = [...slides];
+      newSlides[slideIndex] = { 
+        ...newSlides[slideIndex], 
+        mediaUrl: res.data.url,
+        mediaType: isVideo ? 'video' : 'image',
+        ...(res.data.dimensions && { dimensions: res.data.dimensions })
+      };
+      onChange({ ...content, slides: newSlides });
       
       // Show quality info if available
       if (res.data.optimized) {

@@ -706,24 +706,84 @@ const HeroCarouselEditor = ({ content, onChange }) => {
     setActiveSlide(newIndex);
   };
 
+  const [uploadProgress, setUploadProgress] = useState(null);
+  const [qualityInfo, setQualityInfo] = useState(null);
+
   const handleMediaUpload = async (e, slideIndex) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    // Client-side validation
+    const isVideo = file.type.startsWith('video/');
+    const isImage = file.type.startsWith('image/');
+    
+    if (!isVideo && !isImage) {
+      toast.error('Please upload an image (JPG, PNG, WEBP) or video (MP4, WEBM)');
+      return;
+    }
+
+    // Size validation for images (1200KB max)
+    if (isImage && file.size > 1200 * 1024) {
+      toast.error(`Image too large (${Math.round(file.size / 1024)}KB). Maximum: 1200KB`);
+      return;
+    }
+
+    // Format validation for images
+    if (isImage) {
+      const ext = file.name.split('.').pop()?.toLowerCase();
+      if (!['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+        toast.error('Invalid format. Allowed: JPG, PNG, WEBP');
+        return;
+      }
+    }
+
+    setUploadProgress({ slideIndex, status: 'uploading' });
+    setQualityInfo(null);
 
     try {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('device', 'desktop');
-      formData.append('type', file.type.startsWith('video/') ? 'video' : 'image');
+      formData.append('type', isVideo ? 'video' : 'image');
 
       const res = await axios.post(`${API}/admin/homepage/media/upload`, formData);
+      
       updateSlide(slideIndex, 'mediaUrl', res.data.url);
-      if (file.type.startsWith('video/')) {
+      if (isVideo) {
         updateSlide(slideIndex, 'mediaType', 'video');
+      } else {
+        updateSlide(slideIndex, 'mediaType', 'image');
+        // Store dimensions and optimization info
+        if (res.data.dimensions) {
+          updateSlide(slideIndex, 'dimensions', res.data.dimensions);
+        }
       }
-      toast.success('Media uploaded');
+      
+      // Show quality info if available
+      if (res.data.optimized) {
+        const savedSize = res.data.originalSize - res.data.size;
+        if (savedSize > 0) {
+          toast.success(`Image optimized! Saved ${Math.round(savedSize / 1024)}KB`);
+        } else {
+          toast.success('Image uploaded successfully');
+        }
+      } else {
+        toast.success('Media uploaded successfully');
+      }
+      
+      setUploadProgress(null);
     } catch (err) {
-      toast.error('Upload failed');
+      setUploadProgress(null);
+      const errorMsg = err.response?.data?.detail || 'Upload failed';
+      if (typeof errorMsg === 'object') {
+        // Structured error (like aspect ratio)
+        toast.error(errorMsg.error || 'Upload failed');
+        if (errorMsg.tip) {
+          toast.info(errorMsg.tip);
+        }
+      } else {
+        toast.error(errorMsg);
+      }
     }
   };
 

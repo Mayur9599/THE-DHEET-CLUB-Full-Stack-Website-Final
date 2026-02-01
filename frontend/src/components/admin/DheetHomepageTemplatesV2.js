@@ -23,6 +23,15 @@ import {
 } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+const API_BASE = process.env.REACT_APP_BACKEND_URL;
+
+// Helper to get full media URL
+const getMediaUrl = (url) => {
+  if (!url) return '';
+  if (url.startsWith('http')) return url;
+  if (url.startsWith('/api')) return `${API_BASE}${url}`;
+  return url;
+};
 
 // Input sanitization for security - ONLY sanitize on save, not during typing
 // This prevents issues with spacebar and punctuation while editing

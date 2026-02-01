@@ -4216,9 +4216,8 @@ async def upload_homepage_media(file: UploadFile = File(...), type: str = Form("
     with open(file_path, "wb") as f:
         f.write(contents)
     
-    # Generate URL using FRONTEND_URL for public access
-    base_url = os.environ.get('FRONTEND_URL', os.environ.get('REACT_APP_BACKEND_URL', ''))
-    url = f"{base_url}/api/uploads/homepage/{filename}"
+    # Generate URL - use relative path which is more reliable across environments
+    url = f"/api/uploads/homepage/{filename}"
     
     return {
         "url": url,

@@ -36,6 +36,26 @@
         <meta name="twitter:description" content="Premium oversized t-shirts for men" />
         <meta name="twitter:image" content="https://customer-assets.emergentagent.com/job_ecommerce-cms-1/artifacts/jfuixmqc_The%20Dheet%20Club%20Icon.png" />
         
+        <!-- Performance Optimizations -->
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link rel="dns-prefetch" href="https://customer-assets.emergentagent.com" />
+        
+        <!-- Critical CSS for hero section - prevents layout shift -->
+        <style>
+            /* Hero section critical CSS - inlined for faster LCP */
+            .hero-loading {
+                min-height: 70vh;
+                background: linear-gradient(135deg, #0E0E0E 0%, #1a1a1a 50%, #0E0E0E 100%);
+            }
+            @media (min-width: 640px) { .hero-loading { min-height: 80vh; } }
+            @media (min-width: 768px) { .hero-loading { min-height: 85vh; } }
+            @media (min-width: 1024px) { .hero-loading { min-height: 90vh; } }
+            
+            /* Prevent CLS during load */
+            #root { min-height: 100vh; }
+        </style>
+        
         <script src="https://assets.emergent.sh/scripts/emergent-main.js"></script>
         <!-- Disable Emergent branding badge (configured per client request) -->
         <script>

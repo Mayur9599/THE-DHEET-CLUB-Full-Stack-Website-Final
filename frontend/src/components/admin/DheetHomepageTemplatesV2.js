@@ -913,16 +913,39 @@ const HeroCarouselEditor = ({ content, onChange }) => {
                 >
                   <X className="w-4 h-4" />
                 </button>
+                {/* Device preview indicators */}
+                <div className="absolute bottom-2 left-2 flex gap-1">
+                  <span className="px-2 py-0.5 bg-black/70 text-[10px] text-green-400">Desktop ✓</span>
+                  <span className="px-2 py-0.5 bg-black/70 text-[10px] text-green-400">Tablet ✓</span>
+                  <span className="px-2 py-0.5 bg-black/70 text-[10px] text-green-400">Mobile ✓</span>
+                </div>
               </div>
             ) : (
-              <label className="block border-2 border-dashed border-ash-grey/30 p-8 text-center cursor-pointer hover:border-bone-white/50 transition-colors">
-                <Upload className="w-8 h-8 mx-auto mb-2 text-ash-grey" />
-                <p className="text-sm text-ash-grey">Click to upload {slides[activeSlide].mediaType}</p>
+              <label className={`block border-2 border-dashed ${uploadProgress?.slideIndex === activeSlide ? 'border-blue-500 bg-blue-500/5' : 'border-ash-grey/30 hover:border-bone-white/50'} p-6 text-center cursor-pointer transition-colors`}>
+                {uploadProgress?.slideIndex === activeSlide ? (
+                  <>
+                    <div className="w-8 h-8 mx-auto mb-2 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                    <p className="text-sm text-blue-400">Uploading & optimizing...</p>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="w-8 h-8 mx-auto mb-2 text-ash-grey" />
+                    <p className="text-sm text-ash-grey mb-2">Click to upload {slides[activeSlide].mediaType}</p>
+                    {slides[activeSlide].mediaType !== 'video' && (
+                      <div className="text-[10px] text-ash-grey/70 space-y-0.5">
+                        <p>📐 Aspect: 16:9, 21:9, or 3:1</p>
+                        <p>📦 Max size: 1200KB</p>
+                        <p>🖼️ Format: JPG, PNG, WEBP</p>
+                      </div>
+                    )}
+                  </>
+                )}
                 <input
                   type="file"
                   onChange={(e) => handleMediaUpload(e, activeSlide)}
                   className="hidden"
-                  accept={slides[activeSlide].mediaType === 'video' ? 'video/*' : 'image/*'}
+                  accept={slides[activeSlide].mediaType === 'video' ? 'video/*' : 'image/jpeg,image/png,image/webp'}
+                  disabled={uploadProgress?.slideIndex === activeSlide}
                 />
               </label>
             )}

@@ -156,16 +156,16 @@ const HeroCarousel = ({ content }) => {
         style={{ opacity: (slide.overlayOpacity || 40) / 100 }}
       />
       
-      {/* Content */}
-      <div className="relative z-10 text-center px-6 max-w-4xl mx-auto">
+      {/* Content - Above overlay */}
+      <div className="relative z-10 text-center px-4 sm:px-6 max-w-4xl mx-auto">
         <h1 
-          className="font-syne font-bold text-4xl sm:text-5xl md:text-6xl lg:text-7xl uppercase tracking-tight text-bone-white mb-6 leading-[0.95] animate-fade-in"
+          className="font-syne font-bold text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl uppercase tracking-tight text-bone-white mb-4 sm:mb-6 leading-[0.95] animate-fade-in"
           key={`h-${current}`}
         >
           {slide.headline || 'Fresh Tees. Everyday Style.'}
         </h1>
         <p 
-          className="font-manrope text-base sm:text-lg md:text-xl text-bone-white/70 mb-10 max-w-2xl mx-auto leading-relaxed animate-fade-in-delay"
+          className="font-manrope text-sm sm:text-base md:text-lg lg:text-xl text-bone-white/70 mb-6 sm:mb-8 md:mb-10 max-w-2xl mx-auto leading-relaxed animate-fade-in-delay"
           key={`p-${current}`}
         >
           {slide.subheadline || 'Trendy t-shirts designed for daily wear, premium comfort, and effortless style.'}
@@ -173,7 +173,7 @@ const HeroCarousel = ({ content }) => {
         {slide.ctaText && (
           <Link
             to={slide.ctaLink || '/shop'}
-            className="inline-block bg-bone-white text-dheet-black px-10 py-4 font-bold uppercase tracking-widest text-sm hover:bg-sand-beige transition-colors animate-fade-in-delay-2"
+            className="inline-block bg-bone-white text-dheet-black px-6 sm:px-8 md:px-10 py-3 sm:py-4 font-bold uppercase tracking-widest text-xs sm:text-sm hover:bg-sand-beige transition-colors animate-fade-in-delay-2"
           >
             {slide.ctaText}
           </Link>

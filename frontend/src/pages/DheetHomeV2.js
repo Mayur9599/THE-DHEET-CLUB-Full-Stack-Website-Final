@@ -10,6 +10,7 @@ import { HomeSEO } from '../components/SEO';
 import { Star, ChevronRight, ChevronLeft, Quote, Truck, RefreshCw as RefreshIcon, Shield, Headphones } from 'lucide-react';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+const API_BASE = process.env.REACT_APP_BACKEND_URL;
 
 // ============= HERO CAROUSEL =============
 const HeroCarousel = ({ content }) => {

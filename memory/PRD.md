@@ -13,6 +13,66 @@ Build and enhance a full-stack e-commerce platform for THE DHEET CLUB, a fast fa
 
 ---
 
+## ✅ Phase 16: Hero Carousel Image Upload Fix & Enhancement (Feb 1, 2026)
+
+### Root Cause Analysis - COMPLETE
+**Issue:** Images uploaded in Hero Carousel admin were not visible in preview or frontend.
+
+**Root Causes Identified:**
+1. **URL Generation Bug:** The backend was generating absolute URLs with quoted environment variables (e.g., `"https://..."` with quotes included)
+2. **State Update Bug:** Multiple sequential `updateSlide()` calls caused stale state overwrites - the second call was overwriting the first call's changes because React state updates are asynchronous
+3. **Frontend URL Resolution:** Relative URLs (`/api/uploads/...`) weren't being resolved to full URLs on the frontend
+
+**Fixes Applied:**
+- Changed backend to return relative URLs (`/api/uploads/homepage/...`)
+- Added `getMediaUrl()` helper in frontend to resolve relative URLs
+- Combined multiple state updates into a single atomic update to prevent race conditions
+- Added `API_BASE` constant in frontend for URL resolution
+
+### Image Validation Rules - COMPLETE
+- **Max file size:** 1200KB for images, 50MB for videos
+- **Allowed aspect ratios:** 16:9, 21:9, 3:1 (with ±3% tolerance)
+- **Allowed formats:** JPG, PNG, WEBP
+- Clear error messages for invalid uploads
+
+### Auto-Resize & Compression - COMPLETE
+On upload:
+- Auto-resize to target width (1920px desktop, 1024px tablet, 640px mobile)
+- Auto-compress with optimized quality settings (85% desktop, 82% tablet, 78% mobile)
+- Auto-convert to WEBP format for optimal file size
+- Never upscale small images
+- Typical savings: 40-50% file size reduction
+
+### UI Enhancements - COMPLETE
+- Upload progress indicator with spinner
+- Validation requirements shown in upload area:
+  - 📐 Aspect: 16:9, 21:9, or 3:1
+  - 📦 Max size: 1200KB
+  - 🖼️ Format: JPG, PNG, WEBP
+- Device preview indicators showing Desktop ✓, Tablet ✓, Mobile ✓
+- Toast notifications for upload success and optimization savings
+
+### Frontend Safety - COMPLETE
+- Images load properly with error fallback handlers
+- Gradient fallback when no image is set
+- Responsive rendering across all device sizes
+- Landing page remains fully CMS-controlled
+
+**Files Modified:**
+- `/app/backend/server.py` - Enhanced media upload endpoint with validation, compression, WEBP conversion
+- `/app/frontend/src/components/admin/DheetHomepageTemplatesV2.js` - Fixed state update bug, added URL helper, enhanced upload UI
+- `/app/frontend/src/pages/DheetHomeV2.js` - Added URL resolution for hero images
+
+### Testing Results
+- ✅ Admin preview shows uploaded image immediately
+- ✅ Frontend hero displays image after publish
+- ✅ Mobile responsive (375px) - image scales correctly
+- ✅ Tablet responsive (768px) - balanced layout
+- ✅ Desktop (1920px) - full-width hero
+- ✅ Image optimization working (45% size reduction in tests)
+
+---
+
 ## ✅ Phase 15: EBITDA Metric Addition (Jan 25, 2026)
 
 ### EBITDA Audit Result

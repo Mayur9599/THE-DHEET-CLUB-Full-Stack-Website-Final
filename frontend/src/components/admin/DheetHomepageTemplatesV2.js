@@ -727,24 +727,12 @@ const HeroCarouselEditor = ({ content, onChange }) => {
     const isImage = file.type.startsWith('image/');
     
     if (!isVideo && !isImage) {
-      toast.error('Please upload an image (JPG, PNG, WEBP) or video (MP4, WEBM)');
+      toast.error('Please upload an image or video file');
       return;
     }
 
-    // Size validation for images (6200KB max)
-    if (isImage && file.size > 6200 * 1024) {
-      toast.error(`Image too large (${Math.round(file.size / 1024)}KB). Maximum: 6200KB`);
-      return;
-    }
-
-    // Format validation for images
-    if (isImage) {
-      const ext = file.name.split('.').pop()?.toLowerCase();
-      if (!['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
-        toast.error('Invalid format. Allowed: JPG, PNG, WEBP');
-        return;
-      }
-    }
+    // No size or format restrictions - accept any image
+    // Backend will auto-adjust and optimize
 
     setUploadProgress({ slideIndex, status: 'uploading' });
     setQualityInfo(null);

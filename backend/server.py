@@ -4204,11 +4204,11 @@ async def upload_homepage_media(file: UploadFile = File(...), type: str = Form("
     contents = await file.read()
     original_size = len(contents)
     
-    # Size limits - 1200KB for images, 50MB for videos
+    # Size limits - 6200KB for images, 50MB for videos
     if is_image:
-        max_size = 1200 * 1024  # 1200KB
+        max_size = 6200 * 1024  # 6200KB
         if original_size > max_size:
-            raise HTTPException(status_code=400, detail=f"Image too large. Max: 1200KB. Your file: {original_size // 1024}KB")
+            raise HTTPException(status_code=400, detail=f"Image too large. Max: 6200KB. Your file: {original_size // 1024}KB")
     else:
         max_size = 50 * 1024 * 1024  # 50MB
         if original_size > max_size:
@@ -4225,7 +4225,7 @@ async def upload_homepage_media(file: UploadFile = File(...), type: str = Form("
             img = Image.open(io.BytesIO(contents))
             width, height = img.size
             
-            # Validate aspect ratio (16:9, 21:9, 3:1 with ±3% tolerance)
+            # Validate aspect ratio (16:9, 21:9, 3:1 with ±5% tolerance)
             ratio = width / height if height > 0 else 0
             valid_ratios = [
                 (16/9, "16:9"),   # 1.778
@@ -4236,7 +4236,7 @@ async def upload_homepage_media(file: UploadFile = File(...), type: str = Form("
             ratio_valid = False
             matched_ratio = None
             for target_ratio, ratio_name in valid_ratios:
-                tolerance = target_ratio * 0.03  # 3% tolerance
+                tolerance = target_ratio * 0.05  # 5% tolerance
                 if abs(ratio - target_ratio) <= tolerance:
                     ratio_valid = True
                     matched_ratio = ratio_name
@@ -4358,11 +4358,11 @@ async def upload_hero_image_advanced(
     contents = await file.read()
     original_size = len(contents)
     
-    # Validate size (max 1200KB)
-    if original_size > 1200 * 1024:
+    # Validate size (max 6200KB)
+    if original_size > 6200 * 1024:
         raise HTTPException(
             status_code=400,
-            detail=f"Image too large ({original_size // 1024}KB). Maximum size is 1200KB."
+            detail=f"Image too large ({original_size // 1024}KB). Maximum size is 6200KB."
         )
     
     # Validate format

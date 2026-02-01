@@ -731,9 +731,9 @@ const HeroCarouselEditor = ({ content, onChange }) => {
       return;
     }
 
-    // Size validation for images (1200KB max)
-    if (isImage && file.size > 1200 * 1024) {
-      toast.error(`Image too large (${Math.round(file.size / 1024)}KB). Maximum: 1200KB`);
+    // Size validation for images (6200KB max)
+    if (isImage && file.size > 6200 * 1024) {
+      toast.error(`Image too large (${Math.round(file.size / 1024)}KB). Maximum: 6200KB`);
       return;
     }
 
@@ -942,7 +942,7 @@ const HeroCarouselEditor = ({ content, onChange }) => {
                     {slides[activeSlide].mediaType !== 'video' && (
                       <div className="text-[10px] text-ash-grey/70 space-y-0.5">
                         <p>📐 Aspect: 16:9, 21:9, or 3:1</p>
-                        <p>📦 Max size: 1200KB</p>
+                        <p>📦 Max size: 6200KB</p>
                         <p>🖼️ Format: JPG, PNG, WEBP</p>
                       </div>
                     )}

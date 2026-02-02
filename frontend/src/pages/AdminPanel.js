@@ -3944,7 +3944,7 @@ const SecurityTab = () => {
                   {/* Manual Entry */}
                   <div className="space-y-4">
                     <div>
-                      <h4 className="font-bold text-sm mb-2">Can't scan? Enter manually:</h4>
+                      <h4 className="font-bold text-sm mb-2">Cannot scan? Enter manually:</h4>
                       <div className="flex items-center gap-2">
                         <code className="bg-dheet-black border border-ash-grey/30 px-3 py-2 text-xs font-mono break-all flex-1">
                           {twoFASetupData.secret}

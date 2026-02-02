@@ -150,13 +150,21 @@ const Footer = () => {
             </div>
           </div>
 
-          {/* Quick Links - Dynamic from CMS */}
+          {/* Quick Links - CMS-Driven */}
           <div className="text-center md:text-left">
             <h3 className="text-xs sm:text-sm font-bold uppercase tracking-widest mb-4 text-dheet-black">Quick Links</h3>
             <div className="space-y-2 sm:space-y-3">
-              <button onClick={() => handleFooterLinkClick('/about')} className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors w-full text-center md:text-left">
-                Our Story
-              </button>
+              {/* CMS pages assigned to quick_links section */}
+              {cmsPages.filter(p => p.footer_section === 'quick_links').map(page => (
+                <button 
+                  key={page.id} 
+                  onClick={() => handleFooterLinkClick(`/page/${page.slug}`)} 
+                  className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors w-full text-center md:text-left"
+                >
+                  {page.title}
+                </button>
+              ))}
+              {/* Static quick links */}
               <button onClick={() => handleFooterLinkClick('/contact')} className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors w-full text-center md:text-left">
                 Contact Us
               </button>
@@ -166,20 +174,22 @@ const Footer = () => {
             </div>
           </div>
 
-          {/* Legal Links - Dynamic from CMS Pages */}
+          {/* Legal Links - CMS-Driven (only legal section pages) */}
           <div className="text-center md:text-left">
             <h3 className="text-xs sm:text-sm font-bold uppercase tracking-widest mb-4 text-dheet-black">Legal</h3>
             <div className="space-y-2 sm:space-y-3">
-              {cmsPages.length > 0 ? (
-                cmsPages.map(page => (
-                  <button 
-                    key={page.id} 
-                    onClick={() => handleFooterLinkClick(`/page/${page.slug}`)} 
-                    className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors w-full text-center md:text-left"
-                  >
-                    {page.title}
-                  </button>
-                ))
+              {cmsPages.filter(p => p.footer_section === 'legal' || (!p.footer_section && p.slug !== 'about')).length > 0 ? (
+                cmsPages
+                  .filter(p => p.footer_section === 'legal' || (!p.footer_section && p.slug !== 'about'))
+                  .map(page => (
+                    <button 
+                      key={page.id} 
+                      onClick={() => handleFooterLinkClick(`/page/${page.slug}`)} 
+                      className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors w-full text-center md:text-left"
+                    >
+                      {page.title}
+                    </button>
+                  ))
               ) : (
                 <>
                   <button onClick={() => handleFooterLinkClick('/page/privacy')} className="block text-xs sm:text-sm text-ash-grey hover:text-dheet-black transition-colors w-full text-center md:text-left">

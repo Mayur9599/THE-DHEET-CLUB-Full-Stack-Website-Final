@@ -334,7 +334,7 @@ const CMSTab = () => {
 // Page Form Component
 const PageForm = ({ page, onSave, onClose }) => {
   const [formData, setFormData] = useState(page || {
-    slug: '', title: '', content: '', meta_title: '', meta_description: '', is_published: true, show_in_footer: true
+    slug: '', title: '', content: '', meta_title: '', meta_description: '', is_published: true, show_in_footer: true, footer_section: 'legal'
   });
 
   const handleSubmit = (e) => {
@@ -362,15 +362,31 @@ const PageForm = ({ page, onSave, onClose }) => {
         <label className="block text-xs text-ash-grey uppercase mb-2">Content (HTML)</label>
         <textarea value={formData.content} onChange={(e) => setFormData({ ...formData, content: e.target.value })} rows={8} className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white font-mono" />
       </div>
-      <div className="flex gap-4">
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" checked={formData.is_published} onChange={(e) => setFormData({ ...formData, is_published: e.target.checked })} className="w-4 h-4 accent-bone-white" />
-          <span className="text-sm">Published</span>
-        </label>
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" checked={formData.show_in_footer} onChange={(e) => setFormData({ ...formData, show_in_footer: e.target.checked })} className="w-4 h-4 accent-bone-white" />
-          <span className="text-sm">Show in Footer</span>
-        </label>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="flex flex-col gap-3">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={formData.is_published} onChange={(e) => setFormData({ ...formData, is_published: e.target.checked })} className="w-4 h-4 accent-bone-white" />
+            <span className="text-sm">Published</span>
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={formData.show_in_footer} onChange={(e) => setFormData({ ...formData, show_in_footer: e.target.checked })} className="w-4 h-4 accent-bone-white" />
+            <span className="text-sm">Show in Footer</span>
+          </label>
+        </div>
+        {formData.show_in_footer && (
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-2">Footer Section</label>
+            <select 
+              value={formData.footer_section || 'legal'} 
+              onChange={(e) => setFormData({ ...formData, footer_section: e.target.value })}
+              className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-sm text-bone-white"
+            >
+              <option value="quick_links">Quick Links</option>
+              <option value="legal">Legal</option>
+            </select>
+            <p className="text-[10px] text-ash-grey mt-1">Choose where this page appears in footer</p>
+          </div>
+        )}
       </div>
       <div className="flex gap-3 pt-4">
         <button type="button" onClick={onClose} className="flex-1 border border-ash-grey/20 py-3 text-sm uppercase hover:bg-ash-grey/10">Cancel</button>

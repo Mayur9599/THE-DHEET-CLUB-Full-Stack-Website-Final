@@ -378,6 +378,203 @@ const EmailSettings = () => {
   );
 };
 
+// ============= SEO Settings =============
+const SEOSettings = () => {
+  const [settings, setSettings] = useState({
+    site_name: '',
+    default_title: '',
+    default_description: '',
+    default_image: '',
+    organization_description: '',
+    keywords: '',
+    social_links: {
+      instagram: '',
+      facebook: '',
+      twitter: '',
+      youtube: ''
+    }
+  });
+  const [saving, setSaving] = useState(false);
+  const token = localStorage.getItem('adminToken');
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+      try {
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        const res = await axios.get(`${API}/admin/seo-settings`, { headers });
+        if (res.data) {
+          setSettings(prev => ({ ...prev, ...res.data }));
+        }
+      } catch (err) {
+        console.error('Failed to fetch SEO settings:', err);
+      }
+    };
+    fetchSettings();
+  }, [token]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+      await axios.put(`${API}/admin/seo-settings`, settings, { headers });
+      toast.success('SEO settings saved - Changes will reflect on frontend');
+    } catch (error) {
+      toast.error('Failed to save SEO settings');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateSocialLink = (platform, value) => {
+    setSettings(prev => ({
+      ...prev,
+      social_links: { ...prev.social_links, [platform]: value }
+    }));
+  };
+
+  return (
+    <div className="space-y-6" data-testid="seo-settings">
+      <p className="text-sm text-ash-grey">
+        Global SEO settings control how your site appears in search engines and social media shares.
+        These settings are the single source of truth for all SEO across your site.
+      </p>
+
+      {/* Basic SEO */}
+      <div className="bg-ash-grey/10 border border-ash-grey/20 p-4 space-y-4">
+        <h4 className="font-bold uppercase text-sm">Basic SEO</h4>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-2">Site Name</label>
+            <input
+              type="text"
+              value={settings.site_name}
+              onChange={(e) => setSettings(prev => ({ ...prev, site_name: e.target.value }))}
+              placeholder="THE DHEET CLUB"
+              className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-2">Default Page Title</label>
+            <input
+              type="text"
+              value={settings.default_title}
+              onChange={(e) => setSettings(prev => ({ ...prev, default_title: e.target.value }))}
+              placeholder="THE DHEET CLUB - Premium Men's Streetwear"
+              className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs text-ash-grey uppercase mb-2">Default Meta Description</label>
+          <textarea
+            value={settings.default_description}
+            onChange={(e) => setSettings(prev => ({ ...prev, default_description: e.target.value }))}
+            placeholder="Premium streetwear for men. Oversized t-shirts, regular fit essentials..."
+            rows={3}
+            className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
+          />
+          <p className="text-xs text-ash-grey/60 mt-1">Recommended: 150-160 characters</p>
+        </div>
+
+        <div>
+          <label className="block text-xs text-ash-grey uppercase mb-2">Keywords</label>
+          <input
+            type="text"
+            value={settings.keywords}
+            onChange={(e) => setSettings(prev => ({ ...prev, keywords: e.target.value }))}
+            placeholder="streetwear, t-shirts, oversized, men's fashion"
+            className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs text-ash-grey uppercase mb-2">Default Share Image URL</label>
+          <input
+            type="url"
+            value={settings.default_image}
+            onChange={(e) => setSettings(prev => ({ ...prev, default_image: e.target.value }))}
+            placeholder="https://..."
+            className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
+          />
+          <p className="text-xs text-ash-grey/60 mt-1">Image shown when page is shared on social media (1200x630px recommended)</p>
+        </div>
+
+        <div>
+          <label className="block text-xs text-ash-grey uppercase mb-2">Organization Description (Schema.org)</label>
+          <textarea
+            value={settings.organization_description}
+            onChange={(e) => setSettings(prev => ({ ...prev, organization_description: e.target.value }))}
+            placeholder="Premium men's streetwear brand focused on..."
+            rows={2}
+            className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
+          />
+        </div>
+      </div>
+
+      {/* Social Links */}
+      <div className="bg-ash-grey/10 border border-ash-grey/20 p-4 space-y-4">
+        <h4 className="font-bold uppercase text-sm">Social Media Links (for SEO Schema)</h4>
+        <p className="text-xs text-ash-grey">These links are used in structured data for search engines.</p>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-2">Instagram URL</label>
+            <input
+              type="url"
+              value={settings.social_links?.instagram || ''}
+              onChange={(e) => updateSocialLink('instagram', e.target.value)}
+              placeholder="https://instagram.com/..."
+              className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-2">Facebook URL</label>
+            <input
+              type="url"
+              value={settings.social_links?.facebook || ''}
+              onChange={(e) => updateSocialLink('facebook', e.target.value)}
+              placeholder="https://facebook.com/..."
+              className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-2">Twitter URL</label>
+            <input
+              type="url"
+              value={settings.social_links?.twitter || ''}
+              onChange={(e) => updateSocialLink('twitter', e.target.value)}
+              placeholder="https://twitter.com/..."
+              className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-ash-grey uppercase mb-2">YouTube URL</label>
+            <input
+              type="url"
+              value={settings.social_links?.youtube || ''}
+              onChange={(e) => updateSocialLink('youtube', e.target.value)}
+              placeholder="https://youtube.com/..."
+              className="w-full bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-bone-white"
+            />
+          </div>
+        </div>
+      </div>
+
+      <button
+        onClick={handleSave}
+        disabled={saving}
+        className="flex items-center gap-2 bg-bone-white text-dheet-black px-6 py-3 font-bold uppercase hover:bg-sand-beige disabled:opacity-50"
+        data-testid="save-seo-settings"
+      >
+        {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+        Save SEO Settings
+      </button>
+    </div>
+  );
+};
+
 // ============= Main Store Settings Component =============
 const StoreSettings = () => {
   const [activeSection, setActiveSection] = useState('store');

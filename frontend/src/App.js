@@ -6,6 +6,7 @@ import { Toaster } from 'sonner';
 import axios from 'axios';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import { SEOProvider } from './context/SEOContext';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import DheetHomeV2 from './pages/DheetHomeV2';

@@ -545,6 +545,7 @@ class CMSPage(BaseModel):
     meta_description: Optional[str] = ""
     is_published: bool = True
     show_in_footer: bool = True
+    footer_section: Optional[str] = "legal"  # "quick_links" or "legal"
 
 class Banner(BaseModel):
     title: str

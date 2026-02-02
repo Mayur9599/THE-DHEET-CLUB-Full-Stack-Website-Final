@@ -11,7 +11,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { 
-  Settings, Store, CreditCard, Mail, ShoppingCart, Layout, Bell,
+  Settings, Store, CreditCard, Mail, ShoppingCart, Layout, Bell, Search,
   Save, RefreshCw, Eye, EyeOff, CheckCircle, AlertCircle
 } from 'lucide-react';
 import { CopyrightSettings, GridSettings, AnnouncementSettings, HeaderSettings } from './SettingsModules';

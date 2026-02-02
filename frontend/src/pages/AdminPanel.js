@@ -3502,6 +3502,18 @@ const SecurityTab = () => {
   const [currentPassword, setCurrentPassword] = useState('');
   const [passwordForm, setPasswordForm] = useState({ current: '', new_password: '', confirm: '' });
   const [newUserForm, setNewUserForm] = useState({ email: '', password: '', name: '', role: 'order_manager' });
+  
+  // 2FA State
+  const [twoFAStatus, setTwoFAStatus] = useState({ enabled: false });
+  const [twoFASetupData, setTwoFASetupData] = useState(null);
+  const [twoFAToken, setTwoFAToken] = useState('');
+  const [twoFALoading, setTwoFALoading] = useState(false);
+  
+  // Blocked IPs State
+  const [blockedIPs, setBlockedIPs] = useState([]);
+  
+  // Security Status State
+  const [securityStatus, setSecurityStatus] = useState(null);
 
   useEffect(() => {
     if (activeSection === 'users') {
@@ -3513,6 +3525,15 @@ const SecurityTab = () => {
     }
     if (activeSection === 'password') {
       fetchCurrentPassword();
+    }
+    if (activeSection === '2fa') {
+      fetch2FAStatus();
+    }
+    if (activeSection === 'blocked') {
+      fetchBlockedIPs();
+    }
+    if (activeSection === 'status') {
+      fetchSecurityStatus();
     }
   }, [activeSection]);
 

@@ -3883,6 +3883,253 @@ const SecurityTab = () => {
           </div>
         </div>
       )}
+
+      {/* 2FA Section */}
+      {activeSection === '2fa' && (
+        <div className="space-y-6" data-testid="2fa-section">
+          <div className="bg-ash-grey/10 border border-ash-grey/20 p-4 md:p-6">
+            <div className="flex items-center gap-3 mb-4">
+              <Shield className="w-6 h-6 text-bone-white" />
+              <div>
+                <h3 className="font-bold text-lg">Two-Factor Authentication</h3>
+                <p className="text-sm text-ash-grey">Add an extra layer of security to your admin account</p>
+              </div>
+            </div>
+
+            {/* Current Status */}
+            <div className="flex items-center gap-3 mb-6">
+              <span className="text-sm text-ash-grey">Status:</span>
+              {twoFAStatus.enabled ? (
+                <span className="px-3 py-1 bg-green-500/20 text-green-400 text-sm font-medium flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4" /> Enabled
+                </span>
+              ) : (
+                <span className="px-3 py-1 bg-yellow-500/20 text-yellow-400 text-sm font-medium flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4" /> Not Enabled
+                </span>
+              )}
+            </div>
+
+            {/* Setup Flow - If 2FA is not enabled */}
+            {!twoFAStatus.enabled && !twoFASetupData && (
+              <div className="space-y-4">
+                <p className="text-sm text-ash-grey">
+                  Two-factor authentication adds an extra layer of security by requiring a verification code from your authenticator app when logging in.
+                </p>
+                <button 
+                  onClick={setup2FA} 
+                  disabled={twoFALoading}
+                  className="bg-bone-white text-dheet-black px-6 py-3 text-sm font-bold uppercase hover:bg-sand-beige disabled:opacity-50 flex items-center gap-2"
+                  data-testid="setup-2fa-btn"
+                >
+                  {twoFALoading ? 'Setting up...' : 'Setup 2FA'}
+                </button>
+              </div>
+            )}
+
+            {/* QR Code and Verification - After setup initiated */}
+            {!twoFAStatus.enabled && twoFASetupData && (
+              <div className="space-y-6">
+                <div className="grid md:grid-cols-2 gap-6">
+                  {/* QR Code */}
+                  <div className="bg-bone-white p-4 rounded-lg">
+                    <img 
+                      src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(twoFASetupData.provisioning_uri)}`}
+                      alt="2FA QR Code"
+                      className="w-full max-w-[200px] mx-auto"
+                      data-testid="2fa-qr-code"
+                    />
+                  </div>
+                  
+                  {/* Manual Entry */}
+                  <div className="space-y-4">
+                    <div>
+                      <h4 className="font-bold text-sm mb-2">Can't scan? Enter manually:</h4>
+                      <div className="flex items-center gap-2">
+                        <code className="bg-dheet-black border border-ash-grey/30 px-3 py-2 text-xs font-mono break-all flex-1">
+                          {twoFASetupData.secret}
+                        </code>
+                        <button 
+                          onClick={() => {navigator.clipboard.writeText(twoFASetupData.secret); toast.success('Secret copied!');}}
+                          className="text-ash-grey hover:text-bone-white p-2"
+                        >
+                          <Copy className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                    
+                    <div className="text-sm text-ash-grey">
+                      <p className="mb-2">1. Open your authenticator app (Google Authenticator, Authy, etc.)</p>
+                      <p className="mb-2">2. Scan the QR code or enter the secret manually</p>
+                      <p>3. Enter the 6-digit code below to verify</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Verification Input */}
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs text-ash-grey uppercase mb-2">Enter 6-digit code from authenticator</label>
+                    <input 
+                      type="text" 
+                      value={twoFAToken}
+                      onChange={(e) => setTwoFAToken(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="000000"
+                      className="w-full max-w-xs bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-2xl text-bone-white text-center tracking-widest font-mono"
+                      data-testid="2fa-token-input"
+                    />
+                  </div>
+                  <div className="flex gap-3">
+                    <button 
+                      onClick={verify2FA} 
+                      disabled={twoFALoading || twoFAToken.length !== 6}
+                      className="bg-green-600 text-white px-6 py-3 text-sm font-bold uppercase hover:bg-green-700 disabled:opacity-50"
+                      data-testid="verify-2fa-btn"
+                    >
+                      {twoFALoading ? 'Verifying...' : 'Verify & Enable'}
+                    </button>
+                    <button 
+                      onClick={() => {setTwoFASetupData(null); setTwoFAToken('');}}
+                      className="bg-ash-grey/20 text-ash-grey px-6 py-3 text-sm font-bold uppercase hover:text-bone-white"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Disable 2FA - If enabled */}
+            {twoFAStatus.enabled && (
+              <div className="space-y-4">
+                <p className="text-sm text-ash-grey">
+                  2FA is currently enabled on your account. To disable it, enter your current authenticator code below.
+                </p>
+                <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
+                  <div>
+                    <label className="block text-xs text-ash-grey uppercase mb-2">Current 2FA Code</label>
+                    <input 
+                      type="text" 
+                      value={twoFAToken}
+                      onChange={(e) => setTwoFAToken(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="000000"
+                      className="bg-ash-grey/10 border border-ash-grey/20 px-4 py-3 text-lg text-bone-white text-center tracking-widest font-mono w-40"
+                      data-testid="2fa-disable-input"
+                    />
+                  </div>
+                  <button 
+                    onClick={disable2FA} 
+                    disabled={twoFALoading || twoFAToken.length !== 6}
+                    className="bg-red-600/20 text-red-400 border border-red-600/30 px-6 py-3 text-sm font-bold uppercase hover:bg-red-600/30 disabled:opacity-50"
+                    data-testid="disable-2fa-btn"
+                  >
+                    {twoFALoading ? 'Disabling...' : 'Disable 2FA'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Blocked IPs Section */}
+      {activeSection === 'blocked' && (
+        <div className="space-y-4" data-testid="blocked-ips-section">
+          <div className="flex justify-between items-center">
+            <p className="text-sm text-ash-grey">IP addresses blocked due to suspicious activity or too many failed login attempts</p>
+            <button onClick={fetchBlockedIPs} className="text-ash-grey hover:text-bone-white">
+              <RefreshCw className="w-4 h-4" />
+            </button>
+          </div>
+
+          {blockedIPs.length > 0 ? (
+            <div className="space-y-2">
+              {blockedIPs.map((item, idx) => (
+                <div key={idx} className="bg-ash-grey/10 border border-ash-grey/20 p-4 flex items-center justify-between">
+                  <div>
+                    <p className="font-mono font-bold">{item.ip}</p>
+                    <p className="text-sm text-ash-grey">{item.reason || 'Too many failed attempts'}</p>
+                    {item.blocked_at && (
+                      <p className="text-xs text-ash-grey/60">Blocked: {new Date(item.blocked_at).toLocaleString()}</p>
+                    )}
+                  </div>
+                  <button 
+                    onClick={() => unblockIP(item.ip)}
+                    className="bg-green-600/20 text-green-400 border border-green-600/30 px-4 py-2 text-xs uppercase hover:bg-green-600/30"
+                    data-testid={`unblock-ip-${item.ip}`}
+                  >
+                    Unblock
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="bg-ash-grey/10 border border-ash-grey/20 p-8 text-center">
+              <CheckCircle className="w-12 h-12 text-green-400 mx-auto mb-3" />
+              <p className="text-lg font-bold mb-1">No Blocked IPs</p>
+              <p className="text-sm text-ash-grey">All clear! No IP addresses are currently blocked.</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Security Status Section */}
+      {activeSection === 'status' && (
+        <div className="space-y-4" data-testid="security-status-section">
+          <p className="text-sm text-ash-grey">Overview of security features enabled on your store</p>
+
+          {securityStatus ? (
+            <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
+              {Object.entries(securityStatus).map(([key, value]) => (
+                <div key={key} className="bg-ash-grey/10 border border-ash-grey/20 p-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm uppercase font-medium">{key.replace(/_/g, ' ')}</span>
+                    {value ? (
+                      <CheckCircle className="w-5 h-5 text-green-400" />
+                    ) : (
+                      <XCircle className="w-5 h-5 text-red-400" />
+                    )}
+                  </div>
+                  <p className={`text-sm ${value ? 'text-green-400' : 'text-red-400'}`}>
+                    {value ? 'Enabled' : 'Disabled'}
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8 text-ash-grey">Loading security status...</div>
+          )}
+
+          {/* Security Best Practices */}
+          <div className="bg-ash-grey/10 border border-ash-grey/20 p-4 md:p-6 mt-6">
+            <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
+              <Shield className="w-5 h-5" /> Security Best Practices
+            </h3>
+            <ul className="space-y-3 text-sm text-ash-grey">
+              <li className="flex items-start gap-2">
+                <CheckCircle className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
+                <span>Enable Two-Factor Authentication (2FA) for all admin accounts</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
+                <span>Use strong, unique passwords with at least 12 characters</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
+                <span>Regularly review activity logs for suspicious activity</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
+                <span>Monitor and manage blocked IPs to prevent unauthorized access</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
+                <span>Limit admin user accounts to only those who need access</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

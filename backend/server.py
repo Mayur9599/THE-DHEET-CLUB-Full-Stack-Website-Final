@@ -3266,13 +3266,13 @@ async def get_cms_pages(admin: dict = Depends(get_admin_user)):
     """Get all CMS pages"""
     pages = await db.cms_pages.find({}, {"_id": 0}).to_list(100)
     if not pages:
-        # Create default pages
+        # Create default pages with proper footer section assignments
         defaults = [
-            {"slug": "about", "title": "Our Story", "content": "<h2>About THE DHEET CLUB</h2><p>Built for those who move in silence.</p>", "is_published": True, "show_in_footer": True},
-            {"slug": "terms", "title": "Terms & Conditions", "content": "<h2>Terms & Conditions</h2><p>Welcome to THE DHEET CLUB. By using our website, you agree to these terms.</p>", "is_published": True, "show_in_footer": True},
-            {"slug": "privacy", "title": "Privacy Policy", "content": "<h2>Privacy Policy</h2><p>Your privacy is important to us.</p>", "is_published": True, "show_in_footer": True},
-            {"slug": "shipping", "title": "Shipping Policy", "content": "<h2>Shipping Policy</h2><p>We ship across India.</p>", "is_published": True, "show_in_footer": True},
-            {"slug": "returns", "title": "Returns & Refunds", "content": "<h2>Returns Policy</h2><p>Easy returns within 7 days.</p>", "is_published": True, "show_in_footer": True}
+            {"slug": "about", "title": "About Us", "content": "<h2>About THE DHEET CLUB</h2><p>Built for those who move in silence.</p>", "is_published": True, "show_in_footer": True, "footer_section": "quick_links"},
+            {"slug": "terms", "title": "Terms & Conditions", "content": "<h2>Terms & Conditions</h2><p>Welcome to THE DHEET CLUB. By using our website, you agree to these terms.</p>", "is_published": True, "show_in_footer": True, "footer_section": "legal"},
+            {"slug": "privacy", "title": "Privacy Policy", "content": "<h2>Privacy Policy</h2><p>Your privacy is important to us.</p>", "is_published": True, "show_in_footer": True, "footer_section": "legal"},
+            {"slug": "shipping", "title": "Shipping Policy", "content": "<h2>Shipping Policy</h2><p>We ship across India.</p>", "is_published": True, "show_in_footer": True, "footer_section": "legal"},
+            {"slug": "returns", "title": "Returns & Refunds", "content": "<h2>Returns Policy</h2><p>Easy returns within 7 days.</p>", "is_published": True, "show_in_footer": True, "footer_section": "legal"}
         ]
         for page in defaults:
             page["id"] = f"page_{str(uuid.uuid4())[:8]}"

@@ -3638,6 +3638,98 @@ const SecurityTab = () => {
     }
   };
 
+  // 2FA Functions
+  const fetch2FAStatus = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/2fa/status`);
+      setTwoFAStatus(response.data);
+    } catch (error) {
+      console.error('Failed to fetch 2FA status:', error);
+    }
+  };
+
+  const setup2FA = async () => {
+    setTwoFALoading(true);
+    try {
+      const response = await axios.post(`${API}/admin/2fa/setup`);
+      setTwoFASetupData(response.data);
+      toast.success('Scan the QR code with your authenticator app');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to setup 2FA');
+    } finally {
+      setTwoFALoading(false);
+    }
+  };
+
+  const verify2FA = async () => {
+    if (!twoFAToken || twoFAToken.length !== 6) {
+      toast.error('Please enter a valid 6-digit code');
+      return;
+    }
+    setTwoFALoading(true);
+    try {
+      await axios.post(`${API}/admin/2fa/verify`, { token: twoFAToken });
+      toast.success('2FA enabled successfully!');
+      setTwoFASetupData(null);
+      setTwoFAToken('');
+      fetch2FAStatus();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Invalid verification code');
+    } finally {
+      setTwoFALoading(false);
+    }
+  };
+
+  const disable2FA = async () => {
+    if (!twoFAToken || twoFAToken.length !== 6) {
+      toast.error('Please enter your current 2FA code to disable');
+      return;
+    }
+    if (!window.confirm('Are you sure you want to disable 2FA? This will make your account less secure.')) return;
+    setTwoFALoading(true);
+    try {
+      await axios.post(`${API}/admin/2fa/disable`, { token: twoFAToken });
+      toast.success('2FA disabled');
+      setTwoFAToken('');
+      fetch2FAStatus();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to disable 2FA');
+    } finally {
+      setTwoFALoading(false);
+    }
+  };
+
+  // Blocked IPs Functions
+  const fetchBlockedIPs = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/security/blocked-ips`);
+      setBlockedIPs(response.data);
+    } catch (error) {
+      console.error('Failed to fetch blocked IPs:', error);
+    }
+  };
+
+  const unblockIP = async (ip) => {
+    if (!window.confirm(`Unblock IP ${ip}?`)) return;
+    try {
+      await axios.post(`${API}/admin/security/unblock-ip`, { ip });
+      toast.success(`IP ${ip} unblocked`);
+      fetchBlockedIPs();
+    } catch (error) {
+      toast.error('Failed to unblock IP');
+    }
+  };
+
+  // Security Status Functions
+  const fetchSecurityStatus = async () => {
+    try {
+      const response = await axios.get(`${API}/security/status`);
+      setSecurityStatus(response.data);
+    } catch (error) {
+      console.error('Failed to fetch security status:', error);
+    }
+  };
+
   return (
     <div className="space-y-6" data-testid="security-tab">
       <h2 className="font-syne font-bold text-xl md:text-2xl uppercase">Security & Access</h2>

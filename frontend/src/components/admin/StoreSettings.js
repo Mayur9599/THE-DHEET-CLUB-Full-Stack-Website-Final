@@ -583,6 +583,7 @@ const StoreSettings = () => {
     { id: 'store', label: 'Store Config', icon: Store },
     { id: 'payment', label: 'Payments', icon: CreditCard },
     { id: 'email', label: 'Emails', icon: Mail },
+    { id: 'seo', label: 'SEO', icon: Search },
     { id: 'appearance', label: 'Appearance', icon: Layout },
     { id: 'announcements', label: 'Announcements', icon: Bell }
   ];

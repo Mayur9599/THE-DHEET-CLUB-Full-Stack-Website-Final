@@ -5734,6 +5734,75 @@ async def get_tracking_history(order_id: str, admin: dict = Depends(get_admin_us
         raise HTTPException(status_code=404, detail="Order not found")
     return order
 
+# ============= Global SEO Settings =============
+
+@api_router.get("/seo-settings")
+async def get_public_seo_settings():
+    """Public endpoint to get global SEO settings for frontend"""
+    settings = await db.settings.find_one({"type": "global_seo"}, {"_id": 0})
+    if not settings:
+        # Return defaults
+        brand = await db.settings.find_one({"type": "brand"}, {"_id": 0})
+        brand_name = brand.get("brand_name", "THE DHEET CLUB") if brand else "THE DHEET CLUB"
+        return {
+            "site_name": brand_name,
+            "default_title": f"{brand_name} - Premium Men's Streetwear",
+            "default_description": "Premium streetwear for men. Oversized t-shirts, regular fit essentials, and statement typography tees. Silent by design. Dheet by nature.",
+            "default_image": "",
+            "social_links": {
+                "instagram": "",
+                "facebook": "",
+                "twitter": "",
+                "youtube": ""
+            },
+            "organization_description": f"Premium men's streetwear brand focused on oversized t-shirts and statement pieces.",
+            "keywords": "streetwear, t-shirts, oversized, men's fashion, premium clothing"
+        }
+    return settings
+
+@api_router.get("/admin/seo-settings")
+async def get_admin_seo_settings(admin: dict = Depends(get_admin_user)):
+    """Admin endpoint to get global SEO settings"""
+    settings = await db.settings.find_one({"type": "global_seo"}, {"_id": 0})
+    brand = await db.settings.find_one({"type": "brand"}, {"_id": 0})
+    brand_name = brand.get("brand_name", "THE DHEET CLUB") if brand else "THE DHEET CLUB"
+    
+    if not settings:
+        # Create defaults
+        defaults = {
+            "type": "global_seo",
+            "site_name": brand_name,
+            "default_title": f"{brand_name} - Premium Men's Streetwear",
+            "default_description": "Premium streetwear for men. Oversized t-shirts, regular fit essentials, and statement typography tees. Silent by design. Dheet by nature.",
+            "default_image": "",
+            "social_links": {
+                "instagram": "",
+                "facebook": "",
+                "twitter": "",
+                "youtube": ""
+            },
+            "organization_description": f"Premium men's streetwear brand focused on oversized t-shirts and statement pieces.",
+            "keywords": "streetwear, t-shirts, oversized, men's fashion, premium clothing",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.settings.insert_one(defaults)
+        settings = await db.settings.find_one({"type": "global_seo"}, {"_id": 0})
+    return settings
+
+@api_router.put("/admin/seo-settings")
+async def update_seo_settings(data: Dict[str, Any], admin: dict = Depends(get_admin_user)):
+    """Update global SEO settings"""
+    data["type"] = "global_seo"
+    data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    
+    await db.settings.update_one(
+        {"type": "global_seo"},
+        {"$set": data},
+        upsert=True
+    )
+    await log_admin_activity(admin.get("email", "admin"), "seo_settings_updated", "Updated global SEO settings")
+    return {"message": "SEO settings updated"}
+
 # ============= SEO & Sitemap =============
 from fastapi.responses import Response
 

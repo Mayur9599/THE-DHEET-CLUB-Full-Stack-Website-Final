@@ -181,7 +181,14 @@ const CMSTab = () => {
               <div key={page.id} className="flex items-center justify-between bg-ash-grey/10 border border-ash-grey/20 p-4">
                 <div>
                   <p className="font-medium">{page.title}</p>
-                  <p className="text-xs text-ash-grey">/{page.slug} • {page.is_published ? '✓ Published' : '○ Draft'}</p>
+                  <p className="text-xs text-ash-grey">
+                    /{page.slug} • {page.is_published ? '✓ Published' : '○ Draft'}
+                    {page.show_in_footer && (
+                      <span className="ml-2 px-2 py-0.5 bg-ash-grey/20 text-[10px] rounded">
+                        Footer: {page.footer_section === 'quick_links' ? 'Quick Links' : 'Legal'}
+                      </span>
+                    )}
+                  </p>
                 </div>
                 <div className="flex gap-2">
                   <button onClick={() => { setEditingPage(page); setShowPageModal(true); }} className="text-ash-grey hover:text-bone-white p-2"><Edit2 className="w-4 h-4" /></button>

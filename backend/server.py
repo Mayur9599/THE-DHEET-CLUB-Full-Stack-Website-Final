@@ -4702,7 +4702,16 @@ async def get_profit_loss(admin: dict = Depends(get_admin_user), month: int = No
     total_orders = len(orders)
     
     # Calculate GST (assuming 18% included in price)
+    # Total GST = (Amount * 18) / 118
     gst_collected = sum((o.get("total_amount", 0) * 18) / 118 for o in orders)
+    
+    # GST Split for Indian compliance
+    # For intra-state: CGST 9% + SGST 9% = 18%
+    # For inter-state: IGST 18%
+    # Default to intra-state (CGST/SGST) as most D2C brands operate within state
+    cgst = round(gst_collected / 2, 2)
+    sgst = round(gst_collected / 2, 2)
+    igst = 0  # Would be calculated based on shipping address state vs business state
     
     # Get expenses for the month
     expenses = await db.expenses.find({"month": target_month, "year": target_year}, {"_id": 0}).to_list(500)
@@ -4724,11 +4733,18 @@ async def get_profit_loss(admin: dict = Depends(get_admin_user), month: int = No
     ebitda = net_revenue - total_expenses
     ebitda_percentage = (ebitda / net_revenue * 100) if net_revenue > 0 else 0
     
+    # Calculate taxable value (value before GST)
+    taxable_value = round(gross_revenue - gst_collected, 2)
+    
     return {
         "month": target_month,
         "year": target_year,
         "gross_revenue": round(gross_revenue, 2),
         "gst_collected": round(gst_collected, 2),
+        "cgst": cgst,
+        "sgst": sgst,
+        "igst": igst,
+        "taxable_value": taxable_value,
         "net_revenue": round(net_revenue, 2),
         "total_expenses": round(total_expenses, 2),
         "expense_by_category": expense_by_category,

@@ -624,6 +624,7 @@ const StoreSettings = () => {
       {activeSection === 'store' && <StoreConfig />}
       {activeSection === 'payment' && <PaymentSettings />}
       {activeSection === 'email' && <EmailSettings />}
+      {activeSection === 'seo' && <SEOSettings />}
       {activeSection === 'appearance' && (
         <div className="space-y-8">
           <div>

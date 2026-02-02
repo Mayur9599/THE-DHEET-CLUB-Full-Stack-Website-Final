@@ -3736,9 +3736,9 @@ const SecurityTab = () => {
 
       {/* Section Tabs */}
       <div className="flex gap-4 border-b border-ash-grey/20 overflow-x-auto">
-        {['password', 'users', 'activity'].map(section => (
-          <button key={section} onClick={() => setActiveSection(section)} className={`pb-3 px-2 text-sm uppercase whitespace-nowrap ${activeSection === section ? 'text-bone-white border-b-2 border-bone-white' : 'text-ash-grey'}`}>
-            {section === 'activity' ? 'Activity Logs' : section === 'users' ? 'Admin Users' : 'Password'}
+        {['password', '2fa', 'users', 'blocked', 'activity', 'status'].map(section => (
+          <button key={section} onClick={() => setActiveSection(section)} className={`pb-3 px-2 text-sm uppercase whitespace-nowrap ${activeSection === section ? 'text-bone-white border-b-2 border-bone-white' : 'text-ash-grey'}`} data-testid={`security-section-${section}`}>
+            {section === 'activity' ? 'Activity Logs' : section === 'users' ? 'Admin Users' : section === '2fa' ? '2FA Setup' : section === 'blocked' ? 'Blocked IPs' : section === 'status' ? 'Security Status' : 'Password'}
           </button>
         ))}
       </div>

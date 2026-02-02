@@ -2,7 +2,7 @@
 
 ## 🎯 Admin Panel
 
-**URL:** https://dynamic-cta-fix.preview.emergentagent.com/admin
+**URL:** https://finview-admin.preview.emergentagent.com/admin
 
 ### What You Can Do:
 1. **Update Stock** - Change quantity for each size directly
@@ -235,8 +235,8 @@ sudo supervisorctl restart backend
 
 ## 📱 Access Points
 
-- **Website:** https://dynamic-cta-fix.preview.emergentagent.com
-- **Admin Panel:** https://dynamic-cta-fix.preview.emergentagent.com/admin
+- **Website:** https://finview-admin.preview.emergentagent.com
+- **Admin Panel:** https://finview-admin.preview.emergentagent.com/admin
 - **Product File:** `/app/backend/data/products.json`
 - **Full Guide:** `/app/PRODUCT_MANAGEMENT_GUIDE.md`
 

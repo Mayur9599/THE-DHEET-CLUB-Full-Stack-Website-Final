@@ -7,7 +7,7 @@ import requests
 import os
 import uuid
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://dynamic-cta-fix.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://finview-admin.preview.emergentagent.com')
 
 class TestHomepageManagerAPIs:
     """Test Homepage Manager CRUD operations"""

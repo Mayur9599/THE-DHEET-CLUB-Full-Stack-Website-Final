@@ -6,7 +6,7 @@ import pytest
 import requests
 import os
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://dynamic-cta-fix.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://finview-admin.preview.emergentagent.com').rstrip('/')
 ADMIN_PASSWORD = "Mayuronkarstore@9"
 
 
